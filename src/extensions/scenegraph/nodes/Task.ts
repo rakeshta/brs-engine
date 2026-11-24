@@ -595,16 +595,18 @@ export class Task extends Node {
             return;
         }
         // See .claude/docs/threading-and-rendezvous.md for the scriptScope/re-own rules below.
+        // Re-own to render only when reporting through this task's own field (a hand-off); never for
+        // a field on some other render-owned node the task keeps using itself. It must happen before
+        // serializing, so render's copy carries the new owner: with the old one, each thread routes
+        // the node's callFunc to the other and the rendezvous deadlocks.
+        if (fieldValue instanceof Node && this.inThread && address === this.address) {
+            fieldValue.setOwner(0);
+        }
         const value =
             fieldValue instanceof Node
                 ? fromSGNode(fieldValue, true, undefined, undefined, { scriptScope: this.inThread })
                 : jsValueOf(fieldValue);
         if (fieldValue instanceof Node) {
-            // Re-own to render only when reporting through this task's own field (a hand-off);
-            // never for a field on some other render-owned node the task keeps using itself.
-            if (this.inThread && address === this.address) {
-                fieldValue.setOwner(0);
-            }
             fieldValue.changed = false;
         }
         const update: ThreadUpdate = {

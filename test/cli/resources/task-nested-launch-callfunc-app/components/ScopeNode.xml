@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ScopeNode" extends="Node">
+    <interface>
+        <function name="handle" />
+    </interface>
+    <script type="text/brightscript"><![CDATA[
+    function handle(value as Integer) as Integer
+        print "SCOPE: handle " + value.toStr() + " on " + m.top.threadInfo().currentThread.type
+        return value * 10
+    end function
+    ]]></script>
+</component>

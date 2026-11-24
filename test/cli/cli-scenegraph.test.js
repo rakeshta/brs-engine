@@ -1272,6 +1272,26 @@ describe.concurrent("cli scenegraph", () => {
         expect(stdout).not.toContain("Dropped script-scope reference");
     }, 30000);
 
+    it("Keeps Task thread ids unique and hands a task-built node to render with its owner", async () => {
+        let command = ["node", brsCliPath, "-r task-nested-launch-callfunc-app", "source/main.brs", "-c 0"].join(" ");
+
+        let { stdout } = await exec(command, {
+            cwd: path.join(__dirname, "resources"),
+        });
+        // The Datadog RUM SDK's shape: AgentTask (thread 2) creates a Task on its own thread, then
+        // hands a node over through its own field and keeps calling it. A locally counted id gave
+        // the nested Task the agent's own id (2), hijacking its thread registration, and the hand-off
+        // shipped the node with its old owner, so each thread routed its callFunc to the other.
+        const lines = stdout.split("\n").map((line) => line.trimEnd());
+        expect(lines).toContain("FIRST: running on Task");
+        expect(lines).toContain("AGENT: writer launched");
+        expect(lines).toContain("SCOPE: handle 7 on Render");
+        expect(lines).toContain("AGENT: scope returned 70");
+        expect(lines).toContain("SCENE: ping returned 42");
+        expect(lines).toContain("=== Task Nested Launch CallFunc Repro Complete ===");
+        expect(stdout).not.toContain("Rendezvous timeout");
+    }, 30000);
+
     it("Rendezvouses a callFunc from the render thread onto a plain Node owned by a Task thread", async () => {
         let command = ["node", brsCliPath, "-r task-owned-node-callfunc-app", "source/main.brs", "-c 0"].join(" ");
 

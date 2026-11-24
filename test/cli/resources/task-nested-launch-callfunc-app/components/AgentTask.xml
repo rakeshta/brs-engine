@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="AgentTask" extends="Task">
+    <interface>
+        <field id="ready" type="boolean" value="false" />
+        <field id="event" type="assocarray" />
+        <field id="writer" type="node" />
+        <field id="scope" type="node" />
+        <function name="ping" />
+    </interface>
+    <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.port = CreateObject("roMessagePort")
+        m.top.observeFieldScoped("event", m.port)
+        m.top.functionName = "runLoop"
+    end sub
+
+    sub runLoop()
+        ' The Datadog RUM agent's shape: a Task that, on its own thread, creates another Task whose
+        ' init() launches itself, keeps it in one of its own fields, then parks in wait(0, port).
+        m.writer = CreateObject("roSGNode", "WriterTask")
+        m.top.writer = m.writer
+        m.writer.setFields({ trackType: "rum" })
+        print "AGENT: writer launched"
+        ' Handing a node this thread built over through the Task's own field moves it to render,
+        ' and the agent then keeps calling it, like the RUM agent's rumScope.
+        m.scope = CreateObject("roSGNode", "ScopeNode")
+        m.top.scope = m.scope
+        print "AGENT: scope returned " + m.scope.callFunc("handle", 7).toStr()
+        m.top.ready = true
+        while true
+            msg = wait(0, m.port)
+        end while
+    end sub
+
+    function ping(value as Integer) as Integer
+        print "AGENT: ping " + value.toStr()
+        return value + 1
+    end function
+    ]]></script>
+</component>

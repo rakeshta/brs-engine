@@ -811,6 +811,7 @@ export enum DataType {
     RDT, // Rendezvous Data Tracking (0/1), ECP `sgrendezvous` track/untrack state
     RDZ, // Rendezvous Logging (0/1), enable/disable logRendezvous console trace
     GPX, // Multiple Controllers Support (0/1), mirrors the `multi_controllers` manifest flag
+    TID, // Task Thread Id (last id assigned, shared by all threads so nested Tasks never collide)
     // Key Buffer starts here: KeyBufferSize * KeyArraySpots
     RID, // Remote Id
     KEY, // Key Code

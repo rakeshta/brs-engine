@@ -616,8 +616,24 @@ export class SGRoot {
      * @param threadId Optional thread ID (auto-assigned if not provided)
      */
     addTask(task: Task, threadId?: number) {
-        task.threadId = threadId ?? this._threads.size;
+        task.threadId = threadId ?? this.nextThreadId();
         this.setThread(task.threadId, task.getAddress(), task);
+    }
+
+    /**
+     * Allocates a Task thread id unique across the app. A Task launched from a task thread only knows
+     * a few threads locally, so a locally counted id could reuse its own thread's id (or another
+     * Task's), replacing that thread's registration and colliding in the host's task map.
+     * @returns The new thread id (> 0)
+     */
+    private nextThreadId(): number {
+        const shared = BrsDevice.sharedArray;
+        if (shared.length > DataType.TID) {
+            // Hosts fill the control array with -1, which here means no id was assigned yet.
+            Atomics.compareExchange(shared, DataType.TID, -1, 0);
+            return Atomics.add(shared, DataType.TID, 1) + 1;
+        }
+        return this._threads.size;
     }
 
     /**

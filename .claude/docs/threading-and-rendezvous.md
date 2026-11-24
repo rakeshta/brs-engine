@@ -36,9 +36,10 @@ Node-host invariants (all mirror the browser API):
     next point) and there is no backstop.
 -   **Never terminate a worker that is still loading** (`src/node/workerLoad.ts`): `terminate()` landing
     while node-canvas registers its classes aborts the whole process (`FATAL ERROR:
-    Error::ThrowAsJavaScriptException napi_throw`). The bundle posts `{ workerReady: true }` once
+Error::ThrowAsJavaScriptException napi_throw`). The bundle posts `{ workerReady: true }` once
     loaded; every host waits for it (10 s cap) before terminating. Three rules in `task.ts` follow from
     the wait, so a stop that lands during the load stays a stop:
+
     -   **Hold a Task's payload until its worker has loaded**, and drop it if the task was stopped (or
         `resetTasks` began) meanwhile. A worker handles messages queued during its load once ready, so
         a payload posted up front runs a task the app already stopped.
@@ -51,6 +52,7 @@ Node-host invariants (all mirror the browser API):
         task while the others load.
 
     Regressions: `test/node/workerLoad.test.js`.
+
 -   **EXIT must unwind `wait()` loops.** `RoMessagePort.wait` consumes the EXIT command, sets
     `debugMode = EXIT` and _returns_ (it can't throw through the callable boundary);
     `Interpreter.checkDebugger` therefore **throws `BlockEnd("debug-exit")` when already in EXIT mode**
@@ -110,6 +112,24 @@ A node's authoritative copy lives on its owner thread, so reading/writing a node
     only had a reconstructed copy missing whatever the task's own script populated. Regression:
     `DirectRendezvous.test.js`'s "own field" vs "FOREIGN node" pair, and
     `task-owned-node-callfunc-app` in `test/cli/`.
+-   **Re-own the node _before_ serializing it.** `syncRemoteField` must call `setOwner(0)` before
+    `fromSGNode`, which records `_owner_`. Serialized first, render's copy kept the task's id while
+    the task already saw render as the owner, so a `callFunc` on the node from the task went to
+    render, and render routed it back to the task (`callFuncThread()` follows `owner`): a circular
+    wait. Real-app regression: the Datadog RUM SDK (`m.top.rumScope = m.rumScope`, then
+    `m.rumScope.callFunc("handleEvent", ...)` on every event). Regression:
+    `task-nested-launch-callfunc-app` in `test/cli/`.
+-   **Task thread ids come from the shared `DataType.TID` counter, never a per-thread count.**
+    `sgRoot.addTask` used `_threads.size`, but a task thread only knows render and itself, so a Task
+    created there (the Datadog RUM agent's `WriterTask`, whose `init()` sets `control = "RUN"`) got
+    the creating thread's own id when that was 2. Its `setThread` replaced the thread's own
+    registration, so `getCurrentThreadTask()` returned the nested Task and the agent's own field
+    writes were queued as render-side fan-out that nothing drained. Hosts fill the control array
+    with `-1`, so `nextThreadId` turns that into `0` first; otherwise the first Task gets id 0 and
+    runs as the render thread. A Task created on a task thread is still **never launched**
+    (`processTasks`, which calls `checkTaskRun`, runs only on render, and the host routes a task's
+    updates to render, not to the thread that created it). Supporting that is open work.
+    Regression: `task-nested-launch-callfunc-app` in `test/cli/`.
 -   **A `callFunc` argument is never re-owned, on either the render→Task or task→render routing
     branch** — `Node.buildMethodCallPayload`'s `reownToRender` boolean, threaded through from both
     `rendezvousCallFunc` call sites (`rendezvousCall(..., false)` for the fallback branch,
