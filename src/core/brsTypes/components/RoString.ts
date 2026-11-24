@@ -129,7 +129,7 @@ export class RoString extends BrsComponent implements BrsValue, Comparable, Unbo
                 },
                 impl: (_, s: BrsString, len: Int32) => {
                     const length = len.getValue();
-                    this.intrinsic = length <= 0 ? new BrsString("") : new BrsString(s.value.slice(0, length));
+                    this.intrinsic = length <= 0 ? new BrsString("") : new BrsString(s.charSlice(0, length));
                     return BrsInvalid.Instance;
                 },
             }
@@ -193,7 +193,7 @@ export class RoString extends BrsComponent implements BrsValue, Comparable, Unbo
             impl: (_, s: BrsString, len: Int32) => {
                 const length = len.getValue();
                 if (length > 0) {
-                    this.intrinsic = this.intrinsic.concat(new BrsString(s.value.slice(0, length)));
+                    this.intrinsic = this.intrinsic.concat(new BrsString(s.charSlice(0, length)));
                 }
                 return BrsInvalid.Instance;
             },
@@ -208,7 +208,7 @@ export class RoString extends BrsComponent implements BrsValue, Comparable, Unbo
                 returns: ValueKind.Int32,
             },
             impl: (_) => {
-                return new Int32(this.intrinsic.value.length);
+                return new Int32(this.intrinsic.charLength());
             },
         });
     }
@@ -221,7 +221,7 @@ export class RoString extends BrsComponent implements BrsValue, Comparable, Unbo
                 returns: ValueKind.String,
             },
             impl: (_, len: Int32) => {
-                return new BrsString(this.intrinsic.value.slice(0, len.getValue()));
+                return new BrsString(this.intrinsic.charSlice(0, len.getValue()));
             },
         });
     }
@@ -234,9 +234,8 @@ export class RoString extends BrsComponent implements BrsValue, Comparable, Unbo
                 returns: ValueKind.String,
             },
             impl: (_, len: Int32) => {
-                const source = this.intrinsic.value;
                 const length = len.getValue();
-                return length <= 0 ? new BrsString("") : new BrsString(source.slice(-length));
+                return length <= 0 ? new BrsString("") : new BrsString(this.intrinsic.charSlice(-length));
             },
         });
     }
@@ -254,7 +253,7 @@ export class RoString extends BrsComponent implements BrsValue, Comparable, Unbo
                     returns: ValueKind.String,
                 },
                 impl: (_, startIndex: Int32) => {
-                    return new BrsString(this.intrinsic.value.slice(startIndex.getValue()));
+                    return new BrsString(this.intrinsic.charSlice(startIndex.getValue()));
                 },
             },
 
@@ -271,10 +270,9 @@ export class RoString extends BrsComponent implements BrsValue, Comparable, Unbo
                     returns: ValueKind.String,
                 },
                 impl: (_, startIndex: Int32, numChars: Int32) => {
-                    let source = this.intrinsic.value;
                     let start = Math.max(startIndex.getValue(), 0);
                     let length = Math.max(numChars.getValue(), 0);
-                    return new BrsString(source.substring(start, start + length));
+                    return new BrsString(this.intrinsic.charSubstring(start, start + length));
                 },
             }
         );
@@ -290,7 +288,7 @@ export class RoString extends BrsComponent implements BrsValue, Comparable, Unbo
                     returns: ValueKind.Int32,
                 },
                 impl: (_, substring: BrsString) => {
-                    return new Int32(this.intrinsic.value.indexOf(substring.value));
+                    return new Int32(this.intrinsic.charIndexOf(substring.value));
                 },
             },
             /**
@@ -309,7 +307,7 @@ export class RoString extends BrsComponent implements BrsValue, Comparable, Unbo
                     if (substring.value === "") {
                         return new Int32(Math.max(0, startIndex.getValue()));
                     }
-                    return new Int32(this.intrinsic.value.indexOf(substring.value, startIndex.getValue()));
+                    return new Int32(this.intrinsic.charIndexOf(substring.value, startIndex.getValue()));
                 },
             }
         );
@@ -587,7 +585,8 @@ export class RoString extends BrsComponent implements BrsValue, Comparable, Unbo
                 if (position instanceof BrsInvalid) {
                     return BrsBoolean.from(this.intrinsic.value.startsWith(matchString.value));
                 }
-                return BrsBoolean.from(this.intrinsic.value.startsWith(matchString.value, position.getValue()));
+                const offset = this.intrinsic.charOffset(position.getValue());
+                return BrsBoolean.from(this.intrinsic.value.startsWith(matchString.value, offset));
             },
         });
     }
@@ -606,7 +605,8 @@ export class RoString extends BrsComponent implements BrsValue, Comparable, Unbo
                 if (position instanceof BrsInvalid) {
                     return BrsBoolean.from(this.intrinsic.value.endsWith(matchString.value));
                 }
-                return BrsBoolean.from(this.intrinsic.value.endsWith(matchString.value, position.getValue()));
+                const offset = this.intrinsic.charOffset(position.getValue());
+                return BrsBoolean.from(this.intrinsic.value.endsWith(matchString.value, offset));
             },
         });
     }

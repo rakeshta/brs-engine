@@ -67,7 +67,7 @@ export const Left = new Callable("Left", {
     },
     impl: (_: Interpreter, s: BrsString, n: Int32) => {
         if (n.getValue() <= 0) return new BrsString("");
-        return new BrsString(s.value.slice(0, n.getValue()));
+        return new BrsString(s.charSlice(0, n.getValue()));
     },
 });
 
@@ -81,7 +81,7 @@ export const Right = new Callable("Right", {
     },
     impl: (_: Interpreter, s: BrsString, n: Int32) => {
         if (n.getValue() <= 0) return new BrsString("");
-        return new BrsString(s.value.slice(-n.getValue()));
+        return new BrsString(s.charSlice(-n.getValue()));
     },
 });
 
@@ -100,14 +100,14 @@ export const Instr = new Callable(
             returns: ValueKind.String,
         },
         impl: (_: Interpreter, start: Int32, str: BrsString, search: BrsString) =>
-            new Int32(str.value.indexOf(search.value, start.getValue() - 1) + 1),
+            new Int32(str.charIndexOf(search.value, start.getValue() - 1) + 1),
     },
     {
         signature: {
             args: [new StdlibArgument("str", ValueKind.String), new StdlibArgument("search", ValueKind.String)],
             returns: ValueKind.String,
         },
-        impl: (_: Interpreter, str: BrsString, search: BrsString) => new Int32(str.value.indexOf(search.value) + 1),
+        impl: (_: Interpreter, str: BrsString, search: BrsString) => new Int32(str.charIndexOf(search.value) + 1),
     }
 );
 
@@ -119,7 +119,7 @@ export const Len = new Callable("Len", {
         args: [new StdlibArgument("s", ValueKind.String)],
         returns: ValueKind.Int32,
     },
-    impl: (_: Interpreter, s: BrsString) => new Int32(s.value.length),
+    impl: (_: Interpreter, s: BrsString) => new Int32(s.charLength()),
 });
 
 /**
@@ -134,7 +134,7 @@ export const Mid = new Callable(
         },
         impl: (_: Interpreter, s: BrsString, p: Int32): BrsString => {
             let start = p.getValue() - 1;
-            return new BrsString(s.value.substring(start));
+            return new BrsString(s.charSubstring(start));
         },
     },
     {
@@ -150,7 +150,7 @@ export const Mid = new Callable(
             const start = p.getValue() - 1;
             const length = n.getValue();
             if (length <= 0) return new BrsString("");
-            return new BrsString(s.value.substring(start, start + length));
+            return new BrsString(s.charSubstring(start, start + length));
         },
     }
 );

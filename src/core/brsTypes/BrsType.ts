@@ -148,6 +148,9 @@ export interface Comparable {
     getValue(): any;
 }
 
+/** Characters of each `BrsString` already indexed, kept off the instances so they are not cloned or compared. */
+const wideChars = new WeakMap<BrsString, string[] | null>();
+
 /** Internal representation of a string in BrightScript. */
 export class BrsString implements BrsValue, Comparable, Boxable {
     readonly kind = ValueKind.String;
@@ -218,6 +221,88 @@ export class BrsString implements BrsValue, Comparable, Boxable {
             return new BrsString(this.value + other.getValue());
         }
         return new BrsString(this.value + other.toString());
+    }
+
+    /**
+     * BrightScript counts and indexes strings by character (Unicode code point), while JavaScript
+     * does it by UTF-16 code unit, so characters outside the BMP (e.g. emoji) need special handling.
+     * @returns the characters of the string, or `null` when code unit indexing already matches
+     */
+    private get chars(): string[] | null {
+        let chars = wideChars.get(this);
+        if (chars === undefined) {
+            chars = /[\uD800-\uDFFF]/.test(this.value) ? Array.from(this.value) : null;
+            wideChars.set(this, chars);
+        }
+        return chars;
+    }
+
+    /**
+     * Gets the number of characters (code points) in the string.
+     * @returns Character count
+     */
+    charLength(): number {
+        return this.chars?.length ?? this.value.length;
+    }
+
+    /**
+     * Same as `String.prototype.slice`, with indexes counted in characters.
+     * @param start Start character index (negative counts from the end)
+     * @param end Optional end character index (negative counts from the end)
+     * @returns The extracted substring
+     */
+    charSlice(start: number, end?: number): string {
+        const chars = this.chars;
+        return chars ? chars.slice(start, end).join("") : this.value.slice(start, end);
+    }
+
+    /**
+     * Same as `String.prototype.substring`, with indexes counted in characters.
+     * @param start Start character index
+     * @param end Optional end character index
+     * @returns The extracted substring
+     */
+    charSubstring(start: number, end?: number): string {
+        const chars = this.chars;
+        if (!chars) {
+            return this.value.substring(start, end);
+        }
+        const clamp = (index: number) => Math.min(Math.max(Number.isNaN(index) ? 0 : index, 0), chars.length);
+        const from = clamp(start);
+        const to = end === undefined ? chars.length : clamp(end);
+        return chars.slice(Math.min(from, to), Math.max(from, to)).join("");
+    }
+
+    /**
+     * Converts a character index into the matching UTF-16 code unit offset in `value`.
+     * @param index Character index, clamped to the string bounds
+     * @returns Code unit offset
+     */
+    charOffset(index: number): number {
+        const chars = this.chars;
+        if (!chars) {
+            return index;
+        }
+        let offset = 0;
+        const count = Math.min(Math.max(index, 0), chars.length);
+        for (let i = 0; i < count; i++) {
+            offset += chars[i].length;
+        }
+        return offset;
+    }
+
+    /**
+     * Same as `String.prototype.indexOf`, with indexes counted in characters.
+     * @param search Substring to search for
+     * @param fromIndex Optional character index to start searching from
+     * @returns Character index of the first match, or -1 if not found
+     */
+    charIndexOf(search: string, fromIndex: number = 0): number {
+        if (!this.chars) {
+            return this.value.indexOf(search, fromIndex);
+        }
+        const found = this.value.indexOf(search, this.charOffset(fromIndex));
+        return found < 0 ? found : Array.from(this.value.slice(0, found)).length;
     }
 
     /**

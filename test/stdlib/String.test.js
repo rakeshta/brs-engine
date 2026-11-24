@@ -121,6 +121,26 @@ describe("global string functions", () => {
         });
     });
 
+    describe("characters outside the BMP", () => {
+        const text = new BrsString("live 🔴 now 🇧🇷");
+
+        it("counts each code point as one character", () => {
+            expect(Len.call(interpreter, text)).toEqual(new Int32(13));
+        });
+
+        it("extracts whole characters", () => {
+            expect(Left.call(interpreter, text, new Int32(6))).toEqual(new BrsString("live 🔴"));
+            expect(Right.call(interpreter, text, new Int32(2))).toEqual(new BrsString("🇧🇷"));
+            expect(Mid.call(interpreter, text, new Int32(6), new Int32(5))).toEqual(new BrsString("🔴 now"));
+            expect(Mid.call(interpreter, text, new Int32(12))).toEqual(new BrsString("🇧🇷"));
+        });
+
+        it("returns character positions", () => {
+            expect(Instr.call(interpreter, text, new BrsString("now"))).toEqual(new Int32(8));
+            expect(Instr.call(interpreter, new Int32(7), text, new BrsString("🇷"))).toEqual(new Int32(13));
+        });
+    });
+
     describe("Str", () => {
         it("returns a string from a positive float", () => {
             expect(Str.call(interpreter, new Float(3.4))).toEqual(new BrsString(" 3.4"));

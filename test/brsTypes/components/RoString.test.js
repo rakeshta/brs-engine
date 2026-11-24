@@ -214,6 +214,35 @@ describe("RoString", () => {
             });
         });
 
+        describe("characters outside the BMP", () => {
+            let s;
+
+            beforeEach(() => {
+                s = new RoString(new BrsString("live 🔴 now 🇧🇷"));
+            });
+
+            it("counts and indexes by code point", () => {
+                expect(s.getMethod("len").call(interpreter)).toEqual(new Int32(13));
+                expect(s.getMethod("left").call(interpreter, new Int32(6))).toEqual(new BrsString("live 🔴"));
+                expect(s.getMethod("right").call(interpreter, new Int32(2))).toEqual(new BrsString("🇧🇷"));
+                expect(s.getMethod("mid").call(interpreter, new Int32(5), new Int32(1))).toEqual(new BrsString("🔴"));
+                expect(s.getMethod("mid").call(interpreter, new Int32(11))).toEqual(new BrsString("🇧🇷"));
+                expect(s.getMethod("instr").call(interpreter, new BrsString("now"))).toEqual(new Int32(7));
+                expect(s.getMethod("instr").call(interpreter, new Int32(6), new BrsString("🇷"))).toEqual(
+                    new Int32(12)
+                );
+            });
+
+            it("matches at character positions", () => {
+                expect(s.getMethod("startsWith").call(interpreter, new BrsString("now"), new Int32(7))).toEqual(
+                    BrsBoolean.True
+                );
+                expect(s.getMethod("endsWith").call(interpreter, new BrsString("🔴"), new Int32(6))).toEqual(
+                    BrsBoolean.True
+                );
+            });
+        });
+
         describe("left", () => {
             let left;
 
