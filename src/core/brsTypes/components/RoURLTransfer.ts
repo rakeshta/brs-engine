@@ -10,7 +10,7 @@ import { Int32 } from "../Int32";
 import { RoURLEvent, UrlEventType } from "../events/RoURLEvent";
 import { RoSSEvent } from "../events/RoSSEvent";
 import { BrsEvent } from "../events/BrsEvent";
-import { AudioExt, DefaultCertificatesFile, VideoExt, getRokuOSVersion } from "../../common";
+import { AudioExt, DefaultCertificatesFile, VideoExt, getDeviceUserAgent } from "../../common";
 import { IfSetMessagePort, IfGetMessagePort } from "../interfaces/IfMessagePort";
 import { BrsHttpAgent, HttpError, IfHttpAgent } from "../interfaces/IfHttpAgent";
 import { getHost } from "../../interpreter/Network";
@@ -237,6 +237,18 @@ export class RoURLTransfer extends BrsComponent implements BrsValue, BrsHttpAgen
         return this.url.toLowerCase().startsWith("https:") && !this.fs.existsSync(this.certificatesFile);
     }
 
+    /** The app's headers, plus the device user agent unless the app set its own. */
+    private requestHeaders(): [string, string][] {
+        const headers = [...this.customHeaders];
+        /// #if !BROWSER
+        // Browsers send their own user agent, and setting one makes a cross-origin request preflight.
+        if (!headers.some(([key]) => key.toLowerCase() === "user-agent")) {
+            headers.push(["User-Agent", getDeviceUserAgent(BrsDevice.deviceInfo.firmwareVersion)]);
+        }
+        /// #endif
+        return headers;
+    }
+
     /** The method to send: the one set with `SetRequest()`, or else the transfer's own. */
     private requestMethod(method: string) {
         return this.reqMethod === "" ? method : this.reqMethod;
@@ -257,7 +269,7 @@ export class RoURLTransfer extends BrsComponent implements BrsValue, BrsHttpAgen
             this.password
         );
         this.xhr.responseType = typeParam;
-        for (const [key, value] of this.customHeaders) {
+        for (const [key, value] of this.requestHeaders()) {
             this.xhr.setRequestHeader(key, value);
         }
         this.xhr.withCredentials = this.cookiesEnabled;
@@ -325,7 +337,7 @@ export class RoURLTransfer extends BrsComponent implements BrsValue, BrsHttpAgen
     /** Builds the request headers of an SSE transfer, including the automatic `Last-Event-ID`. */
     private getSseHeaders(): Record<string, string> {
         const headers: Record<string, string> = {};
-        for (const [key, value] of this.customHeaders) {
+        for (const [key, value] of this.requestHeaders()) {
             headers[key] = value;
         }
         const names = new Set(Object.keys(headers).map((key) => key.toLowerCase()));
@@ -450,7 +462,7 @@ export class RoURLTransfer extends BrsComponent implements BrsValue, BrsHttpAgen
                 url: BrsDevice.getCORSProxy(this.url),
                 user: this.user,
                 password: this.password,
-                headers: [...this.customHeaders],
+                headers: this.requestHeaders(),
                 withCredentials: this.cookiesEnabled,
                 responseType: options.responseType,
                 // A copy owned by the job (it's transferred), never the file system's cached buffer
@@ -1008,11 +1020,7 @@ export class RoURLTransfer extends BrsComponent implements BrsValue, BrsHttpAgen
             returns: ValueKind.String,
         },
         impl: (_: Interpreter) => {
-            const firmware = BrsDevice.deviceInfo.firmwareVersion;
-            const os = getRokuOSVersion(firmware);
-            const short = `${os.get("major")}.${os.get("minor")}`;
-            const long = `${short}.${os.get("revision")}.${os.get("build")}-${os.get("plid")}`;
-            return new BrsString(`Roku/DVP-${short} (${long})`);
+            return new BrsString(getDeviceUserAgent(BrsDevice.deviceInfo.firmwareVersion));
         },
     });
 

@@ -1182,6 +1182,18 @@ export function getRokuOSVersion(firmware: string) {
 }
 
 /**
+ * Builds the user agent a device sends with its HTTP requests from its firmware string.
+ * @param firmware The firmware version string (e.g., "48G.04E05531A")
+ * @returns The user agent, e.g. "Roku/DVP-12.0 (12.0.0.4171-29)"
+ */
+export function getDeviceUserAgent(firmware: string) {
+    const os = getRokuOSVersion(firmware);
+    const short = `${os.get("major")}.${os.get("minor")}`;
+    const long = `${short}.${os.get("revision")}.${os.get("build")}-${os.get("plid")}`;
+    return `Roku/DVP-${short} (${long})`;
+}
+
+/**
  * Returns the current UTC timestamp in Roku beacon date format.
  *
  * `Intl.DateTimeFormat`'s `2-digit` style only zero-pads reliably when the field is formatted

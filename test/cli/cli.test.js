@@ -423,6 +423,48 @@ describe.concurrent("cli", () => {
         }
     }, 30000);
 
+    it("Sends the device user agent unless the app sets its own", async () => {
+        const http = require("http");
+        const server = http.createServer((req, res) => {
+            res.writeHead(200, { "Content-Type": "text/plain" });
+            res.end(req.headers["user-agent"] ?? "");
+        });
+        await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+        const base = `http://127.0.0.1:${server.address().port}`;
+        const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "brs-user-agent-"));
+        fs.writeFileSync(
+            path.join(tmpDir, "userAgent.brs"),
+            [
+                "sub Main()",
+                '    port = CreateObject("roMessagePort")',
+                '    xfer = CreateObject("roUrlTransfer")',
+                "    xfer.SetMessagePort(port)",
+                `    xfer.SetUrl("${base}/")`,
+                "    device = xfer.GetUserAgent()",
+                '    print "device: "; device',
+                '    print "sync matches: "; xfer.GetToString() = device',
+                "    xfer.AsyncGetToString()",
+                "    msg = port.WaitMessage(5000)",
+                '    print "async matches: "; msg.GetString() = device',
+                '    xfer.AddHeader("User-Agent", "custom/1.0")',
+                '    print "custom: "; xfer.GetToString()',
+                "end sub",
+                "",
+            ].join("\n")
+        );
+        try {
+            const command = ["node", brsCliPath, "userAgent.brs", "-c 0"].join(" ");
+            const { stdout } = await exec(command, { cwd: tmpDir });
+            const lines = stdout.split("\n").map((line) => line.trimEnd());
+            expect(lines[0]).toMatch(/^device: Roku\/DVP-\d+\.\d+ \(\d+\.\d+\.\d+\.\w+-\w+\)$/);
+            expect(lines.slice(1, 4)).toEqual(["sync matches: true", "async matches: true", "custom: custom/1.0"]);
+        } finally {
+            server.closeAllConnections();
+            await new Promise((resolve) => server.close(resolve));
+            fs.rmSync(tmpDir, { recursive: true, force: true });
+        }
+    }, 30000);
+
     it("Draws and measures empty strings without crashing", async () => {
         // Regression: node-canvas v4-rc1 aborts the process (SIGTRAP) when its text APIs
         // (measureText/fillText) receive an empty string — the engine must guard them.
