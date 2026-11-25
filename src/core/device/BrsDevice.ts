@@ -34,6 +34,7 @@ import {
     ChannelCredData,
     ChannelCredInitialSize,
     ChannelCredMaxSize,
+    PerfStats,
 } from "../common";
 import { collectGraphicsData } from "./Graphics";
 import SharedObject from "../SharedObject";
@@ -47,6 +48,9 @@ const AppEndDelayMs = 1000;
 
 /** Never written, so an `Atomics.wait` on it always sleeps its full timeout. */
 const idleCell = new Int32Array(new SharedArrayBuffer(4));
+
+/** How often the render thread reports its figures to the performance overlay. */
+const PerfReportMs = 1000;
 
 /** A screen that can own the display: an `roScreen`, or a SceneGraph screen registered by its extension. */
 export interface DisplayScreen {
@@ -77,6 +81,15 @@ export class BrsDevice {
 
     static sharedArray: Int32Array = new Int32Array(0);
     private static frameWriter?: FrameWriter;
+    /** Render-loop figures since the last `perfStats` report. */
+    private static readonly perf = {
+        since: performance.now(),
+        frames: 0,
+        dropped: 0,
+        paintMs: 0,
+        readMs: 0,
+        idleMs: 0,
+    };
     /** Debug instrumentation / resource tracking enabled (false in production mode).
      * Mirrors `debugOnCrash`: when off, the engine skips counting components/nodes,
      * lexeme stats, the texture registry, and the crash/`bt` backtrace output. */
@@ -411,6 +424,7 @@ export class BrsDevice {
     static postFrame(image: FrameImage) {
         /// #if BROWSER
         postMessage((this.frameWriter ??= new FrameWriter()).write(image));
+        this.perf.frames++;
         /// #else
         postMessage(image); // NOSONAR - ifdef-selected branch, not truly unreachable
         /// #endif
@@ -723,6 +737,7 @@ export class BrsDevice {
         if (this.appEndAt !== undefined) {
             this.appEndAt = 0;
         }
+        this.reportPerf();
     }
 
     /**
@@ -739,8 +754,43 @@ export class BrsDevice {
      */
     static idle(ms: number) {
         if (ms > 0) {
+            const start = performance.now();
             Atomics.wait(idleCell, 0, 0, ms);
+            this.perf.idleMs += performance.now() - start;
         }
+    }
+
+    /**
+     * Adds a painted frame's timings to the performance report.
+     * @param paintMs Time spent drawing the frame
+     * @param readMs Time spent reading its pixels back to send them
+     */
+    static recordPaint(paintMs: number, readMs: number) {
+        this.perf.paintMs += paintMs;
+        this.perf.readMs += readMs;
+    }
+
+    /** Sends the render thread's figures to the display once a period, for the performance overlay. */
+    private static reportPerf() {
+        /// #if BROWSER
+        const perf = this.perf;
+        const now = performance.now();
+        const elapsed = now - perf.since;
+        if (this.threadId !== 0 || elapsed < PerfReportMs) {
+            return;
+        }
+        const dropped = this.frameWriter?.dropped ?? 0;
+        const perfStats: PerfStats = {
+            seconds: elapsed / 1000,
+            frames: perf.frames,
+            dropped: dropped - perf.dropped,
+            paintMs: perf.paintMs,
+            readMs: perf.readMs,
+            busy: Math.max(0, 1 - perf.idleMs / elapsed),
+        };
+        postMessage({ perfStats });
+        Object.assign(perf, { since: now, frames: 0, dropped, paintMs: 0, readMs: 0, idleMs: 0 });
+        /// #endif
     }
 
     /**

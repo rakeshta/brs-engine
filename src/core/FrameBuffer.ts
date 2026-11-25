@@ -51,6 +51,8 @@ export function isFrameMessage(value: any): value is FrameMessage {
 export class FrameWriter {
     private header?: Int32Array;
     private pixels?: Uint8ClampedArray;
+    /** Frames replaced before the reader took them. */
+    dropped = 0;
 
     /**
      * Stores a frame for the reader, replacing one it hasn't taken yet.
@@ -70,6 +72,9 @@ export class FrameWriter {
             if (state === FrameState.Reading) {
                 Atomics.wait(header, STATE, FrameState.Reading, READ_WAIT_MS);
             } else if (Atomics.compareExchange(header, STATE, state, FrameState.Writing) === state) {
+                if (state === FrameState.Ready) {
+                    this.dropped++;
+                }
                 break;
             }
         }

@@ -68,6 +68,11 @@ export function initTaskModule(buffer: ArrayBufferLike, libPath: string) {
     brsWrkLib = libPath;
 }
 
+/** The number of task threads running. */
+export function taskCount() {
+    return tasks.size;
+}
+
 // Observers Handling
 const observers: Map<string, SubscribeCallback> = new Map();
 /**

@@ -39,6 +39,7 @@ import {
     GraphicsData,
     isGraphicsData,
     isAppUiData,
+    isPerfStatsData,
     isRendezvousEvent,
     RendezvousEvent,
     LogLevel,
@@ -62,6 +63,7 @@ import {
     subscribeDisplay,
     initDisplayModule,
     updateBuffer,
+    updatePerfStats,
     showDisplay,
     redrawDisplay,
     clearDisplay,
@@ -99,7 +101,7 @@ import {
     switchVideoState,
 } from "./video";
 import { subscribeControl, initControlModule, enableSendKeys, sendKey } from "./control";
-import { handleTaskData, handleThreadUpdate, initTaskModule, resetTasks, subscribeTask } from "./task";
+import { handleTaskData, handleThreadUpdate, initTaskModule, resetTasks, subscribeTask, taskCount } from "./task";
 import { handleBridgeCommand, disposeBridgesForRealm } from "./bridgeHost";
 import SharedObject from "../core/SharedObject";
 import { FrameReader, isFrameMessage } from "../core/FrameBuffer";
@@ -929,6 +931,8 @@ function mainCallback(event: MessageEvent) {
         for (const resolve of pendingAppUi.splice(0)) {
             resolve(event.data.appUi);
         }
+    } else if (isPerfStatsData(event.data)) {
+        updatePerfStats(event.data.perfStats, taskCount());
     } else if (isRendezvousEvent(event.data)) {
         recordRendezvousEvent(event.data.rendezvous);
     } else if (isExtensionInfo(event.data)) {

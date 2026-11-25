@@ -298,7 +298,11 @@ export class RoSGScreen extends BrsComponent implements BrsValue, BrsDraw2D, Dis
                 }
                 const drawStart = performance.now();
                 this.finishDraw();
-                sgRoot.lastPaintMs = paintMs > 0 ? paintMs + performance.now() - drawStart : 0;
+                const readMs = performance.now() - drawStart;
+                sgRoot.lastPaintMs = paintMs > 0 ? paintMs + readMs : 0;
+                if (paintMs > 0) {
+                    BrsDevice.recordPaint(paintMs, readMs);
+                }
                 this.lastMessage = timeStamp;
             }
             return events;

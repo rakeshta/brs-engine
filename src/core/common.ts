@@ -427,6 +427,30 @@ export function isAppUiData(value: any): value is { appUi: string } {
     return value && typeof value === "object" && typeof value.appUi === "string";
 }
 
+/** Render-thread figures the worker reports once a second, for the performance overlay. */
+export interface PerfStats {
+    /** Length of the period reported, in seconds. */
+    seconds: number;
+    /** Frames sent to the display. */
+    frames: number;
+    /** Frames replaced by the next one before the display drew them. */
+    dropped: number;
+    /** Time spent painting the frames sent, and reading their pixels back, in ms. */
+    paintMs: number;
+    readMs: number;
+    /** Share of the period the thread was running rather than idle (0-1). */
+    busy: number;
+}
+
+/**
+ * Type guard for the performance report message.
+ * @param value Message received from the worker.
+ * @returns True when the message carries a performance report.
+ */
+export function isPerfStatsData(value: any): value is { perfStats: PerfStats } {
+    return value && typeof value === "object" && typeof value.perfStats?.frames === "number";
+}
+
 // Default maximum texture memory (bytes) reported by the graphics debug data.
 export const MaxTextureMemory = 100000000;
 

@@ -19,6 +19,7 @@ import {
     CaptionOpacities,
     CaptionFonts,
     CaptionStyleOption,
+    PerfStats,
 } from "../core/common";
 import { strFromU8, unzipSync } from "fflate";
 import Stats from "stats.js";
@@ -41,6 +42,11 @@ let lastFrameReq: number = 0;
 let statsDiv: HTMLDivElement;
 let statsCanvas: Stats | null;
 let showStats = false;
+/** The engine's report, shown beside the stats.js graphs. */
+let perfPanel: HTMLDivElement | null = null;
+/** Display repaints since the last engine report. */
+let repaints = 0;
+let repaintsSince = 0;
 let firstFrame = true;
 let videoState = "stop";
 let videoRect = { x: 0, y: 0, w: 0, h: 0 };
@@ -672,8 +678,31 @@ export function statsUpdate(start: boolean) {
             statsCanvas.begin();
         } else {
             statsCanvas.end();
+            repaints++;
         }
     }
+}
+
+/**
+ * Shows the engine's latest performance report in the statistics overlay.
+ * @param stats The render thread's figures for the period reported
+ * @param tasks The number of task threads running
+ */
+export function updatePerfStats(stats: PerfStats, tasks: number) {
+    const now = performance.now();
+    const displayFps = repaintsSince > 0 ? (repaints * 1000) / (now - repaintsSince) : 0;
+    repaints = 0;
+    repaintsSince = now;
+    if (!showStats || !perfPanel) {
+        return;
+    }
+    const perFrame = (ms: number) => (stats.frames > 0 ? (ms / stats.frames).toFixed(1) : "-");
+    perfPanel.textContent = [
+        `app ${Math.round(stats.frames / stats.seconds)} fps  display ${Math.round(displayFps)} fps`,
+        `paint ${perFrame(stats.paintMs)} ms  read ${perFrame(stats.readMs)} ms`,
+        `render thread ${Math.round(stats.busy * 100)}% busy`,
+        `dropped ${stats.dropped}  tasks ${tasks}`,
+    ].join("\n");
 }
 
 /**
@@ -1016,6 +1045,7 @@ export function enableStats(show: boolean): boolean {
         } else {
             statsCanvas.dom.remove();
             statsCanvas = null;
+            perfPanel = null;
         }
     } else if (show) {
         statsDiv = document.getElementById("stats") as HTMLDivElement;
@@ -1026,12 +1056,21 @@ export function enableStats(show: boolean): boolean {
             statsCanvas.dom.style.cssText = `position:absolute;top:${top}px;left:${left}px;`;
             const statPanels = statsCanvas.dom.children.length;
             const newDom = statsCanvas.dom.cloneNode() as HTMLDivElement;
+            let panelsWidth = 0;
             for (let index = 0; index < statPanels; index++) {
                 const panel = statsCanvas.dom.children[0] as HTMLCanvasElement;
                 const panLeft = index * panel.width;
                 panel.style.cssText = `position:absolute;top:${top}px;left:${panLeft}px;`;
                 newDom.appendChild(panel);
+                panelsWidth = panLeft + panel.width;
             }
+            perfPanel = document.createElement("div");
+            perfPanel.style.cssText =
+                `position:absolute;top:${top}px;left:${panelsWidth}px;height:48px;box-sizing:border-box;` +
+                "padding:2px 6px;background:#002;color:#0ff;font:bold 9px/11px Helvetica,Arial,sans-serif;" +
+                "white-space:pre;";
+            perfPanel.textContent = "waiting for the app...";
+            newDom.appendChild(perfPanel);
             statsCanvas.dom = newDom;
             statsCanvas.dom.addEventListener(
                 "click",
