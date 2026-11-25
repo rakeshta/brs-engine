@@ -1232,6 +1232,26 @@ describe.concurrent("cli scenegraph", () => {
         expect(lines).toContain("=== Task Global Late Field Repro Complete ===");
     }, 30000);
 
+    it("Lets a task write m.global fields the render thread added, and only those", async () => {
+        let command = ["node", brsCliPath, "-r task-global-write-app", "source/main.brs", "-c 0"].join(" ");
+
+        let { stdout, stderr } = await exec(command, {
+            cwd: path.join(__dirname, "resources"),
+        });
+        // `sess` holds invalid when the task launches and `late` is added after the task node is
+        // created, so neither is in the task's m.global mirror. Matching a device, both writes
+        // must still land on the owner (firing its observer), while `missing` is never created.
+        const lines = stdout.split("\n").map((line) => line.trimEnd());
+        expect(lines).toContain("OBSERVED SESS: index");
+        expect(lines).toContain("OBSERVED SESS: dot");
+        expect(lines).toContain("FINAL SESS: dot");
+        expect(lines).toContain("FINAL LATE: late");
+        expect(lines).toContain("TASK MISSING: false");
+        expect(lines).toContain("FINAL MISSING: false");
+        expect(stderr).toContain('Tried to set nonexistent field "missing" of a "Node" node');
+        expect(lines).toContain("=== Task Global Write Repro Complete ===");
+    }, 30000);
+
     it("Delivers a field set between control=run and task launch exactly once", async () => {
         let command = ["node", brsCliPath, "-r task-prelaunch-events-app", "source/main.brs", "-c 0"].join(" ");
 

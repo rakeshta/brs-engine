@@ -505,6 +505,9 @@ export class Node extends RoSGNode implements BrsValue {
         const mapKey = index.toLowerCase();
         const fieldType = kind ?? FieldKind.fromBrsType(value);
         let field = this.resolveField(mapKey);
+        if (!field && alwaysNotify === undefined) {
+            field = this.mirrorOwnerField(index, fieldType);
+        }
         if (field && field.getType() !== FieldKind.String && isBrsString(value)) {
             value = getBrsValueFromFieldType(field.getType(), value.getValue(), field.getValue());
         }
@@ -561,6 +564,33 @@ export class Node extends RoSGNode implements BrsValue {
         if (field && sync && this.syncType !== "task" && this.remoteField !== mapKey) {
             this.rendezvousSet(mapKey, field);
         }
+    }
+
+    /**
+     * On a Task thread a proxy such as `m.global` mirrors only some of its owner's fields: one added at
+     * runtime, or one that held `invalid` when the Task launched, is missing locally. A write to it
+     * must reach the owner as it does on a device, so ask the owner whether the field exists and, if
+     * it does, mirror it here so the write takes the ordinary path (and syncs back).
+     * @param index Field name being written.
+     * @param fieldType Kind of the value being written, used for the local mirror.
+     * @returns The local mirror field, or undefined when the owner has no such field either.
+     */
+    private mirrorOwnerField(index: string, fieldType?: FieldKind): Field | undefined {
+        if (!fieldType || !this.remoteProxy || !this.shouldRendezvous()) {
+            return undefined;
+        }
+        const task = sgRoot.getCurrentThreadTask();
+        const mapKey = index.toLowerCase();
+        if (!task?.active || !task.requestFieldValue(this.syncType, this.address, mapKey)) {
+            return undefined;
+        }
+        let field = this.resolveField(mapKey);
+        if (!field) {
+            field = new Field(index, BrsInvalid.Instance, fieldType, false);
+            this.fields.set(mapKey, field);
+            field.setContainer(this);
+        }
+        return field;
     }
 
     /**

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Render-thread side of the repro: m.global fields are added here, one of them only after the
+    Task node exists, and the Task then writes them (see WriterTask.xml). On a device every write
+    to an existing field lands and fires the render-thread observer; a write to a field that was
+    never added prints the nonexistent-field warning and does not create it.
+-->
+<component name="MainScene" extends="Scene">
+    <interface>
+        <field id="done" type="boolean" value="false" />
+    </interface>
+    <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.global.addField("sess", "assocarray", false)
+        m.global.observeField("sess", "onSess")
+        m.task = createObject("roSGNode", "WriterTask")
+        m.task.observeField("state", "onTaskState")
+        m.global.addField("late", "assocarray", false)
+        m.task.control = "run"
+    end sub
+
+    sub onSess()
+        print "OBSERVED SESS: " + m.global.sess.id
+    end sub
+
+    sub onTaskState(event as object)
+        if event.getData() <> "stop" then return
+        print "FINAL SESS: " + m.global.sess.id
+        print "FINAL LATE: " + m.global.late.id
+        print "FINAL MISSING: " + m.global.hasField("missing").toStr()
+        m.top.done = true
+    end sub
+    ]]></script>
+</component>

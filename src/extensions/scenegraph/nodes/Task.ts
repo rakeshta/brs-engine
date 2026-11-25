@@ -8,6 +8,7 @@ import {
     BrsString,
     BrsType,
     isBrsString,
+    isInvalid,
     SharedObject,
     isThreadUpdate,
     TaskData,
@@ -399,6 +400,14 @@ export class Task extends Node {
         );
         update.action = "set";
         update.address = node.getAddress();
+        if (isInvalid(value) && !node.hasNodeField(update.key)) {
+            // No such field here: say so, so a Task writing it gets the device's nonexistent-field
+            // warning instead of creating it (see Node.mirrorOwnerField). A reader gets invalid either way.
+            update.action = "nil";
+            update.value = null;
+            this.sendThreadUpdate(update);
+            return;
+        }
         if (value instanceof Node) {
             // Serialize the node SHALLOW (identity + own fields, no children). The requester reads a
             // node it does not own, so every child/method access rendezvouses back here anyway — the

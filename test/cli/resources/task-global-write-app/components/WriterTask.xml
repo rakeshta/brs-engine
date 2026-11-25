@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="WriterTask" extends="Task">
+    <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.top.functionName = "runTask"
+    end sub
+
+    sub runTask()
+        m.global["sess"] = { id: "index" }
+        m.global.sess = { id: "dot" }
+        m.global["late"] = { id: "late" }
+        m.global["missing"] = { id: "missing" }
+        print "TASK MISSING: " + m.global.hasField("missing").toStr()
+    end sub
+    ]]></script>
+</component>
