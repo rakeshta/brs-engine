@@ -688,11 +688,12 @@ export function getSerializedNodeInfo(value: any): { type: string; subtype: stri
     if (typeof descriptor !== "string") {
         return undefined;
     }
-    const parts = descriptor.split(":");
-    if (parts.length !== 2) {
+    // A component library's subtype carries its own colon (`libraryId:Component`).
+    const separator = descriptor.indexOf(":");
+    if (separator < 0) {
         return undefined;
     }
-    return { type: parts[0].trim(), subtype: parts[1].trim() };
+    return { type: descriptor.slice(0, separator).trim(), subtype: descriptor.slice(separator + 1).trim() };
 }
 
 /**
