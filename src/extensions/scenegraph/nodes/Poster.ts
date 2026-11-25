@@ -11,6 +11,7 @@ import {
     IfDraw2D,
     Rect,
     BrsDevice,
+    drawCanvasRegion,
 } from "brs-engine";
 import { DeferredFieldWrites } from "./Field";
 import { Group } from "./Group";
@@ -200,7 +201,9 @@ export class Poster extends Group {
                     if (mode === "scaletofit") {
                         this.drawImage(bitmap, this.scaleToFit(rect), rotation, alpha, draw2D, rgba, scale);
                     } else if (mode === "scaletozoom") {
-                        draw2D?.doDrawCroppedBitmap(bitmap, this.scaleToZoom(rect), rect, rgba, alpha);
+                        // `rect` is placed for the scaled size (the pivot offset is in its x/y), so draw at that size.
+                        const destRect = { ...rect, width: rect.width * scale[0], height: rect.height * scale[1] };
+                        draw2D?.doDrawCroppedBitmap(bitmap, this.scaleToZoom(rect), destRect, rgba, alpha);
                     } else {
                         // "limitsize" (already clamped above) and "noscale"/default both draw at `rect` as-is.
                         this.drawImage(bitmap, rect, rotation, alpha, draw2D, rgba, scale);
@@ -306,6 +309,13 @@ export class Poster extends Group {
                     if (mode === "limitsize") {
                         const size = this.clampLoadSize(this.bitmap.width, this.bitmap.height, loadWidth, loadHeight);
                         this.bitmap = getTextureManager().resizeTexture(this.bitmap, size.width, size.height);
+                    } else if (mode === "scaletofit") {
+                        const scale = Math.min(loadWidth / this.bitmap.width, loadHeight / this.bitmap.height);
+                        const width = Math.max(1, Math.round(this.bitmap.width * scale));
+                        const height = Math.max(1, Math.round(this.bitmap.height * scale));
+                        this.bitmap = getTextureManager().resizeTexture(this.bitmap, width, height);
+                    } else if (mode === "scaletozoom") {
+                        this.bitmap = this.zoomTexture(this.bitmap, loadWidth, loadHeight);
                     } else {
                         this.bitmap = getTextureManager().resizeTexture(this.bitmap, loadWidth, loadHeight);
                     }
@@ -334,6 +344,33 @@ export class Poster extends Group {
         }
         const scale = Math.min(maxWidth / width, maxHeight / height);
         return { width: width * scale, height: height * scale };
+    }
+
+    /** Loads `bitmap` into a `width` x `height` texture that it fills, cropping its centre to keep its aspect ratio. */
+    private zoomTexture(bitmap: RoBitmap, width: number, height: number): RoBitmap {
+        width = Math.round(width);
+        height = Math.round(height);
+        if (width === bitmap.width && height === bitmap.height) {
+            return bitmap;
+        }
+        const scale = Math.max(width / bitmap.width, height / bitmap.height);
+        const sourceWidth = width / scale;
+        const sourceHeight = height / scale;
+        const zoomed = new RoBitmap(brsValueOf({ width, height, alphaEnable: true }));
+        drawCanvasRegion(
+            zoomed.getContext(),
+            bitmap.getCanvas(),
+            (bitmap.width - sourceWidth) / 2,
+            (bitmap.height - sourceHeight) / 2,
+            sourceWidth,
+            sourceHeight,
+            0,
+            0,
+            width,
+            height
+        );
+        zoomed.makeDirty();
+        return zoomed;
     }
 
     private scaleToFit(rect: Rect): Rect {

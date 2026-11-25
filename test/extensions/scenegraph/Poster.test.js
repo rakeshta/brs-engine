@@ -4,7 +4,19 @@ const scenegraph = require("../../../packages/scenegraph/lib/brs-sg.node.js");
 const core = require("../../../packages/node/bin/brs.node.js");
 
 const { SGNodeFactory } = scenegraph;
-const { BrsDevice, BrsBoolean, BrsString, Float, Int32, IfDraw2D, RoAssociativeArray, RoBitmap, RoMessagePort } = core;
+const {
+    BrsDevice,
+    BrsBoolean,
+    BrsString,
+    Float,
+    Int32,
+    IfDraw2D,
+    Interpreter,
+    RoArray,
+    RoAssociativeArray,
+    RoBitmap,
+    RoMessagePort,
+} = core;
 
 /**
  * Minimal fake interpreter accepted by Node.addObserver for a port observer (mirrors HiddenFields.test.js).
@@ -301,5 +313,99 @@ describe("Poster loadDisplayMode limitSize", () => {
         stretched.setValue("uri", new BrsString(wideUri));
 
         expect(loadedSize(stretched)).toEqual({ width: 200, height: 200 });
+    });
+});
+
+describe("Poster aspect-preserving load sizes", () => {
+    beforeAll(() => {
+        mountCommonVolume();
+        // 400x100: red 100px bands at each end around a blue middle, so a stretch shows red where a
+        // centre crop does not.
+        const source = new RoBitmap(
+            new RoAssociativeArray([
+                { name: new BrsString("width"), value: new Int32(400) },
+                { name: new BrsString("height"), value: new Int32(100) },
+            ])
+        );
+        const ctx = source.getContext();
+        ctx.fillStyle = "#ff0000";
+        ctx.fillRect(0, 0, 400, 100);
+        ctx.fillStyle = "#0000ff";
+        ctx.fillRect(100, 0, 200, 100);
+        const png = new Interpreter().call(
+            source.getMethod("getpng"),
+            [new Int32(0), new Int32(0), new Int32(400), new Int32(100)],
+            source,
+            undefined
+        );
+        BrsDevice.fileSystem.writeFileSync("tmp:/bands.png", Buffer.from(png.getByteArray()));
+    });
+
+    function loadPoster(displayMode) {
+        const poster = SGNodeFactory.createNode("Poster");
+        poster.setValue("loadDisplayMode", new BrsString(displayMode));
+        poster.setValue("loadWidth", new Float(100));
+        poster.setValue("loadHeight", new Float(100));
+        poster.setValue("uri", new BrsString("tmp:/bands.png"));
+        expect(poster.getValueJS("loadStatus")).toBe("ready");
+        return poster;
+    }
+
+    function redAt(bitmap, x, y) {
+        const [r, , b] = bitmap.getContext().getImageData(x, y, 1, 1).data;
+        return r > 128 && b < 128;
+    }
+
+    test("scaleToZoom loads the centre of the image into the load box", () => {
+        const poster = loadPoster("scaleToZoom");
+        expect(poster.getValueJS("bitmapWidth")).toBe(100);
+        expect(poster.getValueJS("bitmapHeight")).toBe(100);
+        expect(redAt(poster.bitmap, 2, 50)).toBe(false);
+        expect(redAt(poster.bitmap, 97, 50)).toBe(false);
+    });
+
+    test("scaleToFit loads the whole image inside the load box", () => {
+        const poster = loadPoster("scaleToFit");
+        expect(poster.getValueJS("bitmapWidth")).toBe(100);
+        expect(poster.getValueJS("bitmapHeight")).toBe(25);
+    });
+
+    test("scaleToFill still stretches the image to the load box", () => {
+        const poster = loadPoster("scaleToFill");
+        expect(poster.getValueJS("bitmapWidth")).toBe(100);
+        expect(poster.getValueJS("bitmapHeight")).toBe(100);
+        expect(redAt(poster.bitmap, 2, 50)).toBe(true);
+    });
+
+    test("a scaled scaleToZoom poster grows around its scaleRotateCenter", () => {
+        const vector = (values) => new RoArray(values.map((value) => new Float(value)));
+        const poster = SGNodeFactory.createNode("Poster");
+        poster.setValue("loadDisplayMode", new BrsString("scaleToZoom"));
+        poster.setValue("width", new Float(200));
+        poster.setValue("height", new Float(100));
+        poster.setValue("scaleRotateCenter", vector([100, 50]));
+        poster.setValue("scale", vector([1.2, 1.2]));
+        poster.setValue("uri", new BrsString("tmp:/bands.png"));
+
+        const target = new RoBitmap(
+            new RoAssociativeArray([
+                { name: new BrsString("width"), value: new Int32(400) },
+                { name: new BrsString("height"), value: new Int32(400) },
+            ])
+        );
+        const draw2D = new IfDraw2D(target);
+        const destRects = [];
+        const doDrawCroppedBitmap = draw2D.doDrawCroppedBitmap.bind(draw2D);
+        draw2D.doDrawCroppedBitmap = (bitmap, sourceRect, destRect, rgba, opacity) => {
+            destRects.push({ ...destRect });
+            return doDrawCroppedBitmap(bitmap, sourceRect, destRect, rgba, opacity);
+        };
+        poster.renderNode(fakeInterpreter, [100, 100], 0, 1, draw2D);
+
+        expect(destRects.length).toBe(1);
+        expect(destRects[0].x).toBeCloseTo(80);
+        expect(destRects[0].y).toBeCloseTo(90);
+        expect(destRects[0].width).toBeCloseTo(240);
+        expect(destRects[0].height).toBeCloseTo(120);
     });
 });
