@@ -803,6 +803,15 @@ export class Field {
         return new RoArray(colors);
     }
 
+    /**
+     * Tells whether writing `value` would leave this field as it is.
+     * @param value Value about to be written.
+     * @returns True if the field already holds an equal value.
+     */
+    holds(value: BrsType): boolean {
+        return this.isEqual(this.value, value);
+    }
+
     private isEqual(oldValue: BrsType, newValue: BrsType): boolean {
         if (isAnyNumber(oldValue) && isAnyNumber(newValue)) {
             return oldValue.getValue() === newValue.getValue();

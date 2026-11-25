@@ -523,6 +523,9 @@ export class Node extends RoSGNode implements BrsValue {
                 // A `focusedChild` write made while a focus transaction is staging is applied now
                 // but notified later, once the whole chain is committed — see stageFocusedChild.
                 const sink = mapKey === "focusedchild" ? Node.focusStagingSink : undefined;
+                // Grids and layouts rewrite their children's fields on every pass; a write that
+                // changes nothing must not dirty the scene, or it is repainted on every frame.
+                const unchanged = field.holds(value);
                 this.notified = field.setValue(value, sink === undefined);
                 if (sink) {
                     sink.push(field);
@@ -537,7 +540,9 @@ export class Node extends RoSGNode implements BrsValue {
                         }
                     }
                 }
-                this.makeDirty();
+                if (!unchanged) {
+                    this.makeDirty();
+                }
             } else if (!isInvalid(value)) {
                 errorMsg = `BRIGHTSCRIPT: ERROR: roSGNode.AddReplace: "${this.nodeSubtype}.${index}": Type mismatch!`;
             }
@@ -584,7 +589,9 @@ export class Node extends RoSGNode implements BrsValue {
     setValueSilent(fieldName: string, value: BrsType, hidden?: boolean, kind?: FieldKind) {
         const mapKey = fieldName.toLowerCase();
         let field = this.resolveField(mapKey);
+        let unchanged = false;
         if (field) {
+            unchanged = field.holds(value);
             field.setValue(value, false);
             if (hidden !== undefined) {
                 field.setHidden(hidden);
@@ -600,7 +607,9 @@ export class Node extends RoSGNode implements BrsValue {
         if (field) {
             this.fields.set(mapKey, field);
             field.setContainer(this);
-            this.makeDirty();
+            if (!unchanged) {
+                this.makeDirty();
+            }
         }
         this.markFieldFresh(mapKey);
     }
