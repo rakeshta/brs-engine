@@ -184,6 +184,17 @@ export class RoFontRegistry extends BrsComponent implements BrsValue {
         return family ?? this.registerFont(uri, true);
     }
 
+    private uniqueFamily(family: string): string {
+        if (!this.fontRegistry.has(family)) {
+            return family;
+        }
+        let suffix = 2;
+        while (this.fontRegistry.has(`${family} #${suffix}`)) {
+            suffix++;
+        }
+        return `${family} #${suffix}`;
+    }
+
     registerFont(fontPath: string, fullFamily: boolean = false): string {
         try {
             const fsys = BrsDevice.fileSystem;
@@ -223,12 +234,17 @@ export class RoFontRegistry extends BrsComponent implements BrsValue {
                 weight: fontObj.tables.head.macStyle & (1 << 0) ? "bold" : "normal",
             };
             // Register font family
-            const fontFamily = fullFamily ? fontObj.names.fullName?.en : fontObj.names.fontFamily?.en;
+            let fontFamily = fullFamily ? fontObj.names.fullName?.en : fontObj.names.fontFamily?.en;
             if (!fontFamily) {
                 if (BrsDevice.isDevMode) {
                     BrsDevice.stderr.write(`warning,Error retrieving font family from file: ${fontPath}`);
                 }
                 return "";
+            }
+            if (fullFamily) {
+                // A font file named by its path is its own face, even when it shares a full name
+                // with another file (a subset of the same font): one must not draw for the other.
+                fontFamily = this.uniqueFamily(fontFamily);
             }
             /// #if BROWSER
             if (typeof FontFace !== "undefined") {

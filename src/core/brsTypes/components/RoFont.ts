@@ -79,7 +79,8 @@ export class RoFont extends BrsComponent implements BrsValue {
         let ellipsizedText = text;
         let ellipsized = false;
 
-        if (ellipsis && maxWidth && measuredWidth > maxWidth) {
+        // The width is reported rounded, so text given exactly its reported width must still fit.
+        if (ellipsis && maxWidth && Math.round(measuredWidth) > maxWidth) {
             // Ellipsize the text
             let ellipsisWidth = ctx.measureText(ellipsis).width;
             let truncatedText = text;
