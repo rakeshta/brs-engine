@@ -19,7 +19,7 @@ import { brsValueOf, jsValueOf } from "../factory/Serializer";
 import { createNode } from "../factory/NodeFactory";
 import { Font } from "./Font";
 import { Group } from "./Group";
-import type { Node } from "./Node";
+import type { Node, UiChild, UiElement } from "./Node";
 import { ArrayGrid, FocusMotion, FocusStyle, GridHoldDelayMs, GridStepMs, MotionAxis } from "./ArrayGrid";
 import { FieldKind, FieldModel } from "../SGTypes";
 import { parseRowSubpart, positiveMod } from "../SGUtil";
@@ -81,6 +81,45 @@ export class RowList extends ArrayGrid {
     protected readonly rowItemComps: Group[][] = [[]];
     protected renderedItemComps(): Node[] {
         return this.rowItemComps.flat().filter(Boolean);
+    }
+
+    /**
+     * A device lists each rendered row as a `RowListItem`, holding the row's title (its label, or its
+     * `rowTitleComponentName` component), the focused row's "N of M" counter, and a `MarkupGrid` with
+     * the row's item components at their column index.
+     */
+    protected uiItems(): UiChild[] {
+        const focusedRow = sgRoot.focused === this || this.isChildrenFocused() ? this.stepRow() : -1;
+        const rows: UiElement[] = [];
+        for (const [rowIndex, comps] of this.rowItemComps.entries()) {
+            if (!comps?.some(Boolean)) {
+                continue;
+            }
+            const rowFocused = rowIndex === focusedRow;
+            const focusedCol = this.rowFocus[rowIndex] ?? 0;
+            const numCols = this.getContentChildren(this.content[rowIndex]).length;
+            const children: UiChild[] = [];
+            const titleComp = this.rowTitleComps[rowIndex];
+            const title = (this.content[rowIndex]?.getValueJS("title") as string) ?? "";
+            if (titleComp) {
+                children.push(titleComp);
+            } else if (title !== "" && this.resolveBoolean(this.getValueJS("showRowLabel"), rowIndex, false)) {
+                children.push({ tag: "Label", attrs: { text: title }, children: [] });
+            }
+            if (rowFocused && numCols > 0 && this.resolveBoolean(this.getValueJS("showRowCounter"), rowIndex, false)) {
+                children.push({ tag: "Label", attrs: { text: `${focusedCol + 1} of ${numCols}` }, children: [] });
+            }
+            const items = comps.flatMap((comp, col) =>
+                comp ? [{ node: comp, index: col, focused: rowFocused && col === focusedCol }] : []
+            );
+            children.push({ tag: "MarkupGrid", attrs: { count: String(numCols) }, children: items });
+            const attrs: Record<string, string> = { index: String(rowIndex) };
+            if (rowFocused) {
+                attrs.focused = "true";
+            }
+            rows.push({ tag: "RowListItem", attrs, children });
+        }
+        return rows;
     }
     /** The `rowTitleComponentName` instance of each row, by row index. */
     private readonly rowTitleComps: Group[] = [];

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MainScene" extends="Scene">
+    <script type="text/brightscript"><![CDATA[
+    sub init()
+        content = CreateObject("roSGNode", "ContentNode")
+        for each title in ["Row A", "Row B"]
+            row = content.createChild("ContentNode")
+            row.title = title
+            for i = 1 to 3
+                row.createChild("ContentNode").title = title + " item " + i.toStr()
+            end for
+        end for
+        rows = m.top.findNode("rows")
+        rows.content = content
+        rows.setFocus(true)
+    end sub
+    ]]></script>
+    <children>
+        <RowList
+            id="rows"
+            itemComponentName="RowItem"
+            itemSize="[1200, 200]"
+            rowItemSize="[[300, 160]]"
+            numRows="2"
+            showRowLabel="[true]"
+            showRowCounter="[true]" />
+    </children>
+</component>

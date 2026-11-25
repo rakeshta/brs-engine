@@ -153,14 +153,15 @@ describe.sequential("ECP query/app-ui", () => {
     let url;
     let zipPath;
 
-    beforeEach(async () => {
+    /** Runs the app in `resources/<app>` with the ECP server on a free port. */
+    async function startApp(app) {
         const ecpPort = await reserveFreePort();
         url = `http://localhost:${ecpPort}/query/app-ui`;
         tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "brs-appui-"));
         zipPath = path.join(tmpDir, "app.zip");
-        fs.writeFileSync(zipPath, zipFolder(path.join(__dirname, "resources", "app-ui-app")));
+        fs.writeFileSync(zipPath, zipFolder(path.join(__dirname, "resources", app)));
         server = spawnEcp([zipPath, "--ecp"], path.join(__dirname, "resources"), ecpPort);
-    });
+    }
 
     afterEach(() => {
         server?.kill("SIGKILL");
@@ -169,6 +170,7 @@ describe.sequential("ECP query/app-ui", () => {
     });
 
     it("reports the scene tree with the focus chain, as a device does", async () => {
+        await startApp("app-ui-app");
         await waitForStdout(server, "APPUI ready");
 
         const xml = await waitForEndpoint(url, (body) => body.includes("<MainScene"), 20, 200);
@@ -178,5 +180,24 @@ describe.sequential("ECP query/app-ui", () => {
         expect(xml).toMatch(/<RenderableNode children="1" name="menu" focused="true" focusable="true"/);
         expect(xml).toContain('translation="{48, 108}"');
         expect(xml).toMatch(/<Label name="title" [^>]*text="Hello"/);
+    }, 30000);
+
+    it("lists a RowList's rows as RowListItems holding the title, counter and item grid", async () => {
+        await startApp("app-ui-rowlist-app");
+        await waitForStdout(server, "APPUI ready");
+
+        const xml = await waitForEndpoint(url, (body) => body.includes("<RowListItem"), 20, 200);
+        const rows = xml.split("<RowListItem").slice(1);
+        expect(rows).toHaveLength(2);
+        // Only the focused row is marked focused and shows its "N of M" counter.
+        expect(rows[0]).toMatch(/^ children="3" index="0" focused="true">/);
+        expect(rows[0]).toMatch(/<Label text="Row A" /);
+        expect(rows[0]).toMatch(/<Label text="1 of 3" /);
+        expect(rows[0]).toMatch(/<MarkupGrid children="3" count="3"/);
+        expect(rows[0]).toMatch(/<RowItem [^>]*focused="true"[^>]*index="0"/);
+        expect(rows[0]).toMatch(/<RowItem (?![^>]*focused)[^>]*index="2"/);
+        expect(rows[1]).toMatch(/^ children="2" index="1">/);
+        expect(rows[1]).toMatch(/<Label text="Row B" /);
+        expect(rows[1]).not.toContain("of 3");
     }, 30000);
 });

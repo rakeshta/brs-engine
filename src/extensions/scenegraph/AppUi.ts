@@ -6,7 +6,7 @@
  *  Licensed under the MIT License. See LICENSE in the repository root for license information.
  *--------------------------------------------------------------------------------------------*/
 import { sgRoot } from "./SGRoot";
-import { Node } from "./nodes/Node";
+import { Node, UiChild, UiElement, UiItem } from "./nodes/Node";
 import { isSubtypeCheck } from "./factory/NodeFactory";
 
 const XML_ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" };
@@ -45,7 +45,8 @@ export function serializeAppUi(): string {
     if (scene.dialog instanceof Node && !children.includes(scene.dialog)) {
         children.push(scene.dialog);
     }
-    serializeNode(scene, { index: 0, depth: 0, focusChain, visited: new Set(), lines }, children);
+    const state = { index: 0, depth: 0, focusChain, visited: new Set<Node>(), lines };
+    serializeNode(scene, state, children);
     return lines.join("\n");
 }
 
@@ -55,15 +56,34 @@ interface SerializeState {
     focusChain: Set<Node>;
     visited: Set<Node>;
     lines: string[];
+    /** Set when a list lists the node as one of its items (see {@link UiItem}). */
+    item?: UiItem;
 }
 
-function serializeNode(node: Node, state: SerializeState, children?: Node[]) {
-    const { index, depth, focusChain, visited, lines } = state;
+function isUiElement(child: UiChild): child is UiElement {
+    return !(child instanceof Node) && "tag" in child;
+}
+
+function nodeOf(child: UiChild): Node | undefined {
+    if (child instanceof Node) {
+        return child;
+    }
+    return "node" in child ? child.node : undefined;
+}
+
+/** A device lists only renderable nodes; synthetic elements are always listed. */
+function listedChildren(children: UiChild[], visited: Set<Node>) {
+    return children.filter((child) => {
+        const node = nodeOf(child);
+        return node === undefined || (!visited.has(node) && isSubtypeCheck(node.nodeSubtype, "Group"));
+    });
+}
+
+function serializeNode(node: Node, state: SerializeState, children?: UiChild[]) {
+    const { index, focusChain, visited, item } = state;
     visited.add(node);
-    // A device lists only renderable nodes, and reports a plain Group as a RenderableNode.
-    const uiChildren = (children ?? node.getUiChildren()).filter(
-        (child) => !visited.has(child) && isSubtypeCheck(child.nodeSubtype, "Group")
-    );
+    const uiChildren = listedChildren(children ?? node.getUiChildren(), visited);
+    // A device reports a plain Group as a RenderableNode.
     const tag = node.nodeSubtype === "Group" ? "RenderableNode" : node.nodeSubtype;
     const attrs: string[] = [];
     if (uiChildren.length > 0) {
@@ -77,7 +97,7 @@ function serializeNode(node: Node, state: SerializeState, children?: Node[]) {
     if (id) {
         attrs.push(`name="${escapeXml(id)}"`);
     }
-    if (focusChain.has(node)) {
+    if (focusChain.has(node) || item?.focused) {
         attrs.push(`focused="true"`);
     }
     if (node.isFocusable()) {
@@ -110,7 +130,27 @@ function serializeNode(node: Node, state: SerializeState, children?: Node[]) {
     if (typeof color === "number") {
         attrs.push(`color="${formatColor(color)}"`);
     }
-    attrs.push(`index="${index}"`);
+    attrs.push(`index="${item?.index ?? index}"`);
+    writeElement(tag, attrs, uiChildren, state);
+}
+
+function serializeElement(element: UiElement, state: SerializeState) {
+    const uiChildren = listedChildren(element.children, state.visited);
+    const attrs: string[] = [];
+    if (uiChildren.length > 0) {
+        attrs.push(`children="${uiChildren.length}"`);
+    }
+    for (const [name, value] of Object.entries(element.attrs)) {
+        attrs.push(`${name}="${escapeXml(value)}"`);
+    }
+    if (!("index" in element.attrs)) {
+        attrs.push(`index="${state.index}"`);
+    }
+    writeElement(element.tag, attrs, uiChildren, state);
+}
+
+function writeElement(tag: string, attrs: string[], uiChildren: UiChild[], state: SerializeState) {
+    const { depth, lines } = state;
     const indent = "\t".repeat(depth);
     const open = `${indent}<${tag} ${attrs.join(" ")}`;
     if (uiChildren.length === 0) {
@@ -118,11 +158,19 @@ function serializeNode(node: Node, state: SerializeState, children?: Node[]) {
         return;
     }
     lines.push(`${open}>`);
-    const indexBySubtype = new Map<string, number>();
+    const indexByTag = new Map<string, number>();
     for (const child of uiChildren) {
-        const childIndex = indexBySubtype.get(child.nodeSubtype) ?? 0;
-        indexBySubtype.set(child.nodeSubtype, childIndex + 1);
-        serializeNode(child, { ...state, index: childIndex, depth: depth + 1 });
+        const node = nodeOf(child);
+        const childTag = node?.nodeSubtype ?? (child as UiElement).tag;
+        const childIndex = indexByTag.get(childTag) ?? 0;
+        indexByTag.set(childTag, childIndex + 1);
+        const childState: SerializeState = { ...state, index: childIndex, depth: depth + 1, item: undefined };
+        if (isUiElement(child)) {
+            serializeElement(child, childState);
+        } else if (node) {
+            childState.item = child instanceof Node ? undefined : child;
+            serializeNode(node, childState);
+        }
     }
     lines.push(`${indent}</${tag}>`);
 }

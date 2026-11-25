@@ -16,7 +16,7 @@ import {
 import { FieldKind, FieldModel } from "../SGTypes";
 import { Poster, SGNodeType } from ".";
 import { Group } from "./Group";
-import { Node } from "./Node";
+import { Node, UiChild } from "./Node";
 import type { RoSGNode, SubRectSpace } from "../components/RoSGNode";
 import { Field } from "./Field";
 import { createNode, SGNodeFactory } from "../factory/NodeFactory";
@@ -2420,8 +2420,13 @@ export class ArrayGrid extends Group implements UITransition {
         return itemIndex;
     }
 
-    getUiChildren(): Node[] {
-        return [...super.getUiChildren(), ...this.renderedItemComps()];
+    getUiChildren(): UiChild[] {
+        return [...super.getUiChildren(), ...this.uiItems()];
+    }
+
+    /** What `query/app-ui` lists for the list's items: the item components rendered so far. */
+    protected uiItems(): UiChild[] {
+        return this.renderedItemComps();
     }
 
     /** The item components created so far, which are the ones a render has reached. */

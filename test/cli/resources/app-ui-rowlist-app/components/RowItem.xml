@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="RowItem" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="onContent" />
+    </interface>
+    <script type="text/brightscript"><![CDATA[
+    sub onContent()
+        m.top.findNode("label").text = m.top.itemContent.title
+    end sub
+    ]]></script>
+    <children>
+        <Label id="label" />
+    </children>
+</component>

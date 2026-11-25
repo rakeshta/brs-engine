@@ -55,6 +55,23 @@ import type { Task } from "./Task";
 
 export type ChangeOperation = "none" | "insert" | "add" | "remove" | "set" | "clear" | "move" | "setall" | "modify";
 
+/** An element a device lists in ECP `query/app-ui` that is not a node of its own, such as a RowList's rows. */
+export interface UiElement {
+    tag: string;
+    attrs: Record<string, string>;
+    children: UiChild[];
+}
+
+/** A node a list lists at its own position: its `index` in the list, and whether it is the focused item. */
+export interface UiItem {
+    node: Node;
+    index: number;
+    focused: boolean;
+}
+
+/** One entry of {@link Node.getUiChildren}. */
+export type UiChild = Node | UiElement | UiItem;
+
 /** The field of a `focusedChild` write held back until its focus transaction is fully committed. */
 type StagedFocus = Field;
 
@@ -360,11 +377,11 @@ export class Node extends RoSGNode implements BrsValue {
     }
 
     /**
-     * Returns the nodes rendered under this one, as ECP `query/app-ui` lists them. Matches the
-     * children by default; grids add the item components they render, which a device also lists.
-     * @returns Child nodes in render order.
+     * Returns what is rendered under this node, as ECP `query/app-ui` lists it. Matches the children
+     * by default; grids add the item components they render, which a device also lists.
+     * @returns Children in render order.
      */
-    getUiChildren(): Node[] {
+    getUiChildren(): UiChild[] {
         return this.children.filter((child): child is Node => child instanceof Node);
     }
 
