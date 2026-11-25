@@ -18,3 +18,7 @@ out/
 *.tgz
 desktop.ini
 .DS_Store
+
+# Local-only artifacts: probe packages are rebuilt by each probe's pack.sh; kick.zip is the app under test
+test/simulator/probes/*/*.zip
+packages/browser/apps/kick.zip
