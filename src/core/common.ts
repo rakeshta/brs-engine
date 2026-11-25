@@ -417,6 +417,16 @@ export function isGraphicsData(value: any): value is { graphics: GraphicsData } 
     );
 }
 
+/**
+ * Type guard to check if a value is a SceneGraph UI tree message ({ appUi: string }), the scene
+ * element the render thread serializes for ECP `query/app-ui`.
+ * @param value the value to check
+ * @returns true if the value wraps the UI tree XML, false otherwise
+ */
+export function isAppUiData(value: any): value is { appUi: string } {
+    return value && typeof value === "object" && typeof value.appUi === "string";
+}
+
 // Default maximum texture memory (bytes) reported by the graphics debug data.
 export const MaxTextureMemory = 100000000;
 
@@ -979,6 +989,7 @@ export enum BufferType {
     SYS_LOG,
     INPUT,
     R2D2, // Request flag for graphics/texture-memory debug data (r2d2-bitmaps)
+    APP_UI, // Request flag for the SceneGraph UI tree (ECP query/app-ui)
 }
 
 // Default Roku Sounds

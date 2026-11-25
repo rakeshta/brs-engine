@@ -20,6 +20,8 @@ import {
     BrsString,
     RuntimeError,
     RoMessagePort,
+    BufferType,
+    DataType,
 } from "brs-engine";
 import {
     getComponentDefinitionMap,
@@ -35,11 +37,13 @@ import { Node } from "./nodes/Node";
 import { initializeTask, createNode, updateTypeDefHierarchy, getNodeType } from "./factory/NodeFactory";
 import { RoSGScreen, pollCurrentScreen } from "./components/RoSGScreen";
 import { getRenderThreadQueue } from "./components/RoRenderThreadQueue";
+import { serializeAppUi } from "./AppUi";
 import packageInfo from "../../../packages/scenegraph/package.json";
 
 export * from "./SGClock";
 export * from "./SGRoot";
 export * from "./SGUtil";
+export * from "./AppUi";
 export * from "./components/RoSGNode";
 export * from "./components/RoSGScreen";
 export * from "./components/RoRenderThreadQueue";
@@ -188,6 +192,14 @@ export class BrightScriptExtension implements BrsExtension {
     }
 
     onMessageLoop(_: Interpreter) {
+        // Serve ECP `query/app-ui` requests. The flag is shared by every thread; only the render
+        // thread owns the scene, so a Task thread must leave it for the render thread to claim.
+        if (
+            !sgRoot.inTaskThread() &&
+            Atomics.compareExchange(BrsDevice.sharedArray, DataType.BUF, BufferType.APP_UI, -1) === BufferType.APP_UI
+        ) {
+            postMessage({ appUi: serializeAppUi() });
+        }
         // Work deferred until the current handler returns (e.g. a list's content-reset itemFocused).
         // A handler dispatched from the message loop returns HERE: while Main blocks in wait(), no
         // statement runs outside an observer, so the tick drain above would never see depth 0.

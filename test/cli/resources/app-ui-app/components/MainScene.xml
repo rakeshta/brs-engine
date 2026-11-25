@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MainScene" extends="Scene">
+    <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.top.findNode("menu").setFocus(true)
+    end sub
+    ]]></script>
+    <children>
+        <Group id="menu" focusable="true" translation="[48, 108]">
+            <Label id="title" text="Hello" />
+        </Group>
+    </children>
+</component>

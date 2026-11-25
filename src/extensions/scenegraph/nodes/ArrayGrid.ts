@@ -2420,6 +2420,15 @@ export class ArrayGrid extends Group implements UITransition {
         return itemIndex;
     }
 
+    getUiChildren(): Node[] {
+        return [...super.getUiChildren(), ...this.renderedItemComps()];
+    }
+
+    /** The item components created so far, which are the ones a render has reached. */
+    protected renderedItemComps(): Node[] {
+        return this.itemComps.filter(Boolean);
+    }
+
     /**
      * Creates the item component for `content`. `position`, when given, sets the documented `index` /
      * `rowIndex` item fields, which (like a device) are in place before the first `itemContent` change.

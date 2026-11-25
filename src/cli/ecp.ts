@@ -15,6 +15,7 @@ import {
     MaxTextureMemory,
     RendezvousEvent,
     getRokuOSVersion,
+    isAppUiData,
     isGraphicsData,
     isRendezvousEvent,
 } from "../core/common";
@@ -60,6 +61,7 @@ let isECPEnabled = false;
 let cliRegistry = new Map<string, string>();
 let lastGraphics: GraphicsData | undefined;
 const pendingGraphics: ((data: GraphicsData) => void)[] = [];
+const pendingAppUi: ((xml: string) => void)[] = [];
 /** Maximum rendezvous events queued between two `query/sgrendezvous` calls (matches Roku's spec). */
 const MAX_RENDEZVOUS_QUEUE = 1000;
 const rendezvousQueue: RendezvousEvent[] = [];
@@ -82,6 +84,10 @@ if (!isMainThread && parentPort) {
             lastGraphics = data.graphics;
             while (pendingGraphics.length) {
                 pendingGraphics.shift()?.(data.graphics);
+            }
+        } else if (isAppUiData(data)) {
+            for (const resolve of pendingAppUi.splice(0)) {
+                resolve(data.appUi);
             }
         } else if (isRendezvousEvent(data)) {
             if (rendezvousQueue.length < MAX_RENDEZVOUS_QUEUE) {
@@ -119,6 +125,7 @@ function enableECP() {
     ecp.get("/query/icon/:appID", sendAppIcon);
     ecp.get("/query/registry/:appID", sendRegistry);
     ecp.get("/query/r2d2-bitmaps", sendR2D2Bitmaps);
+    ecp.get("/query/app-ui", sendAppUi);
     ecp.get("/query/sgrendezvous", sendRendezvousQuery);
     ecp.post("/sgrendezvous/track", sendRendezvousTrack);
     ecp.post("/sgrendezvous/track/:channelId", sendRendezvousTrack);
@@ -455,6 +462,41 @@ async function sendR2D2Bitmaps(req: any, res: any) {
 }
 
 /**
+ * Requests the SceneGraph UI tree from the interpreter. Sets the request flag in the shared buffer
+ * and waits for the render thread to post back the scene element (forwarded by the main thread).
+ * @param timeoutMs - How long to wait for the render thread to answer
+ * @returns The scene element XML, empty when no scene is shown, or undefined on timeout
+ */
+async function requestAppUi(timeoutMs = 3000): Promise<string | undefined> {
+    return new Promise((resolve) => {
+        const entry = (xml: string) => {
+            clearTimeout(timer);
+            resolve(xml);
+        };
+        const timer = setTimeout(() => {
+            const index = pendingAppUi.indexOf(entry);
+            if (index !== -1) {
+                pendingAppUi.splice(index, 1);
+            }
+            resolve(undefined);
+        }, timeoutMs);
+        pendingAppUi.push(entry);
+        Atomics.store(sharedArray, DataType.BUF, BufferType.APP_UI);
+    });
+}
+
+/**
+ * Sends the SceneGraph UI tree (`query/app-ui`) as XML.
+ * @param req - The HTTP request object
+ * @param res - The HTTP response object
+ */
+async function sendAppUi(req: any, res: any) {
+    const sceneXml = await requestAppUi();
+    res.setHeader("content-type", "application/xml");
+    res.send(genAppUiXml(sceneXml));
+}
+
+/**
  * Starts ECP rendezvous tracking (`sgrendezvous/track`), like a real device requires developer mode
  * (`--debug`) — in production mode this is a no-op and reports `tracking-enabled: false`, mirroring
  * the empty `query/r2d2-bitmaps` response in production. Only one app can be tracked at a time, so
@@ -736,6 +778,32 @@ function genActiveApp(encrypt: boolean) {
     xml.ele("app", {}, packageInfo.name);
     const strXml = xml.end({ pretty: true });
     return encrypt ? Buffer.from(strXml).toString("base64") : strXml;
+}
+
+/**
+ * Generates the `query/app-ui` response around the scene element the render thread serialized.
+ * @param sceneXml - The scene element, empty when no scene is shown, or undefined on timeout
+ * @returns The app-ui XML string
+ */
+function genAppUiXml(sceneXml?: string) {
+    const lines = [`<?xml version="1.0" encoding="UTF-8" ?>`, "<app-ui>"];
+    if (sceneXml === undefined) {
+        lines.push("\t<status>FAILED</status>", "\t<error>The app did not respond</error>");
+    } else {
+        const plugin = xmlbuilder
+            .create("plugin", { headless: true })
+            .att("id", "dev")
+            .att("name", device.appList?.find((app) => app.id === "dev")?.title ?? "dev")
+            .end();
+        lines.push("\t<status>OK</status>", "\t<topscreen>", `\t\t${plugin}`);
+        if (sceneXml) {
+            const indented = sceneXml.replaceAll(/^/gm, "\t\t\t");
+            lines.push(`\t\t<screen type="SGScreen" focused="true">`, indented, "\t\t</screen>");
+        }
+        lines.push("\t</topscreen>");
+    }
+    lines.push("</app-ui>");
+    return lines.join("\n");
 }
 
 /**

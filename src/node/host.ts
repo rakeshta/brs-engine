@@ -21,6 +21,7 @@ import {
     isFrameData,
     isWorkerReady,
     isGraphicsData,
+    isAppUiData,
     isNDKStart,
     isRegistryData,
     isChannelCredData,
@@ -259,6 +260,8 @@ function mainCallback(data: any) {
         notifyAll("channelCredentials", data);
     } else if (isGraphicsData(data)) {
         notifyAll("graphics", data);
+    } else if (isAppUiData(data)) {
+        notifyAll("appUi", data);
     } else if (isExtensionInfo(data)) {
         notifyAll("debug", `[host] Loaded Extension: ${data.name} (v${data.version}) from ${data.library}`);
     } else if (isAppData(data)) {

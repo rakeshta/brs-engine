@@ -146,3 +146,37 @@ describe.sequential("ECP query/sgrendezvous", () => {
         expect(xml).not.toContain("<item>");
     }, 30000);
 });
+
+describe.sequential("ECP query/app-ui", () => {
+    let server;
+    let tmpDir;
+    let url;
+    let zipPath;
+
+    beforeEach(async () => {
+        const ecpPort = await reserveFreePort();
+        url = `http://localhost:${ecpPort}/query/app-ui`;
+        tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "brs-appui-"));
+        zipPath = path.join(tmpDir, "app.zip");
+        fs.writeFileSync(zipPath, zipFolder(path.join(__dirname, "resources", "app-ui-app")));
+        server = spawnEcp([zipPath, "--ecp"], path.join(__dirname, "resources"), ecpPort);
+    });
+
+    afterEach(() => {
+        server?.kill("SIGKILL");
+        server = undefined;
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+    });
+
+    it("reports the scene tree with the focus chain, as a device does", async () => {
+        await waitForStdout(server, "APPUI ready");
+
+        const xml = await waitForEndpoint(url, (body) => body.includes("<MainScene"), 20, 200);
+        expect(xml).toContain("<status>OK</status>");
+        expect(xml).toContain('<plugin id="dev" name="AppUi Test"/>');
+        expect(xml).toMatch(/<MainScene children="1" extends="Scene" focused="true"/);
+        expect(xml).toMatch(/<RenderableNode children="1" name="menu" focused="true" focusable="true"/);
+        expect(xml).toContain('translation="{48, 108}"');
+        expect(xml).toMatch(/<Label name="title" [^>]*text="Hello"/);
+    }, 30000);
+});

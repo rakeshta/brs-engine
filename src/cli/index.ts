@@ -46,6 +46,7 @@ import {
     isChannelCredData,
     isGraphicsData,
     isRendezvousEvent,
+    isAppUiData,
     ExtensionInfo,
     DataType,
     ExtVolInitialSize,
@@ -513,8 +514,8 @@ function hostCallback(event: string, data: any) {
             handleDebuggerCommand(command);
         }
         handleStringMessage(data);
-    } else if (["frame", "registry", "channelCredentials", "graphics", "rendezvous"].includes(event)) {
-        // The revived ImageData, RegistryData, ChannelCredData, GraphicsData and RendezvousEvent shapes are the
+    } else if (["frame", "registry", "channelCredentials", "graphics", "rendezvous", "appUi"].includes(event)) {
+        // The revived ImageData, RegistryData, ChannelCredData, GraphicsData, RendezvousEvent and app-ui shapes are the
         // same the in-process engine posts, so the existing message handler applies unchanged.
         messageCallback(data);
     } else if (event === "error") {
@@ -806,7 +807,7 @@ function messageCallback(message: any, _?: any) {
         if (program.ascii || program.image) {
             renderFrameToTerminal(message);
         }
-    } else if (isGraphicsData(message) || isRendezvousEvent(message)) {
+    } else if (isGraphicsData(message) || isRendezvousEvent(message) || isAppUiData(message)) {
         if (program.ecp) {
             brsWorker?.postMessage(message);
         }

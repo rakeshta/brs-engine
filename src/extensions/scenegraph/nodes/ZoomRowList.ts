@@ -20,6 +20,7 @@ import { customNodeExists } from "../factory/NodeFactory";
 import { brsValueOf, jsValueOf } from "../factory/Serializer";
 import { Font } from "./Font";
 import { Group } from "./Group";
+import type { Node } from "./Node";
 import { ArrayGrid, FocusMotion, FocusStyle, GridHoldDelayMs, GridStepMs, MotionAxis } from "./ArrayGrid";
 import { FieldKind, FieldModel, isFont } from "../SGTypes";
 import { parseRowSubpart, positiveMod, resolveRowItemSubpart } from "../SGUtil";
@@ -92,6 +93,9 @@ export class ZoomRowList extends ArrayGrid {
     protected readonly marginY: number;
     protected readonly gap: number;
     protected readonly rowItemComps: Group[][] = [[]];
+    protected renderedItemComps(): Node[] {
+        return this.rowItemComps.flat().filter(Boolean);
+    }
     /** The row whose items report `rowHasFocus`: it changes only when a motion settles (DEVICE-MEASURED). */
     private flaggedRow = 0;
     /** Each row drawn in the last frame, from the list's origin. */

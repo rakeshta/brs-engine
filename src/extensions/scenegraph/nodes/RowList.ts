@@ -19,6 +19,7 @@ import { brsValueOf, jsValueOf } from "../factory/Serializer";
 import { createNode } from "../factory/NodeFactory";
 import { Font } from "./Font";
 import { Group } from "./Group";
+import type { Node } from "./Node";
 import { ArrayGrid, FocusMotion, FocusStyle, GridHoldDelayMs, GridStepMs, MotionAxis } from "./ArrayGrid";
 import { FieldKind, FieldModel } from "../SGTypes";
 import { parseRowSubpart, positiveMod } from "../SGUtil";
@@ -78,6 +79,9 @@ export class RowList extends ArrayGrid {
     protected readonly marginY: number;
     protected readonly gap: number;
     protected readonly rowItemComps: Group[][] = [[]];
+    protected renderedItemComps(): Node[] {
+        return this.rowItemComps.flat().filter(Boolean);
+    }
     /** The `rowTitleComponentName` instance of each row, by row index. */
     private readonly rowTitleComps: Group[] = [];
     /** Set once `rowTitleComponentName` failed to create (logged once); cleared when the name changes. */

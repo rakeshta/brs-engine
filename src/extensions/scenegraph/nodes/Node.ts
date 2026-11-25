@@ -360,6 +360,15 @@ export class Node extends RoSGNode implements BrsValue {
     }
 
     /**
+     * Returns the nodes rendered under this one, as ECP `query/app-ui` lists them. Matches the
+     * children by default; grids add the item components they render, which a device also lists.
+     * @returns Child nodes in render order.
+     */
+    getUiChildren(): Node[] {
+        return this.children.filter((child): child is Node => child instanceof Node);
+    }
+
+    /**
      * Whether this node's children should be included in cross-thread serialization.
      *
      * Most nodes serialize their children so a Task thread sees the full subtree. But a

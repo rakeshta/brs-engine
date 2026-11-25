@@ -38,6 +38,7 @@ import {
     isExtensionInfo,
     GraphicsData,
     isGraphicsData,
+    isAppUiData,
     RendezvousEvent,
     LogLevel,
 } from "../core/common";
@@ -677,6 +678,38 @@ export async function requestBitmaps(timeoutMs = 2000): Promise<GraphicsData | u
     });
 }
 
+// Pending promises awaiting a SceneGraph UI tree snapshot from the worker.
+const pendingAppUi: ((xml: string) => void)[] = [];
+
+/**
+ * Requests the running app's SceneGraph UI tree, as ECP `query/app-ui` reports it on a device.
+ * Sets the request flag in the shared buffer; the render thread serializes the scene from its
+ * message loop and posts it back.
+ * @param timeoutMs How long to wait for a response before resolving with undefined
+ * @returns A promise resolving with the scene element XML (empty when no scene is shown), or
+ *          undefined when no app is running or the render thread did not answer in time
+ */
+export async function requestAppUi(timeoutMs = 2000): Promise<string | undefined> {
+    if (!currentApp.running) {
+        return undefined;
+    }
+    return new Promise((resolve) => {
+        const entry = (xml: string) => {
+            clearTimeout(timer);
+            resolve(xml);
+        };
+        const timer = setTimeout(() => {
+            const index = pendingAppUi.indexOf(entry);
+            if (index !== -1) {
+                pendingAppUi.splice(index, 1);
+            }
+            resolve(undefined);
+        }, timeoutMs);
+        pendingAppUi.push(entry);
+        Atomics.store(sharedArray, DataType.BUF, BufferType.APP_UI);
+    });
+}
+
 /**
  * Terminates and resets the BrightScript interpreter worker.
  * Cleans up all resources including tasks, sounds, and video.
@@ -873,6 +906,10 @@ function mainCallback(event: MessageEvent) {
             resolve(event.data.graphics);
         }
         notifyAll("bitmaps", event.data.graphics);
+    } else if (isAppUiData(event.data)) {
+        for (const resolve of pendingAppUi.splice(0)) {
+            resolve(event.data.appUi);
+        }
     } else if (isExtensionInfo(event.data)) {
         deviceDebug(
             `beacon,Loaded Extension: ${event.data.name} (v${event.data.version}) from ${event.data.library}\r\n`
