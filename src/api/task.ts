@@ -220,9 +220,11 @@ function startPendingTasks() {
  * Resets all tasks by terminating workers and clearing state.
  */
 export function resetTasks() {
-    for (const [_id, worker] of tasks) {
+    for (const [id, worker] of tasks) {
         worker?.removeEventListener("message", taskCallback);
         worker?.terminate();
+        // As in endTask: a listener left open would refuse the next app's bind to the same port.
+        disposeBridgesForRealm(id);
     }
     for (const thread of backgroundThreads.values()) {
         releaseBackground(thread);
