@@ -34,6 +34,9 @@ import { Scene, Node, Dialog, StandardDialog } from "../nodes";
 import { createScene, initializeNode } from "../factory/NodeFactory";
 import { RoSGScreenEvent } from "../events/RoSGScreenEvent";
 
+/** Longest the render thread sleeps between frames when no timer or Task needs it. */
+const FRAME_IDLE_MS = 1;
+
 // Roku Remote Mapping
 const rokuKeys: Map<number, string> = new Map([
     [0, "back"],
@@ -264,8 +267,10 @@ export class RoSGScreen extends BrsComponent implements BrsValue, BrsDraw2D, Dis
                 // per-hop frame-period latency on a real device.
                 let timeStamp = Date.now();
                 while (timeStamp - this.lastMessage < this.maxMs) {
+                    let busy = false;
                     if (sgRoot.processTimers()) {
                         this.isDirty = true;
+                        busy = true;
                     }
                     // Serve Task requests as they arrive and keep feeding their fan-out slots. A
                     // Task blocks on each call into the render thread, and a device answers it as
@@ -273,6 +278,13 @@ export class RoSGScreen extends BrsComponent implements BrsValue, BrsDraw2D, Dis
                     // Task walking a few hundred nodes take seconds.
                     if (sgRoot.processTasks()) {
                         this.isDirty = true;
+                        busy = true;
+                    }
+                    if (!busy) {
+                        // Nothing due: give the core back for a moment rather than spin out the frame.
+                        // A Task's next request waits at most this long; a burst of them is served
+                        // back to back, as each pass that serves one skips the sleep.
+                        BrsDevice.idle(Math.min(FRAME_IDLE_MS, this.maxMs - (Date.now() - this.lastMessage)));
                     }
                     timeStamp = Date.now();
                 }

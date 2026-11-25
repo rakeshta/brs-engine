@@ -15,6 +15,9 @@ export const PORT_NO_WAIT = -1;
 /** Longest a poller may sleep while a live source is on the port (see `registerCallback`). */
 const LIVE_SOURCE_POLL_MS = 10;
 
+/** Shortest a `wait()` pass may take: an event arriving mid-pass is seen at most this late. */
+const IDLE_PASS_MS = 1;
+
 export class RoMessagePort extends BrsComponent implements BrsValue {
     readonly kind = ValueKind.Object;
     private readonly messageQueue: BrsEvent[];
@@ -112,6 +115,7 @@ export class RoMessagePort extends BrsComponent implements BrsValue {
         const timeout = ms + performance.now();
 
         while (loop || performance.now() < timeout) {
+            const passStart = performance.now();
             if (interpreter.debugMode === DebugMode.EXIT) {
                 return BrsInvalid.Instance;
             }
@@ -134,6 +138,11 @@ export class RoMessagePort extends BrsComponent implements BrsValue {
                 }
                 return BrsInvalid.Instance;
             }
+            // Most pollers return at once, and a port whose sources are all polled (an roInput, a
+            // socket) would otherwise spin a core for the whole wait: idle out the rest of the pass.
+            const now = performance.now();
+            const idle = IDLE_PASS_MS - (now - passStart);
+            BrsDevice.idle(loop ? idle : Math.min(idle, timeout - now));
         }
         return BrsInvalid.Instance;
     }

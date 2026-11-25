@@ -45,6 +45,9 @@ import type { Lexeme } from "../lexer/Lexeme";
 /** How long a device keeps running an app whose last screen closed, when Main reaches no message loop. */
 const AppEndDelayMs = 1000;
 
+/** Never written, so an `Atomics.wait` on it always sleeps its full timeout. */
+const idleCell = new Int32Array(new SharedArrayBuffer(4));
+
 /** A screen that can own the display: an `roScreen`, or a SceneGraph screen registered by its extension. */
 export interface DisplayScreen {
     /** False once the screen is closed or released; it then gives the display back. */
@@ -731,6 +734,16 @@ export class BrsDevice {
     }
 
     /**
+     * Blocks the thread for `ms`, so a polling loop with nothing to do gives its core back
+     * instead of spinning until its next poll.
+     */
+    static idle(ms: number) {
+        if (ms > 0) {
+            Atomics.wait(idleCell, 0, 0, ms);
+        }
+    }
+
+    /**
      * Discards any buffered-but-undelivered key events and resets the press/release
      * debounce state. Call this when a screen closes, so a key event still in flight
      * for that screen (e.g. the release half of a press/release pair) is not later
@@ -912,8 +925,10 @@ export class BrsDevice {
     }
 
     static sleep(ms: number) {
-        ms += performance.now();
-        while (performance.now() < ms) {}
+        const end = performance.now() + ms;
+        for (let left = ms; left > 0; left = end - performance.now()) {
+            this.idle(left);
+        }
     }
 
     /**
