@@ -1,10 +1,11 @@
 import { isWebSocketCommand, handleWebSocketCommand, disposeSocketsForRealm } from "./webSocketHost";
 import { isSseCommand, handleSseCommand, disposeSseForRealm } from "./sseHost";
+import { isStreamSocketCommand, handleStreamSocketCommand, disposeStreamSocketsForRealm } from "./streamSocketHost";
 
 /**
  * Routes worker→main commands of the network bridges that must run on the main thread
- * (`roWebSocket`, `roUrlTransfer` server-sent events), shared by the app (`index.ts`) and Task
- * (`task.ts`) worker hosts.
+ * (`roWebSocket`, `roUrlTransfer` server-sent events, `roStreamSocket`), shared by the app
+ * (`index.ts`) and Task (`task.ts`) worker hosts.
  * @returns `true` if the message was a bridge command and has been handled.
  */
 export function handleBridgeCommand(data: any): boolean {
@@ -16,6 +17,10 @@ export function handleBridgeCommand(data: any): boolean {
         handleSseCommand(data);
         return true;
     }
+    if (isStreamSocketCommand(data)) {
+        handleStreamSocketCommand(data);
+        return true;
+    }
     return false;
 }
 
@@ -24,4 +29,5 @@ export function handleBridgeCommand(data: any): boolean {
 export function disposeBridgesForRealm(realm: number): void {
     disposeSocketsForRealm(realm);
     disposeSseForRealm(realm);
+    disposeStreamSocketsForRealm(realm);
 }

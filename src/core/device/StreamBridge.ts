@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import { ChildProcessWithoutNullStreams } from "child_process";
 import { mapBridgeError, pollQueueFile, requestAck, spawnHelperProcess } from "./HelperProcess";
+import { AcceptedConnection, StreamReceived, StreamTransport } from "./StreamTransport";
 
 /**
  * Bridges `roStreamSocket` to real TCP on the Node/CLI build, mirroring `DatagramBridge.ts`'s
@@ -21,18 +22,6 @@ import { mapBridgeError, pollQueueFile, requestAck, spawnHelperProcess } from ".
  * shares the listener's `StreamBridge` instance, tagging every call with its `connId`.
  */
 
-export interface AcceptedConnection {
-    connId: number;
-    host: string;
-    port: number;
-}
-
-export interface StreamReceived {
-    data: Buffer;
-    ended: boolean;
-    errorCode?: number;
-}
-
 interface BridgeAck {
     ok: boolean;
     boundPort?: number;
@@ -44,7 +33,7 @@ const DEFAULT_TIMEOUT_MS = 2000;
 /** Real handshakes to a slow/unreachable host need more headroom than a local bind/listen. */
 const CONNECT_TIMEOUT_MS = 8000;
 
-export class StreamBridge {
+export class StreamBridge implements StreamTransport {
     private child?: ChildProcessWithoutNullStreams;
     // Undefined until `ensureStarted()` succeeds — see DatagramBridge.ts for why `os`/`crypto` must
     // stay inside that method's try/catch rather than running unconditionally at construction time.

@@ -19,7 +19,12 @@ import { RoMessagePort } from "./RoMessagePort";
 import { Interpreter } from "../../interpreter";
 import { BrsSocket, GENERIC_SOCKET_ERROR, IfSocketOption, IfSocketStatus } from "../interfaces/IfSocket";
 import { IfGetMessagePort, IfSetMessagePort } from "../interfaces/IfMessagePort";
-import { AcceptedConnection, StreamBridge } from "../../device/StreamBridge";
+/// #if BROWSER
+import { StreamSocketBridge } from "../../device/StreamSocketBridge";
+/// #else
+import { StreamBridge } from "../../device/StreamBridge";
+/// #endif
+import { AcceptedConnection, StreamTransport } from "../../device/StreamTransport";
 import { BrsDevice } from "../../device/BrsDevice";
 import type * as net from "net";
 
@@ -30,7 +35,7 @@ import type * as net from "net";
 type SocketRole = "unbound" | "listener" | "connected";
 
 interface AcceptedInit {
-    bridge: StreamBridge;
+    bridge: StreamTransport;
     connId: number;
     peerHost: string;
     peerPort: number;
@@ -44,19 +49,19 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
     private readonly callbackKey: string;
     private readonly port?: RoMessagePort;
     private role: SocketRole;
-    private bridge?: StreamBridge;
+    private bridge?: StreamTransport;
     private readonly connId?: number;
     private recvBuffer: Buffer;
     private peerClosed: boolean;
     private listening: boolean;
     private readonly pendingAccepts: AcceptedConnection[];
+    /** Set by `Accept()` while connections remain queued, so the next poll raises another event. */
+    private acceptsRemain: boolean;
     private notifyReadableEnabled: boolean;
     address?: RoSocketAddress;
     sendToAddress?: RoSocketAddress;
     ttl: number;
     reuseAddr: boolean;
-    /** Set by `Accept()` while connections remain queued, so the next poll raises another event. */
-    private acceptsRemain: boolean;
     inline: boolean;
     sendBufferSize: number;
     recvBufferSize: number;
@@ -84,12 +89,12 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
         this.peerClosed = false;
         this.listening = false;
         this.pendingAccepts = [];
+        this.acceptsRemain = false;
         this.notifyReadableEnabled = false;
         this.connected = false;
         this.keepAlive = false;
         this.linger = 0;
         this.maxSeg = 0;
-        this.acceptsRemain = false;
         this.noDelay = false;
         this.identity = generateUniqueId();
         this.callbackKey = `roStreamSocket:${this.identity}`;
@@ -198,8 +203,8 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
     }
 
     /** Lazily creates this socket's bridge, shared by `listen()`/`connect()`. */
-    private ensureBridge(): StreamBridge {
-        this.bridge ??= new StreamBridge((message: string) => BrsDevice.stderr.write(`warning,${message}`));
+    private ensureBridge(): StreamTransport {
+        this.bridge ??= createTransport((message: string) => BrsDevice.stderr.write(`warning,${message}`));
         return this.bridge;
     }
 
@@ -224,16 +229,16 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
                 this.pendingAccepts.push(...accepted);
                 changed = true;
             }
-        } else if (this.role === "connected" && !this.peerClosed) {
-            // Once the peer has closed, nothing more will ever arrive on this connection's queue
-            // file — skip the fs.statSync every tick instead of polling a channel that's done.
-            const received = this.bridge.pollConnection(this.connId);
-            const chunks: Buffer[] = [];
             // Apps accept one connection per event, so connections that arrived together each need one.
             if (this.acceptsRemain) {
                 this.acceptsRemain = false;
                 changed = true;
             }
+        } else if (this.role === "connected" && !this.peerClosed) {
+            // Once the peer has closed, nothing more will ever arrive on this connection's queue
+            // file — skip the fs.statSync every tick instead of polling a channel that's done.
+            const received = this.bridge.pollConnection(this.connId);
+            const chunks: Buffer[] = [];
             for (const entry of received) {
                 if (entry.errorCode !== undefined) {
                     this.errorCode = entry.errorCode;
@@ -338,12 +343,12 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
             if (!entry) {
                 return BrsInvalid.Instance;
             }
+            this.acceptsRemain = this.pendingAccepts.length > 0;
             return new RoStreamSocket({
                 bridge: this.bridge,
                 connId: entry.connId,
                 peerHost: entry.host,
                 peerPort: entry.port,
-            this.acceptsRemain = this.pendingAccepts.length > 0;
             });
         },
     });
@@ -745,6 +750,19 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
             return BrsBoolean.from(result.ok);
         },
     });
+}
+
+/**
+ * Chooses the platform transport at compile time via the `BROWSER` ifdef, as `RoWebSocket` does: the
+ * browser build relays to a socket provider registered by the host page, every other build uses the
+ * Node helper-process bridge.
+ */
+function createTransport(onError: (message: string) => void): StreamTransport {
+    /// #if BROWSER
+    return new StreamSocketBridge(onError);
+    /// #else
+    return new StreamBridge(onError); // NOSONAR - ifdef-selected branch, not truly unreachable
+    /// #endif
 }
 
 function generateUniqueId(): number {

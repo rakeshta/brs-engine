@@ -134,6 +134,10 @@ export {
     getDisplayBuffer,
 } from "./display";
 
+// Network API
+export { setStreamSocketProvider, deliverStreamSocketEvent } from "./streamSocketHost";
+export type { StreamSocketCommand, StreamSocketProvider } from "./streamSocketHost";
+
 // Common API
 export { DeviceInfo, DefaultDeviceInfo, Platform, AppExitReason, SupportedExtension } from "../core/common";
 
