@@ -1762,7 +1762,10 @@ export class RowList extends ArrayGrid {
             );
             itemRect.x += itemRect.width + spacing[0];
 
-            if (itemRect.x > screenRight) {
+            // An item that starts at (or past) the right edge is wholly off-screen, as a device would
+            // not draw it. Drawing it would still paint any child that sits left of its own origin
+            // (e.g. a poster that bleeds into the gap) over the item before it.
+            if (itemRect.x >= screenRight) {
                 break;
             }
         }
