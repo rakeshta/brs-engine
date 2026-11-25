@@ -114,6 +114,11 @@ export function jsValueOf(value: BrsType, deep: boolean = true, host?: Node, vis
         case ValueKind.Interface:
         case ValueKind.Object:
             if (value instanceof RoArray || value instanceof RoList) {
+                if (!visited && value.elements.every(isScalar)) {
+                    // A vector or color list can't hold itself: rendering reads these for every node,
+                    // so they skip the tracking set.
+                    return value.elements.map((el) => jsValueOf(el, deep, host));
+                }
                 visited ??= new WeakSet<object>();
                 if (visited.has(value)) {
                     warnCyclicContainer(value.getComponentName());
@@ -158,6 +163,10 @@ export function jsValueOf(value: BrsType, deep: boolean = true, host?: Node, vis
             return result;
         }
     }
+}
+
+function isScalar(value: BrsType) {
+    return value.kind !== ValueKind.Object && value.kind !== ValueKind.Interface;
 }
 
 /** One-shot warning when a cyclic container is dropped during cross-thread serialization. */
