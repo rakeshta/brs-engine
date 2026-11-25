@@ -996,6 +996,7 @@ function beginPlayback() {
     // priming "playing" event fires, that single event must take the normal branch and
     // publish StartStream (play() on an already-playing element fires no second event).
     priming = false;
+    bufferOnly = false; // the prebuffer (if any) is over; a later stop is only owed one while playing
     previousBuffered = 0;
     previousTime = Date.now();
     const promise = player.play();
@@ -1068,11 +1069,16 @@ function nextVideo() {
  */
 function stopVideo(error?: boolean) {
     dashLoadToken++; // placed before the guard below: playerState can still read "stop" while a load is in flight
+    // A load in flight (or a prebuffer) has not reached playerState "play" yet, but it still owns the
+    // player: a stop must tear it down and report the completion, or it would go on to play after the
+    // app stopped it and an app waiting on the stop (asyncStopSemantics) would never see it finish.
+    const loading = starting || bufferOnly;
     starting = false;
     if (error) {
         playbackEnd = "error";
     }
-    if (player && (playerState !== "stop" || error)) {
+    if (player && (playerState !== "stop" || error || loading)) {
+        bufferOnly = false;
         player.pause();
         if (!destroyActiveEngine()) {
             player.removeAttribute("src"); // empty source
