@@ -39,6 +39,7 @@ import {
     GraphicsData,
     isGraphicsData,
     isAppUiData,
+    isRendezvousEvent,
     RendezvousEvent,
     LogLevel,
 } from "../core/common";
@@ -918,6 +919,8 @@ function mainCallback(event: MessageEvent) {
         for (const resolve of pendingAppUi.splice(0)) {
             resolve(event.data.appUi);
         }
+    } else if (isRendezvousEvent(event.data)) {
+        recordRendezvousEvent(event.data.rendezvous);
     } else if (isExtensionInfo(event.data)) {
         deviceDebug(
             `beacon,Loaded Extension: ${event.data.name} (v${event.data.version}) from ${event.data.library}\r\n`
