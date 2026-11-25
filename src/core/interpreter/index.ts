@@ -2000,7 +2000,11 @@ export class Interpreter implements Expr.Visitor<BrsType>, Stmt.Visitor<BrsType>
                         const returnValue = callee.call(this, ...args);
                         if (callee.isUserDefined()) this.popFromStack();
                         return returnValue;
-                    } catch (err: any) {
+                    } catch (caught: any) {
+                        let err = caught;
+                        if (err instanceof Stmt.ReturnValue) {
+                            err = this.returnKindError(err, signature.returns) ?? err;
+                        }
                         if (err instanceof RuntimeError) {
                             if (!callee.isUserDefined()) {
                                 // Restore the context for errors from built-in components/functions
@@ -2345,13 +2349,43 @@ export class Interpreter implements Expr.Visitor<BrsType>, Stmt.Visitor<BrsType>
      * @param err The BrsError to emit and throw
      */
     public addError(err: BrsError): never {
+        throw this.recordError(err);
+    }
+
+    /**
+     * Saves and emits an error (unless in a try block) without throwing it.
+     * @param err The BrsError to record
+     * @returns The same error
+     */
+    private recordError<T extends BrsError>(err: T): T {
         err.backTrace ??= this._stack.slice();
         if (!this._tryMode) {
             // do not save/emit the error if we are in a try block
             this.errors.push(err);
             this.events.emit("err", err);
         }
-        throw err;
+        return err;
+    }
+
+    /**
+     * Checks a `return` against the function's declared return kind while the function's frame is still
+     * current, so a crash reports the `return` line with that function's locals and backtrace rather
+     * than its caller's (a SceneGraph callback has no BrightScript caller at all).
+     * @param ret The `return` that ended the function
+     * @param kind The function's declared return kind
+     * @returns The recorded error, or undefined when the `return` matches the declaration
+     */
+    private returnKindError(ret: Stmt.ReturnValue, kind: ValueKind): RuntimeError | undefined {
+        let detail;
+        if (ret.value && kind === ValueKind.Void) {
+            detail = RuntimeErrorDetail.ReturnWithValue;
+        } else if (!ret.value && kind !== ValueKind.Void) {
+            detail = RuntimeErrorDetail.ReturnWithoutValue;
+        } else {
+            return undefined;
+        }
+        this.location = ret.location;
+        return this.recordError(new RuntimeError(detail, ret.location));
     }
 
     /**
