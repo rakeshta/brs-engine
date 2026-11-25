@@ -11,8 +11,7 @@ import { ImageData as NodeImageData } from "canvas";
 import {
     AppExitReason,
     AppPayload,
-    DataBufferIndex,
-    DataBufferSize,
+    SharedArraySize,
     DataType,
     DebugCommand,
     getCacheVolume,
@@ -119,7 +118,7 @@ export async function executeApp(payload: AppPayload, options?: ExecuteAppOption
     const workerEntry = options?.workerEntry ?? path.join(__dirname, "brs.node.js");
     let sharedBuffer = options?.sharedBuffer;
     if (!sharedBuffer) {
-        const arrayLength = DataBufferIndex + DataBufferSize;
+        const arrayLength = SharedArraySize;
         sharedBuffer = new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT * arrayLength);
         new Int32Array(sharedBuffer).fill(-1);
     }

@@ -5,8 +5,8 @@
  *
  *  Licensed under the MIT License. See LICENSE in the repository root for license information.
  *--------------------------------------------------------------------------------------------*/
-import { SubscribeCallback, saveDataBuffer } from "../api/util";
-import { DataType, RemoteType, DebugCommand, KeyBufferSize, KeyArraySpots, BufferType } from "../core/common";
+import { SubscribeCallback, saveInputBuffer } from "../api/util";
+import { DataType, RemoteType, DebugCommand, KeyBufferSize, KeyArraySpots } from "../core/common";
 
 // Control Mapping
 // References:
@@ -193,7 +193,7 @@ function getNext() {
  * @param data Input data object to serialize and send
  */
 export function sendInput(data: object) {
-    saveDataBuffer(sharedArray, JSON.stringify(data), BufferType.INPUT);
+    saveInputBuffer(sharedArray, JSON.stringify(data));
 }
 
 /**

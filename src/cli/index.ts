@@ -36,8 +36,7 @@ import { startUpdateCheck, printUpdateNotice } from "./update";
 import { isNumber } from "../api/util";
 import {
     DebugPrompt,
-    DataBufferIndex,
-    DataBufferSize,
+    SharedArraySize,
     AppPayload,
     AppExitReason,
     AppData,
@@ -66,7 +65,7 @@ const program = new Command();
 const paths = envPaths("brs", { suffix: "cli" });
 const defaultLevel = chalk.level;
 const maxColumns = deriveMaxColumns();
-const length = DataBufferIndex + DataBufferSize;
+const length = SharedArraySize;
 const BrsDevice = brs.BrsDevice;
 
 // Variables

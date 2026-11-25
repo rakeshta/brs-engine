@@ -5,7 +5,15 @@
  *
  *  Licensed under the MIT License. See LICENSE in the repository root for license information.
  *--------------------------------------------------------------------------------------------*/
-import { BufferType, DataBufferIndex, DataBufferSize, DataType, Platform } from "../core/common";
+import {
+    BufferType,
+    DataBufferIndex,
+    DataBufferSize,
+    DataType,
+    InputBufferIndex,
+    InputBufferSize,
+    Platform,
+} from "../core/common";
 import packageInfo from "../../packages/browser/package.json";
 import { Unzipped, Zippable } from "fflate";
 
@@ -123,21 +131,34 @@ export async function getWorkerLibUrl(): Promise<string> {
  * @param type BufferType indicating the data type
  */
 export function saveDataBuffer(sharedArray: Int32Array, data: string, type: BufferType) {
-    // Store string on SharedArrayBuffer
+    storeString(sharedArray, DataBufferIndex, DataBufferSize, data);
+    // Set the type information
+    Atomics.store(sharedArray, DataType.BUF, type);
+}
+
+/**
+ * Saves an ECP `/input` payload to the shared input buffer, for every roInput to deliver.
+ * @param sharedArray The shared Int32Array buffer
+ * @param data Serialized payload
+ */
+export function saveInputBuffer(sharedArray: Int32Array, data: string) {
+    storeString(sharedArray, InputBufferIndex, InputBufferSize, data);
+    Atomics.add(sharedArray, DataType.INS, 1);
+}
+
+function storeString(sharedArray: Int32Array, index: number, size: number, data: string) {
     data = data.trim();
-    let len = Math.min(data.length, DataBufferSize);
+    let len = Math.min(data.length, size);
     for (let i = 0; i < len; i++) {
         // Serialize UTF-16 code units one-per-slot (loop is indexed by data.length); codePointAt would
         // desync surrogate pairs. Decoded back by BrsDevice.readDataBuffer via String.fromCharCode.
         // eslint-disable-next-line unicorn/prefer-code-point
-        Atomics.store(sharedArray, DataBufferIndex + i, data.charCodeAt(i));
+        Atomics.store(sharedArray, index + i, data.charCodeAt(i));
     }
     // String terminator
-    if (len < DataBufferSize) {
-        Atomics.store(sharedArray, DataBufferIndex + len, 0);
+    if (len < size) {
+        Atomics.store(sharedArray, index + len, 0);
     }
-    // Set the type information
-    Atomics.store(sharedArray, DataType.BUF, type);
 }
 
 /**

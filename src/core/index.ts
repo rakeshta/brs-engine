@@ -11,8 +11,7 @@ import {
     PkgFilePath,
     AppPayload,
     DeviceInfo,
-    DataBufferIndex,
-    DataBufferSize,
+    SharedArraySize,
     DefaultDeviceInfo,
     parseManifest,
     isAppPayload,
@@ -261,7 +260,7 @@ const loadModule = typeof __non_webpack_require__ === "function" ? __non_webpack
  * Default implementation of the callback, only handles console messages
  * @param message the message to front-end
  */
-const arrayLength = DataBufferIndex + DataBufferSize;
+const arrayLength = SharedArraySize;
 const sharedBuffer = new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT * arrayLength);
 const sharedArray = new Int32Array(sharedBuffer);
 sharedArray.fill(-1);

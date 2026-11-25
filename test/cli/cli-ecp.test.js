@@ -201,3 +201,38 @@ describe.sequential("ECP query/app-ui", () => {
         expect(rows[1]).not.toContain("of 3");
     }, 30000);
 });
+
+describe.sequential("ECP input", () => {
+    let server;
+    let tmpDir;
+
+    afterEach(() => {
+        server?.kill("SIGKILL");
+        server = undefined;
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+    });
+
+    it("delivers each input to every roInput, on the render thread and in a Task", async () => {
+        const ecpPort = await reserveFreePort();
+        tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "brs-input-"));
+        const zipPath = path.join(tmpDir, "app.zip");
+        fs.writeFileSync(zipPath, zipFolder(path.join(__dirname, "resources", "ecp-input-app")));
+        server = spawnEcp([zipPath, "--ecp"], path.join(__dirname, "resources"), ecpPort);
+        let output = "";
+        server.stdout.on("data", (chunk) => (output += chunk.toString()));
+        await waitForStdout(server, "INPUT ready", 20000);
+
+        await httpPost(`http://localhost:${ecpPort}/input?contentId=first`);
+        // A query in between reuses the shared data buffer an input used to travel in.
+        await httpGet(`http://localhost:${ecpPort}/query/app-ui`);
+        await httpPost(`http://localhost:${ecpPort}/input?contentId=second`);
+
+        const expected = ["MAIN got first", "TASK got first", "MAIN got second", "TASK got second"];
+        for (let i = 0; i < 50 && !expected.every((line) => output.includes(line)); i++) {
+            await new Promise((resolve) => setTimeout(resolve, 200));
+        }
+        for (const line of expected) {
+            expect(output).toContain(line);
+        }
+    }, 40000);
+});

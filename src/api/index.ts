@@ -19,7 +19,7 @@ import {
     RemoteType,
     TaskState,
     DataBufferIndex,
-    DataBufferSize,
+    SharedArraySize,
     getExitReason,
     isAppData,
     isNDKStart,
@@ -225,7 +225,7 @@ export async function initialize(customDeviceInfo?: Partial<DeviceInfo>, options
     loadRegistry();
     loadChannelCredentials();
     // Shared buffer (Keys, Sounds and Debug Commands)
-    const length = DataBufferIndex + DataBufferSize;
+    const length = SharedArraySize;
     try {
         sharedBuffer = new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT * length);
     } catch (error) {

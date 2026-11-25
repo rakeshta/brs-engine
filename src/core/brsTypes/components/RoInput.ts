@@ -3,16 +3,19 @@ import { BrsComponent } from "./BrsComponent";
 import { BrsEvent, BrsType, RoInputEvent, RoMessagePort, toAssociativeArray } from "..";
 import { Callable, StdlibArgument } from "../Callable";
 import { Interpreter } from "../../interpreter";
-import { BufferType, DataType } from "../../common";
+import { DataType } from "../../common";
 import { IfSetMessagePort, IfGetMessagePort } from "../interfaces/IfMessagePort";
 import { BrsDevice } from "../../device/BrsDevice";
 
 export class RoInput extends BrsComponent implements BrsValue {
     readonly kind = ValueKind.Object;
     private port?: RoMessagePort;
+    /** The last input payload delivered; each roInput delivers every payload sent after it was created. */
+    private inputSequence: number;
 
     constructor() {
         super("roInput");
+        this.inputSequence = Atomics.load(BrsDevice.sharedArray, DataType.INS);
         const setPortIface = new IfSetMessagePort(this, this.getNewEvents.bind(this));
         const getPortIface = new IfGetMessagePort(this);
         this.registerMethods({
@@ -41,9 +44,10 @@ export class RoInput extends BrsComponent implements BrsValue {
 
     private getNewEvents() {
         const events: BrsEvent[] = [];
-        const bufferFlag = Atomics.load(BrsDevice.sharedArray, DataType.BUF);
-        if (bufferFlag === BufferType.INPUT) {
-            const strInput = BrsDevice.readDataBuffer();
+        const sequence = Atomics.load(BrsDevice.sharedArray, DataType.INS);
+        if (sequence !== this.inputSequence) {
+            this.inputSequence = sequence;
+            const strInput = BrsDevice.readInputBuffer();
             try {
                 const input = JSON.parse(strInput);
                 events.push(new RoInputEvent(toAssociativeArray(input)));

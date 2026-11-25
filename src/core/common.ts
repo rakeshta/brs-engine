@@ -822,6 +822,7 @@ export enum DataType {
     RDZ, // Rendezvous Logging (0/1), enable/disable logRendezvous console trace
     GPX, // Multiple Controllers Support (0/1), mirrors the `multi_controllers` manifest flag
     TID, // Task Thread Id (last id assigned, shared by all threads so nested Tasks never collide)
+    INS, // Input Sequence (advanced each time an ECP /input payload is stored in the input buffer)
     // Key Buffer starts here: KeyBufferSize * KeyArraySpots
     RID, // Remote Id
     KEY, // Key Code
@@ -861,6 +862,14 @@ export const AnalogBufferSize = MaxControllers * AnalogAxesPerController;
 // many status/key/analog slots are added above it.
 export const DataBufferIndex = AnalogBufferIndex + AnalogBufferSize;
 export const DataBufferSize = 1024;
+
+// The latest ECP `/input` payload. Every roInput, on any thread, delivers each payload once, so it
+// is read without being consumed and kept apart from the data buffer, which other exchanges reuse.
+export const InputBufferIndex = DataBufferIndex + DataBufferSize;
+export const InputBufferSize = 1024;
+
+// Length of the shared control array.
+export const SharedArraySize = InputBufferIndex + InputBufferSize;
 
 // Remote control type
 export enum RemoteType {

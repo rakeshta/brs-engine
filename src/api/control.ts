@@ -5,7 +5,7 @@
  *
  *  Licensed under the MIT License. See LICENSE in the repository root for license information.
  *--------------------------------------------------------------------------------------------*/
-import { SubscribeCallback, saveDataBuffer } from "./util";
+import { SubscribeCallback, saveInputBuffer } from "./util";
 import {
     DataType,
     RemoteType,
@@ -13,7 +13,6 @@ import {
     KeyBufferSize,
     KeyArraySpots,
     Platform,
-    BufferType,
     AnalogAxis,
     analogSlotBase,
 } from "../core/common";
@@ -226,7 +225,7 @@ function getNext() {
 
 // Input API
 export function sendInput(data: object) {
-    saveDataBuffer(sharedArray, JSON.stringify(data), BufferType.INPUT);
+    saveInputBuffer(sharedArray, JSON.stringify(data));
 }
 
 // Debug API

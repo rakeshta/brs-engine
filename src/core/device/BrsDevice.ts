@@ -9,6 +9,9 @@ import {
     AnalogAxesPerController,
     analogSlotBase,
     DataBufferIndex,
+    DataBufferSize,
+    InputBufferIndex,
+    InputBufferSize,
     DataType,
     DebugCommand,
     KeyArraySpots,
@@ -607,8 +610,22 @@ export class BrsDevice {
      * @returns Data buffer content as string
      */
     static readDataBuffer(): string {
+        const data = this.readString(DataBufferIndex, DataBufferSize);
+        Atomics.store(this.sharedArray, DataType.BUF, -1);
+        return data;
+    }
+
+    /**
+     * Reads the latest ECP `/input` payload from the shared input buffer, leaving it for other readers.
+     * @returns Serialized payload
+     */
+    static readInputBuffer(): string {
+        return this.readString(InputBufferIndex, InputBufferSize);
+    }
+
+    private static readString(index: number, size: number): string {
         let data = "";
-        this.sharedArray.slice(DataBufferIndex).every((char) => {
+        this.sharedArray.slice(index, index + size).every((char) => {
             if (char > 0) {
                 // Decodes UTF-16 code units stored one-per-slot by saveDataBuffer (util.ts); not code points.
                 // eslint-disable-next-line unicorn/prefer-code-point
@@ -616,7 +633,6 @@ export class BrsDevice {
             }
             return char; // if \0 stops decoding
         });
-        Atomics.store(this.sharedArray, DataType.BUF, -1);
         return data;
     }
 

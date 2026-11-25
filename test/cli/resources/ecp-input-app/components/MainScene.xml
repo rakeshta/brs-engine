@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MainScene" extends="Scene">
+    <interface>
+        <field id="listening" type="boolean" />
+    </interface>
+    <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.listener = CreateObject("roSGNode", "InputTask")
+        m.listener.observeField("listening", "onListening")
+        m.listener.control = "run"
+    end sub
+
+    sub onListening()
+        m.top.listening = true
+    end sub
+    ]]></script>
+</component>
