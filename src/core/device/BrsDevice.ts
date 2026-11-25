@@ -37,6 +37,7 @@ import {
 } from "../common";
 import { collectGraphicsData } from "./Graphics";
 import SharedObject from "../SharedObject";
+import { FrameImage, FrameWriter } from "../FrameBuffer";
 import { FileSystem } from "./FileSystem";
 import { OutputProxy } from "./OutputProxy";
 import type { Lexeme } from "../lexer/Lexeme";
@@ -72,6 +73,7 @@ export class BrsDevice {
     static stderr: OutputProxy = new OutputProxy(process.stderr, true);
 
     static sharedArray: Int32Array = new Int32Array(0);
+    private static frameWriter?: FrameWriter;
     /** Debug instrumentation / resource tracking enabled (false in production mode).
      * Mirrors `debugOnCrash`: when off, the engine skips counting components/nodes,
      * lexeme stats, the texture registry, and the crash/`bt` backtrace output. */
@@ -397,6 +399,18 @@ export class BrsDevice {
      */
     static setSharedArray(sharedArray: Int32Array) {
         this.sharedArray = sharedArray;
+    }
+
+    /**
+     * Sends a rendered frame to the display.
+     * @param image The frame to show.
+     */
+    static postFrame(image: FrameImage) {
+        /// #if BROWSER
+        postMessage((this.frameWriter ??= new FrameWriter()).write(image));
+        /// #else
+        postMessage(image); // NOSONAR - ifdef-selected branch, not truly unreachable
+        /// #endif
     }
 
     /**

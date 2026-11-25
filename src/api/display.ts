@@ -31,7 +31,10 @@ let deviceData: DeviceInfo;
 let ctx: CanvasRenderingContext2D | null;
 let bufferCanvas: OffscreenCanvas;
 let bufferCtx: CanvasRenderingContext2D | null;
-let lastImage: ImageBitmap | null;
+/** The app's last frame, drawn over each video frame. */
+let uiCanvas: OffscreenCanvas;
+let uiCtx: CanvasRenderingContext2D | null;
+let uiFrame = false;
 let lastFrameReq: number = 0;
 
 // Performance Stats Variables
@@ -108,6 +111,8 @@ export function initDisplayModule(deviceInfo: DeviceInfo, perfStats = false) {
         bufferCtx = bufferCanvas.getContext("2d", {
             alpha: true,
         }) as CanvasRenderingContext2D | null;
+        uiCanvas = new OffscreenCanvas(screenSize.width, screenSize.height);
+        uiCtx = uiCanvas.getContext("2d") as CanvasRenderingContext2D | null;
         // Performance Statistics
         enableStats(perfStats);
     }
@@ -330,9 +335,14 @@ export function updateBuffer(buffer: ImageData) {
     if (bufferCtx) {
         resizeBuffer(buffer.width, buffer.height);
         bufferCtx.putImageData(buffer, 0, 0);
-        createImageBitmap(buffer).then((bitmap) => {
-            lastImage = bitmap;
-        });
+        if (uiCtx) {
+            if (uiCanvas.width !== buffer.width || uiCanvas.height !== buffer.height) {
+                uiCanvas.width = buffer.width;
+                uiCanvas.height = buffer.height;
+            }
+            uiCtx.putImageData(buffer, 0, 0);
+            uiFrame = true;
+        }
         if (!videoLoop) {
             // Deliberately clearCanvas() and not clearDisplay(): this blank is transient, the repaint
             // is queued right below, so it must not be reported as a frame.
@@ -425,7 +435,7 @@ function drawVideoFrame() {
     if (firstFrame) {
         // Clear buffer on first frame to avoid artifacts from previous apps
         bufferCtx.clearRect(0, 0, bufferCanvas.width, bufferCanvas.height);
-        lastImage = null;
+        uiFrame = false;
         firstFrame = false;
     }
     videoLoop = true;
@@ -449,8 +459,8 @@ function drawVideoFrame() {
     bufferCtx.fillRect(0, 0, bufferCanvas.width, bufferCanvas.height);
     if (displayState) {
         bufferCtx.drawImage(player as any, left, top, width, height);
-        if (lastImage) {
-            bufferCtx.drawImage(lastImage, 0, 0);
+        if (uiFrame) {
+            bufferCtx.drawImage(uiCanvas, 0, 0);
         }
         if (getCaptionState() && !trickPlayBar && shouldDrawCaptions()) {
             drawSubtitles(bufferCtx);

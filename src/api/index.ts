@@ -102,6 +102,7 @@ import { subscribeControl, initControlModule, enableSendKeys, sendKey } from "./
 import { handleTaskData, handleThreadUpdate, initTaskModule, resetTasks, subscribeTask } from "./task";
 import { handleBridgeCommand, disposeBridgesForRealm } from "./bridgeHost";
 import SharedObject from "../core/SharedObject";
+import { FrameReader, isFrameMessage } from "../core/FrameBuffer";
 import packageInfo from "../../packages/browser/package.json";
 
 // Package API
@@ -173,6 +174,7 @@ let brsWorker: Worker;
 let appBackgroundThread: number | undefined;
 const registryBuffer = new SharedObject(RegistryInitialSize, RegistryMaxSize);
 const channelCredBuffer = new SharedObject(ChannelCredInitialSize, ChannelCredMaxSize);
+const frameReader = new FrameReader();
 /** localStorage entry holding the channel credential store, as JSON [key, value] pairs. */
 const channelCredStorageKey = "brs-engine:channel-credentials";
 let sharedBuffer: ArrayBufferLike;
@@ -904,7 +906,15 @@ function loadRegistry() {
  * @param event MessageEvent from the worker
  */
 function mainCallback(event: MessageEvent) {
-    if (event.data instanceof ImageData) {
+    if (isFrameMessage(event.data)) {
+        if (event.data.frameBuffer) {
+            frameReader.attach(event.data.frameBuffer);
+        }
+        const frame = frameReader.read();
+        if (frame) {
+            updateBuffer(frame);
+        }
+    } else if (event.data instanceof ImageData) {
         updateBuffer(event.data);
     } else if (isRegistryData(event.data)) {
         handleRegistryUpdate(event.data);
