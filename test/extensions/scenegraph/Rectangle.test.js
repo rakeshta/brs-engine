@@ -79,6 +79,9 @@ function screenRecorder() {
         doDrawScaledObject(x, y, scaleX, scaleY, bitmap) {
             rec.bitmaps.push({ ...toScreen(x, y, scaleX * bitmap.width, scaleY * bitmap.height), rotation: 0 });
         },
+        doDrawCroppedBitmap(bitmap, sourceRect, destRect) {
+            rec.bitmaps.push({ ...toScreen(destRect.x, destRect.y, destRect.width, destRect.height), rotation: 0 });
+        },
         depth: () => stack.length - 1,
     };
     return rec;
@@ -411,9 +414,10 @@ describe("Group scale and scaleRotateCenter propagation to descendants", () => {
         expect(screen.depth()).toBe(0);
     });
 
-    test("a MaskGroup under a scaled Group composites its screen-sized bitmap 1:1", () => {
+    test("a MaskGroup under a scaled Group composites its masked region 1:1", () => {
         // The offscreen bitmap is in screen pixels, so the composite must cancel the ancestors'
-        // canvas scale: it covers the 1280x720 scene from [0, 0], not 640x360 from the scale pivot.
+        // canvas scale: the 64x64 child, scaled 0.5 at [100, 200], lands on its 32x32 screen rect
+        // (padded by 2px), not on a rect scaled again from the pivot.
         const outer = SGNodeFactory.createNode("Group");
         outer.setValue("translation", vector([100, 200]));
         outer.setValue("scale", vector([0.5, 0.5]));
@@ -425,7 +429,7 @@ describe("Group scale and scaleRotateCenter propagation to descendants", () => {
         const screen = screenRecorder();
         outer.renderNode(fakeInterpreter, [0, 0], 0, 1, screen);
 
-        expect(screen.bitmaps).toEqual([{ x: 0, y: 0, width: 1280, height: 720, rotation: 0 }]);
+        expect(screen.bitmaps).toEqual([{ x: 98, y: 198, width: 36, height: 36, rotation: 0 }]);
         expect(screen.depth()).toBe(0);
     });
 });
