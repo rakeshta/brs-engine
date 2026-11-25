@@ -196,6 +196,12 @@ describe("global string functions", () => {
         it("returns a string formatted by a radix", () => {
             expect(StrI.call(interpreter, new Int32(255), new Int32(16))).toEqual(new BrsString("ff"));
         });
+
+        it("formats a negative integer in another radix as its 32-bit pattern", () => {
+            expect(StrI.call(interpreter, new Int32(-1), new Int32(16))).toEqual(new BrsString("ffffffff"));
+            expect(StrI.call(interpreter, new Int32(0xddddddff | 0), new Int32(16))).toEqual(new BrsString("ddddddff"));
+            expect(StrI.call(interpreter, new Int32(-2), new Int32(2))).toEqual(new BrsString("1".repeat(31) + "0"));
+        });
     });
 
     describe("String", () => {

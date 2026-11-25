@@ -189,8 +189,11 @@ export const StrI = new Callable("StrI", {
         }
 
         const intValue = value.getValue();
-        const prefix = intValue >= 0 && radix === 10 ? " " : "";
-
+        if (radix !== 10) {
+            // Other radices print the 32-bit pattern, so a color such as &hFFFFFFFF reads "ffffffff".
+            return new BrsString((intValue >>> 0).toString(radix));
+        }
+        const prefix = intValue >= 0 ? " " : "";
         return new BrsString(prefix + intValue.toString(radix));
     },
 });
