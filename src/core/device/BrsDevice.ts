@@ -505,6 +505,28 @@ export class BrsDevice {
     }
 
     /**
+     * Resolves a media content url for the player on the main thread. An http url goes through
+     * the CORS proxy; an HLS or DASH manifest on a local volume (e.g. one the app wrote to `tmp:`)
+     * carries the file's bytes, as the main thread can't read this thread's file system.
+     * @param url Content url
+     * @param streamFormat Content stream format
+     * @returns The url to play, and the manifest's bytes when it is a local file
+     */
+    static getMediaSource(url: string, streamFormat?: string): { url: string; data?: Uint8Array } {
+        if (url.startsWith("http")) {
+            return { url: this.getCORSProxy(url) };
+        }
+        if (["hls", "dash"].includes(streamFormat ?? "") && this.fileSystem.existsSync(url)) {
+            try {
+                return { url, data: new Uint8Array(this.fileSystem.readFileSync(url)) };
+            } catch (err: any) {
+                this.stderr.write(`warning,[video] Unable to read ${url}: ${err.message}`);
+            }
+        }
+        return { url };
+    }
+
+    /**
      * Checks if the Break/Pause Command or Debug Thread is set in the shared array.
      * Handles debug pause and continue states.
      * @param debugSession Whether debug session is active

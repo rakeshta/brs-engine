@@ -847,28 +847,13 @@ export class Video extends Group {
         const content: Object[] = [];
         this.contentTitles.length = 0;
         const isPlaylist = this.getValueJS("contentIsPlaylist") as boolean;
-        if (isPlaylist) {
-            const playList = node.getNodeChildren().filter((node) => node instanceof Node);
-            for (const node of playList) {
-                const url = node.getValueJS("url") as string;
-                if (url?.length) {
-                    const item = { url: url, streamFormat: node.getValueJS("streamFormat"), audioTrack: -1 };
-                    if (url.startsWith("http")) {
-                        item.url = BrsDevice.getCORSProxy(url);
-                    }
-                    this.contentTitles.push(node.getValueJS("title") ?? "");
-                    content.push(item);
-                }
-            }
-        } else {
-            const url = node.getValueJS("url") as string;
+        const items = isPlaylist ? node.getNodeChildren().filter((node) => node instanceof Node) : [node];
+        for (const item of items) {
+            const url = item.getValueJS("url") as string;
             if (url?.length) {
-                const item = { url: url, streamFormat: node.getValueJS("streamFormat"), audioTrack: -1 };
-                if (url.startsWith("http")) {
-                    item.url = BrsDevice.getCORSProxy(url);
-                }
-                this.contentTitles.push(node.getValueJS("title") ?? "");
-                content.push(item);
+                const streamFormat = String(item.getValueJS("streamFormat") ?? "").toLowerCase();
+                content.push({ ...BrsDevice.getMediaSource(url, streamFormat), streamFormat, audioTrack: -1 });
+                this.contentTitles.push(item.getValueJS("title") ?? "");
             }
         }
         return content;

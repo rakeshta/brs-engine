@@ -39,6 +39,8 @@ let dashCueExitHandler: ((event: any) => void) | undefined;
 let dashLoadToken = 0;
 let deviceData: DeviceInfo;
 let packageVideos = new Map();
+/** Object url of the playing item's local manifest (see `getVideoUrl`). */
+let manifestURL = "";
 let currentFrame = 0;
 let playerState: string = "stop";
 /** A load that will play once it can, so ECP reports it as buffering rather than closed. */
@@ -909,7 +911,7 @@ async function loadDash(videoSrc: string) {
 
 /**
  * Gets the video URL from the video object.
- * Handles http URLs, pkg:// paths, and blob URLs.
+ * Handles http URLs, manifests read from a local volume, and videos from the package or downloaded to one.
  * @param video Video object with url property
  * @returns Video URL string
  */
@@ -917,13 +919,21 @@ function getVideoUrl(video: any): string {
     if (player.src.startsWith("blob:")) {
         revokeVideoURL(player.src);
     }
+    if (manifestURL) {
+        revokeVideoURL(manifestURL);
+        manifestURL = "";
+    }
     if (video.url.startsWith("http")) {
         return video.url;
-    } else if (video.url.startsWith("pkg:/")) {
+    } else if (video.data instanceof Uint8Array) {
+        const type = video.streamFormat === "dash" ? "application/dash+xml" : "application/vnd.apple.mpegurl";
+        manifestURL = createVideoURL(new Blob([video.data as BlobPart], { type }));
+        return manifestURL;
+    } else {
         const videoUrl = video.url.toLowerCase().replaceAll("//", "/");
-        const pkgVideo = packageVideos.get(videoUrl);
-        if (pkgVideo instanceof Blob) {
-            return createVideoURL(pkgVideo);
+        const localVideo = packageVideos.get(videoUrl);
+        if (localVideo instanceof Blob) {
+            return createVideoURL(localVideo);
         }
     }
     notifyAll("warning", `[video] Invalid video url: ${video.url}`);

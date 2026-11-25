@@ -1,3 +1,5 @@
+const fs = require("fs");
+const path = require("path");
 const brs = require("../../../packages/node/bin/brs.node");
 const { RoVideoPlayer, RoAssociativeArray, RoString, BrsString, Int32 } = brs.types;
 
@@ -95,6 +97,27 @@ describe("RoVideoPlayer", () => {
             ];
 
             expect(player.getContent()).toEqual([{ url: "", streamFormat: "mp4", audioTrack: -1 }]);
+        });
+
+        it("carries the bytes of an HLS manifest the app wrote to tmp:", () => {
+            const manifest = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=630000\nhttps://host.example/360p.m3u8\n";
+            const commonZip = fs.readFileSync(path.join(__dirname, "../../../packages/node/assets/common.zip"));
+            brs.BrsDevice.fileSystem.setup(
+                commonZip.buffer,
+                new ArrayBuffer(1024 * 1024),
+                new ArrayBuffer(1024 * 1024)
+            );
+            brs.BrsDevice.fileSystem.writeFileSync("tmp:/master.m3u8", manifest);
+            let player = new RoVideoPlayer();
+            player.contentList = [
+                contentItem({ url: new BrsString("tmp:/master.m3u8"), streamFormat: new BrsString("hls") }),
+                contentItem({ url: new BrsString("tmp:/missing.m3u8"), streamFormat: new BrsString("hls") }),
+            ];
+
+            const [written, missing] = player.getContent();
+            expect(written.url).toEqual("tmp:/master.m3u8");
+            expect(new TextDecoder().decode(written.data)).toEqual(manifest);
+            expect(missing).toEqual({ url: "tmp:/missing.m3u8", streamFormat: "hls", audioTrack: -1 });
         });
     });
 });

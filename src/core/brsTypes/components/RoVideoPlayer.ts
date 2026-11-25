@@ -104,24 +104,15 @@ export class RoVideoPlayer extends BrsComponent implements BrsValue, BrsHttpAgen
     getContent() {
         const contents: Object[] = [];
         for (const aa of this.contentList) {
-            const item = { url: "", streamFormat: "", audioTrack: -1 };
             let url = aa.get(new BrsString("url"));
-            if (isBrsString(url)) {
-                item.url = this.getFullUrl(url.getValue());
-            } else {
+            if (!isBrsString(url)) {
                 const stream = aa.get(new BrsString("stream"));
-                if (stream instanceof RoAssociativeArray) {
-                    url = stream.get(new BrsString("url"));
-                    if (isBrsString(url)) {
-                        item.url = this.getFullUrl(url.getValue());
-                    }
-                }
+                url = stream instanceof RoAssociativeArray ? stream.get(new BrsString("url")) : url;
             }
-            let streamFormat = aa.get(new BrsString("streamFormat"));
-            if (isBrsString(streamFormat)) {
-                item.streamFormat = streamFormat.getValue().toLowerCase();
-            }
-            contents.push(item);
+            const format = aa.get(new BrsString("streamFormat"));
+            const streamFormat = isBrsString(format) ? format.getValue().toLowerCase() : "";
+            const source = isBrsString(url) ? BrsDevice.getMediaSource(url.getValue(), streamFormat) : { url: "" };
+            contents.push({ ...source, streamFormat, audioTrack: -1 });
         }
         return contents;
     }
@@ -184,13 +175,6 @@ export class RoVideoPlayer extends BrsComponent implements BrsValue, BrsHttpAgen
         }
         // TODO: Check if the captions mode changed and generate and event
         return events;
-    }
-
-    private getFullUrl(url: string) {
-        if (url.startsWith("http")) {
-            return BrsDevice.getCORSProxy(url);
-        }
-        return url;
     }
 
     // ifVideoPlayer ---------------------------------------------------------------------------------
