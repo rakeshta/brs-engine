@@ -352,7 +352,7 @@ export function getMediaPlayerInfo(): MediaPlayerInfo {
     if (Number.isFinite(player.duration)) {
         info.duration = Math.round(player.duration * 1000);
     }
-    info.isLive = hls?.levels[hls.currentLevel]?.details?.live ?? dash?.isDynamic() ?? player.duration === Infinity;
+    info.isLive = hls?.latestLevelDetails?.live ?? dash?.isDynamic() ?? player.duration === Infinity;
     return info;
 }
 
