@@ -134,6 +134,10 @@ export {
     getDisplayBuffer,
 } from "./display";
 
+// Video API
+export { getMediaPlayerInfo } from "./video";
+export type { MediaPlayerInfo } from "./video";
+
 // Network API
 export { setStreamSocketProvider, deliverStreamSocketEvent } from "./streamSocketHost";
 export type { StreamSocketCommand, StreamSocketProvider } from "./streamSocketHost";

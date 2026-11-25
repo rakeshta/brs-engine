@@ -41,6 +41,10 @@ let deviceData: DeviceInfo;
 let packageVideos = new Map();
 let currentFrame = 0;
 let playerState: string = "stop";
+/** A load that will play once it can, so ECP reports it as buffering rather than closed. */
+let starting = false;
+/** How the last playback ended, until the next load (see `getMediaPlayerInfo`). */
+let playbackEnd: "finished" | "error" | undefined;
 let videosState = false;
 let playList = new Array();
 let playIndex = 0;
@@ -224,6 +228,7 @@ export function unsubscribeVideo(observerId: string) {
 function notifyAll(eventName: string, eventData?: any) {
     if (["play", "pause", "stop"].includes(eventName)) {
         playerState = eventName;
+        starting = false;
     }
     for (const [_id, callback] of observers) {
         callback(eventName, eventData);
@@ -307,6 +312,46 @@ export function muteVideo(mute: boolean = false) {
  */
 export function isVideoMuted() {
     return uiMuted ?? false;
+}
+
+/** The video player's state as ECP `query/media-player` reports it. */
+export interface MediaPlayerInfo {
+    /** `play`, `pause`, `buffering`, `finished` or `close`. */
+    state: string;
+    error: boolean;
+    /** Playback position in milliseconds, while a stream is open. */
+    position?: number;
+    /** Stream duration in milliseconds, when it is known and finite. */
+    duration?: number;
+    isLive?: boolean;
+}
+
+/**
+ * Gets the video player's state for ECP `query/media-player`.
+ * @returns The player state, position and duration
+ */
+export function getMediaPlayerInfo(): MediaPlayerInfo {
+    let state: string;
+    if (playerState === "play") {
+        const stalled = player.seeking || player.readyState < HTMLMediaElement.HAVE_FUTURE_DATA;
+        state = stalled ? "buffering" : "play";
+    } else if (playerState === "pause") {
+        state = "pause";
+    } else if (starting) {
+        state = "buffering";
+    } else {
+        state = playbackEnd === "finished" ? "finished" : "close";
+    }
+    const info: MediaPlayerInfo = { state, error: playbackEnd === "error" };
+    if (state === "close" || !player) {
+        return info;
+    }
+    info.position = Math.round(player.currentTime * 1000);
+    if (Number.isFinite(player.duration)) {
+        info.duration = Math.round(player.duration * 1000);
+    }
+    info.isLive = hls?.levels[hls.currentLevel]?.details?.live ?? dash?.isDynamic() ?? player.duration === Infinity;
+    return info;
 }
 
 /**
@@ -407,6 +452,7 @@ export function addVideoPlaylist(newList: any[]) {
  */
 export function resetVideo() {
     stopVideo();
+    playbackEnd = undefined;
     if (player) {
         // stopVideo() is a no-op once a video has finished or was already stopped
         // (playerState === "stop"), which leaves the previous video's source, buffered
@@ -790,6 +836,8 @@ function loadVideo(buffer = false) {
         let videoSrc = getVideoUrl(video);
         clearVideoTracking();
         bufferOnly = buffer;
+        starting = !buffer;
+        playbackEnd = undefined;
         if (["mp4", "mkv"].includes(video.streamFormat)) {
             player.setAttribute("type", "video/mp4");
         } else if (video.streamFormat === "hls") {
@@ -992,6 +1040,7 @@ function nextVideo() {
         startPosition = 0;
         clearVideoTracking();
         notifyAll("stop");
+        playbackEnd = "finished";
         ending = false;
         return;
     }
@@ -1009,6 +1058,10 @@ function nextVideo() {
  */
 function stopVideo(error?: boolean) {
     dashLoadToken++; // placed before the guard below: playerState can still read "stop" while a load is in flight
+    starting = false;
+    if (error) {
+        playbackEnd = "error";
+    }
     if (player && (playerState !== "stop" || error)) {
         player.pause();
         if (!destroyActiveEngine()) {
