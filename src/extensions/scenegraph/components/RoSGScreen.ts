@@ -82,6 +82,8 @@ export class RoSGScreen extends BrsComponent implements BrsValue, BrsDraw2D, Dis
     private closed: boolean = false;
     /** Set while a screen above holds the display, so the Scene repaints once it is back on top. */
     private suspended: boolean = false;
+    /** The canvas holds a frame painted since the last one sent to the display. */
+    private frameUnsent: boolean = false;
     width: number;
     height: number;
     scaleMode: number;
@@ -174,10 +176,15 @@ export class RoSGScreen extends BrsComponent implements BrsValue, BrsDraw2D, Dis
         this.isDirty = true;
     }
     finishDraw(): void {
-        if (this.isDirty) {
+        // Reading the frame back is the costly part, and the display already shows an unpainted pass.
+        // Handing the canvas over with `transferToImageBitmap` would skip the read, but Chrome frees
+        // each replaced canvas surface on the worker's event loop, which the interpreter never returns
+        // to: every frame would leak a GPU surface.
+        if (this.frameUnsent) {
             BrsDevice.postFrame(this.context.getImageData(0, 0, this.width, this.height));
-            this.isDirty = false;
+            this.frameUnsent = false;
         }
+        this.isDirty = false;
     }
 
     equalTo(other: BrsType) {
@@ -238,6 +245,7 @@ export class RoSGScreen extends BrsComponent implements BrsValue, BrsDraw2D, Dis
                     sgRoot.clearDirty();
                     sgRoot.rendering = true;
                     const paintStart = performance.now();
+                    this.frameUnsent = true;
                     try {
                         sgRoot.scene.paintNode(interpreter, [0, 0], 0, 1, this.draw2D);
                         if (showDialog) {
