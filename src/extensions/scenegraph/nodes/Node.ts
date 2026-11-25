@@ -1778,6 +1778,15 @@ export class Node extends RoSGNode implements BrsValue {
         if (!uri?.trim()) {
             return undefined;
         }
+        return getTextureManager().loadTexture(this.resolveBitmapUri(uri), this.httpAgent.customHeaders);
+    }
+
+    /**
+     * Applies Scene `subSearch/subReplace` to an image URI, as {@link loadBitmap} loads it.
+     * @param uri Image URI.
+     * @returns The URI to load.
+     */
+    protected resolveBitmapUri(uri: string) {
         if (sgRoot.autoSub.search) {
             // Replace the configured token with the resolution-specific string. An empty replacement
             // is valid (it removes the token), so only the search string needs to be configured.
@@ -1785,7 +1794,7 @@ export class Node extends RoSGNode implements BrsValue {
             const searchPattern = new RegExp(escapedSearch, "gi");
             uri = uri.replaceAll(searchPattern, () => sgRoot.autoSub.replace);
         }
-        return getTextureManager().loadTexture(uri, this.httpAgent.customHeaders);
+        return uri;
     }
 
     /**

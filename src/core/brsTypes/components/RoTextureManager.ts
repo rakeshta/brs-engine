@@ -281,6 +281,63 @@ export class RoTextureManager extends BrsComponent implements BrsValue, BrsHttpA
         return undefined;
     }
 
+    /**
+     * Starts downloading and decoding a remote image in the background, for a caller that polls it
+     * with {@link pollTextureLoad} instead of blocking its thread on the download.
+     * @param uri Remote image URI.
+     * @param headers Request headers, the caller's own (e.g. a Poster's ifHttpAgent).
+     * @returns True if the image is cached or loading in the background; false if it has to be loaded
+     * synchronously with {@link loadTexture}.
+     */
+    startTextureLoad(uri: string, headers: Map<string, string>): boolean {
+        if (this.textures.has(uri)) {
+            return true;
+        }
+        const entry = this.jobs.get(uri);
+        if (entry) {
+            return entry.headers === undefined || entry.headers === headersKey(headers);
+        }
+        if (!uri.startsWith("http") || !backgroundAvailable()) {
+            return false;
+        }
+        const params: BackgroundJobParams = {
+            kind: "image",
+            http: { ...this.downloadParams(uri), headers: [...headers] },
+        };
+        const job = startBackgroundJob<ImageJobResult>(params);
+        if (!job) {
+            return false;
+        }
+        this.jobs.set(uri, { job, headers: headersKey(headers) });
+        return true;
+    }
+
+    /**
+     * Collects an image started with {@link startTextureLoad}.
+     * @param uri Remote image URI.
+     * @param headers The request headers it was started with.
+     * @returns The bitmap, `null` if it failed to load, or `undefined` while it is still loading.
+     */
+    pollTextureLoad(uri: string, headers: Map<string, string>): RoBitmap | null | undefined {
+        const cached = this.textures.get(uri);
+        if (cached) {
+            return cached;
+        }
+        const job = this.jobs.get(uri)?.job;
+        if (job && !job.poll()) {
+            return undefined;
+        }
+        if (job) {
+            this.jobs.delete(uri);
+            const loaded = this.applyJobResult(uri, job);
+            if (loaded !== undefined) {
+                return loaded;
+            }
+        }
+        // Lost with its worker, or collected by another caller that wasn't left a cached result.
+        return this.loadTexture(uri, headers) ?? null;
+    }
+
     /** Stops loading an image in the background once no request is waiting for it. */
     private cancelUnusedJob(uri: string) {
         const job = this.jobs.get(uri)?.job;

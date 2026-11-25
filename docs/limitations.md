@@ -63,6 +63,7 @@ The **BrightScript Engine** implements the BrightScript language specification u
   * Like asynchronous `roUrlTransfer` transfers, requests load **synchronously** (when the message port is read) when the background worker is unavailable or not responding (see above). Requests made before `SetMessagePort()` also load synchronously.
   * Requests with `SetAsync(false)` load synchronously, as documented.
   * Delivering a loaded image still copies its pixels on the BrightScript thread, about 2 ms for a 2048×1024 image.
+* SceneGraph `Poster` nodes on the render thread load a remote (`http`/`https`) `uri` on the same background worker: `loadStatus` stays `"loading"` (showing `loadingBitmapUri`) until the image arrives. Local images, `loadSync = true`, Posters set from a Task thread, and an unavailable background worker load synchronously.
   * The SceneGraph `Poster` node and other nodes that load images from a `uri` field still download and decode them **synchronously**, stalling the frame that loads them.
 * The `roStreamSocket` (TCP) component performs real network I/O, on the Node.js/CLI package only.
   * Supports listening, connecting, accepting connections, and sending/receiving stream data, including `roSocketEvent` delivery via `NotifyReadable()`/`Wait()`, backed by a small helper process per listener/connection.

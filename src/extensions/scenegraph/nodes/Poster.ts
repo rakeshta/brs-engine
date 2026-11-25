@@ -42,6 +42,8 @@ export class Poster extends Group {
     ];
     protected uri: string = "";
     protected bitmap?: RoBitmap;
+    /** The resolved `uri` while it loads in the background (see `startBackgroundLoad`). */
+    private pendingUri?: string;
     noScaling: boolean = false;
     /** Commits `loadStatus`, queuing it instead when construction is in progress and no observer
      *  exists yet (e.g. `uri` set as an XML attribute, loaded before the owning component's
@@ -86,15 +88,14 @@ export class Poster extends Group {
                 // clobbered by the deferred write and the real image would revert to a placeholder.
                 // Returning here avoids that trailing re-commit.
                 super.setValue(index, value, alwaysNotify, kind);
-                const loadStatus = this.loadUri(uri);
-                if (loadStatus !== "ready") {
-                    const failedUri = this.getValueJS("failedBitmapUri") as string;
-                    this.loadUri(failedUri);
+                if (this.startBackgroundLoad(uri)) {
+                    return;
                 }
-                this.loadStatusWrites.set(loadStatus);
+                this.settleLoad(this.loadUri(uri));
                 return;
             } else if (typeof uri !== "string" || uri.trim() === "") {
                 this.uri = "";
+                this.pendingUri = undefined;
                 this.bitmap = undefined;
                 this.loadStatusWrites.set("none");
                 super.setValue("bitmapWidth", new Float(0));
@@ -189,7 +190,7 @@ export class Poster extends Group {
                     // pixel.
                     let rgba = normalizeBlendColor(this.getValueJS("blendColor"));
                     let alpha = opacity;
-                    if (loadStatus === "failed") {
+                    if (loadStatus === "failed" || loadStatus === "loading") {
                         // The placeholder draw is deliberately untinted; `0xffffffff` said that in the
                         // spelling that leaked through the unscrubbed path above.
                         rgba = undefined;
@@ -234,9 +235,61 @@ export class Poster extends Group {
         }
     }
 
+    /**
+     * Starts loading a remote `uri` in the background on the render thread, as a device does, so
+     * the render thread keeps painting and answering Tasks while it downloads; the scene pass
+     * collects it with {@link checkBackgroundLoad}. `loadSync`, a Task thread, or no background
+     * worker keep the load synchronous.
+     * @returns True if the image is loading in the background.
+     */
+    private startBackgroundLoad(uri: string): boolean {
+        this.pendingUri = undefined;
+        if (sgRoot.inTaskThread() || this.getValueJS("loadSync") || !uri.startsWith("http")) {
+            return false;
+        }
+        const resolved = this.resolveBitmapUri(uri);
+        if (!getTextureManager().startTextureLoad(resolved, this.httpAgent.customHeaders)) {
+            return false;
+        }
+        this.pendingUri = resolved;
+        this.bitmap = this.loadBitmap(this.getValueJS("loadingBitmapUri") as string);
+        sgRoot.trackImageLoad(this);
+        return true;
+    }
+
+    /**
+     * Applies the background load started by {@link startBackgroundLoad} once it settles.
+     * @returns True once there is nothing left to wait for.
+     */
+    checkBackgroundLoad(): boolean {
+        if (!this.pendingUri) {
+            return true;
+        }
+        const bitmap = getTextureManager().pollTextureLoad(this.pendingUri, this.httpAgent.customHeaders);
+        if (bitmap === undefined) {
+            return false;
+        }
+        this.pendingUri = undefined;
+        this.settleLoad(this.applyBitmap(bitmap ?? undefined, this.uri));
+        return true;
+    }
+
+    /** Commits a finished load's `loadStatus`, showing `failedBitmapUri` if it didn't load. */
+    private settleLoad(loadStatus: string) {
+        if (loadStatus !== "ready") {
+            const failedUri = this.getValueJS("failedBitmapUri") as string;
+            this.loadUri(failedUri);
+        }
+        this.loadStatusWrites.set(loadStatus);
+    }
+
     private loadUri(uri: string): string {
+        return this.applyBitmap(this.loadBitmap(uri), uri);
+    }
+
+    private applyBitmap(bitmap: RoBitmap | undefined, uri: string): string {
         let loadStatus = "failed";
-        this.bitmap = this.loadBitmap(uri);
+        this.bitmap = bitmap;
         if (this.bitmap?.isValid()) {
             const margins = { left: 0, right: 0, top: 0, bottom: 0 };
             const sizes = this.bitmap.ninePatch ? this.bitmap.getPatchSizes() : undefined;

@@ -2196,4 +2196,82 @@ describe.concurrent("cli scenegraph", () => {
             fs.rmSync(root, { recursive: true, force: true });
         }
     }, 30000);
+
+    it("loads a Poster's remote uri in the background, keeping the render thread free", async () => {
+        // A Poster download blocking the render thread stalls painting and every Task waiting on it
+        // (a stall over 10s fails the Task's rendezvous).
+        const http = require("http");
+        const fs = require("fs");
+        const os = require("os");
+        const zlib = require("zlib");
+        const chunk = (type, data) => {
+            const body = Buffer.concat([Buffer.from(type), data]);
+            const len = Buffer.alloc(4);
+            len.writeUInt32BE(data.length);
+            const crc = Buffer.alloc(4);
+            crc.writeUInt32BE(zlib.crc32(body));
+            return Buffer.concat([len, body, crc]);
+        };
+        const header = Buffer.alloc(13);
+        header.writeUInt32BE(3, 0);
+        header.writeUInt32BE(2, 4);
+        header.set([8, 6, 0, 0, 0], 8);
+        const rows = Buffer.alloc(2 * (1 + 3 * 4), 0xff);
+        rows[0] = rows[13] = 0;
+        const png = Buffer.concat([
+            Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+            chunk("IHDR", header),
+            chunk("IDAT", zlib.deflateSync(rows)),
+            chunk("IEND", Buffer.alloc(0)),
+        ]);
+        const server = http.createServer((req, res) => {
+            setTimeout(() => {
+                res.writeHead(200, { "Content-Type": "image/png" });
+                res.end(png);
+            }, 1500);
+        });
+        await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+        const url = `http://127.0.0.1:${server.address().port}/image.png`;
+        const root = fs.mkdtempSync(path.join(os.tmpdir(), "brs-poster-async-"));
+        const write = (file, lines) => {
+            fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+            fs.writeFileSync(path.join(root, file), lines.join("\n"));
+        };
+        write("manifest", ["title=Poster Async", "major_version=1", "minor_version=0", "build_version=1"]);
+        write("source/main.brs", [
+            "sub Main()",
+            '    screen = CreateObject("roSGScreen")',
+            '    port = CreateObject("roMessagePort")',
+            "    screen.SetMessagePort(port)",
+            '    scene = screen.CreateScene("Scene")',
+            "    screen.Show()",
+            '    poster = scene.CreateChild("Poster")',
+            '    poster.ObserveField("loadStatus", port)',
+            '    timer = CreateObject("roTimespan")',
+            `    poster.uri = "${url}"`,
+            '    if timer.TotalMilliseconds() < 1000 then print "uri set: "; poster.loadStatus',
+            "    while true",
+            "        msg = wait(5000, port)",
+            "        if msg = invalid",
+            '            print "timed out"',
+            "            return",
+            '        else if type(msg) = "roSGNodeEvent" and msg.GetData() <> "loading"',
+            '            print "loaded: "; msg.GetData(); " "; poster.bitmapWidth.ToStr(); "x"; poster.bitmapHeight.ToStr()',
+            "            return",
+            "        end if",
+            "    end while",
+            "end sub",
+        ]);
+        try {
+            const command = ["node", brsCliPath, "-r", root, "source/main.brs", "-c 0"].join(" ");
+            const { stdout } = await exec(command, { cwd: root });
+            const lines = stdout.split("\n").map((line) => line.trimEnd());
+            expect(lines).toContain("uri set: loading");
+            expect(lines).toContain("loaded: ready 3x2");
+        } finally {
+            server.closeAllConnections();
+            await new Promise((resolve) => server.close(resolve));
+            fs.rmSync(root, { recursive: true, force: true });
+        }
+    }, 30000);
 });

@@ -24,7 +24,7 @@ import { IDENTITY_SCENE_MAP, SceneMap } from "./SGUtil";
 import type { SoundEffect } from "./nodes/SoundEffect";
 import type { RoSGNode } from "./components/RoSGNode";
 import type { RoSGScreen } from "./components/RoSGScreen";
-import type { AnimationBase, Audio, Dialog, Node, Scene, StandardDialog, Task, Timer, Video } from "./nodes";
+import type { AnimationBase, Audio, Dialog, Node, Poster, Scene, StandardDialog, Task, Timer, Video } from "./nodes";
 import type { RoRenderThreadQueue } from "./components/RoRenderThreadQueue";
 import type { UITransition } from "./SGTransition";
 
@@ -55,6 +55,8 @@ export class SGRoot {
     private _componentLibraries: Map<string, string>;
     /** Deferred ComponentLibrary loadStatus notifications, flushed on the next render frame. */
     private readonly _pendingLibraryNotifications: (() => void)[] = [];
+    /** Posters whose image is loading in the background (see `Poster.startBackgroundLoad`). */
+    private readonly _imageLoads: Set<Poster> = new Set();
     private _screen?: RoSGScreen;
     private _scene?: Scene;
     private _focused?: RoSGNode;
@@ -446,6 +448,7 @@ export class SGRoot {
         this._nodeDefMap = nodeDefMap;
         this._componentLibraries = new Map<string, string>();
         this._pendingLibraryNotifications.length = 0;
+        this._imageLoads.clear();
     }
 
     /**
@@ -493,6 +496,29 @@ export class SGRoot {
     }
 
     /**
+     * Tracks a Poster whose image loads in the background, so each scene pass collects it.
+     * @param poster Poster with a background load pending
+     */
+    trackImageLoad(poster: Poster) {
+        this._imageLoads.add(poster);
+    }
+
+    /**
+     * Applies the background image loads that settled since the last pass.
+     * @returns True if any image finished loading, false otherwise
+     */
+    processImageLoads(): boolean {
+        let settled = false;
+        for (const poster of this._imageLoads) {
+            if (poster.checkBackgroundLoad()) {
+                this._imageLoads.delete(poster);
+                settled = true;
+            }
+        }
+        return settled;
+    }
+
+    /**
      * Sets the RoSGScreen instance for the application.
      * @param screen RoSGScreen instance to set
      */
@@ -509,6 +535,7 @@ export class SGRoot {
         if (screen === this._screen) {
             this._timers.length = 0;
             this._animations.length = 0;
+            this._imageLoads.clear();
             this.clearTransitions();
         }
     }
@@ -886,6 +913,7 @@ export class SGRoot {
         const clockUpdated = this.processClock();
         const transitionsMoved = this.processTransitions();
         const tasksUpdated = this.processTasks();
+        const imagesLoaded = this.processImageLoads();
         const queuesDrained = this.processRenderQueues();
         const audioUpdated = this.processAudio();
         const sfxUpdated = this.processSFX();
@@ -897,6 +925,7 @@ export class SGRoot {
             clockUpdated ||
             transitionsMoved ||
             tasksUpdated ||
+            imagesLoaded ||
             queuesDrained ||
             audioUpdated ||
             sfxUpdated ||
