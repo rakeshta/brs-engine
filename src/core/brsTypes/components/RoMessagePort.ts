@@ -12,11 +12,15 @@ import { sweepIdleTints } from "./TintCache";
  *  Distinct from `0`, which by convention (see `wait()` below) means "block indefinitely". */
 export const PORT_NO_WAIT = -1;
 
+/** Longest a poller may sleep while a live source is on the port (see `registerCallback`). */
+const LIVE_SOURCE_POLL_MS = 10;
+
 export class RoMessagePort extends BrsComponent implements BrsValue {
     readonly kind = ValueKind.Object;
     private readonly messageQueue: BrsEvent[];
     private readonly callbackQueue: Function[];
     private readonly callbackMap: Map<string, Function>;
+    private readonly liveChecks = new Map<string, () => boolean>();
     /** No longer reachable by any script (see `detach`): pushed messages are dropped. */
     private detached = false;
 
@@ -69,14 +73,26 @@ export class RoMessagePort extends BrsComponent implements BrsValue {
         this.callbackQueue.push(callback);
     }
 
-    registerCallback(component: string, callback: Function, key: string = component) {
+    /**
+     * Adds a poller for a component's events, called on every pass of `wait()` with its timeout.
+     * A poller may sleep up to that timeout (a Task's sleeps until another thread updates it), so a
+     * source whose events another thread delivers without waking it (a socket bridged to the host)
+     * passes `live`: while it returns true, pollers sleep at most `LIVE_SOURCE_POLL_MS`.
+     */
+    registerCallback(component: string, callback: Function, key: string = component, live?: () => boolean) {
         this.addReference();
         this.callbackMap.set(key, callback);
+        if (live) {
+            this.liveChecks.set(key, live);
+        } else {
+            this.liveChecks.delete(key);
+        }
     }
 
     unregisterCallback(component: string, key: string = component) {
         this.removeReference();
         this.callbackMap.delete(key);
+        this.liveChecks.delete(key);
     }
 
     asyncCancel() {
@@ -134,8 +150,9 @@ export class RoMessagePort extends BrsComponent implements BrsValue {
     private updateMessageQueue(interpreter?: Interpreter, wait?: number) {
         BrsDevice.refreshExtVolume();
         if (this.callbackMap.size > 0) {
+            const sleep = this.pollerWait(wait);
             for (const [_, callback] of this.callbackMap.entries()) {
-                const events = callback(interpreter, wait);
+                const events = callback(interpreter, sleep);
                 // Runs on every poll of the busy loop: push in place, never build a filtered copy
                 for (const event of events) {
                     if (event instanceof BrsEvent) {
@@ -144,6 +161,19 @@ export class RoMessagePort extends BrsComponent implements BrsValue {
                 }
             }
         }
+    }
+
+    /** The timeout pollers get this pass: `wait`, cut short while any live source is on the port. */
+    private pollerWait(wait?: number) {
+        if (wait === undefined || wait === PORT_NO_WAIT) {
+            return wait;
+        }
+        for (const live of this.liveChecks.values()) {
+            if (live()) {
+                return wait === 0 ? LIVE_SOURCE_POLL_MS : Math.min(wait, LIVE_SOURCE_POLL_MS);
+            }
+        }
+        return wait;
     }
 
     private getNextMessage() {

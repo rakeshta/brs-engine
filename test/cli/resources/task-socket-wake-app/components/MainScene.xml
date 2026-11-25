@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MainScene" extends="Scene">
+    <interface>
+        <field id="result" type="string" />
+    </interface>
+    <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.server = CreateObject("roSGNode", "ServerTask")
+        m.server.observeField("boundPort", "onBoundPort")
+        m.server.control = "run"
+    end sub
+
+    sub onBoundPort(event as object)
+        m.client = CreateObject("roSGNode", "ClientTask")
+        m.client.serverPort = event.getData()
+        m.client.observeField("reply", "onReply")
+        m.client.control = "run"
+    end sub
+
+    sub onReply(event as object)
+        m.top.result = event.getData()
+    end sub
+    ]]></script>
+</component>

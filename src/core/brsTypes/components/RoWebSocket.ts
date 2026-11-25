@@ -71,6 +71,8 @@ export class RoWebSocket extends BrsComponent implements BrsValue, BrsHttpAgent 
     private connected: boolean;
     private openInfo?: FlexObject;
     private transport?: WebSocketTransport;
+    /** From `open()` until the transport reports the connection closed. */
+    private opened = false;
     private pendingEvents: RoWebSocketEvent[];
     private readonly timers: Map<string, TimerState>;
     // ifHttpAgent interface
@@ -97,7 +99,12 @@ export class RoWebSocket extends BrsComponent implements BrsValue, BrsHttpAgent 
         this.customHeaders = new Map();
         this.certificatesFile = DefaultCertificatesFile;
         const ifHttpAgent = new IfHttpAgent(this);
-        const setPortIface = new IfSetMessagePort(this, this.getNewEvents.bind(this), this.callbackKey);
+        const setPortIface = new IfSetMessagePort(
+            this,
+            this.getNewEvents.bind(this),
+            this.callbackKey,
+            () => this.opened || this.timers.size > 0
+        );
         const getPortIface = new IfGetMessagePort(this);
         this.registerMethods({
             ifWebSocket: [
@@ -204,6 +211,7 @@ export class RoWebSocket extends BrsComponent implements BrsValue, BrsHttpAgent 
             }
             case "closed": {
                 this.connected = false;
+                this.opened = false;
                 this.errorCode = payload.error;
                 this.pushEvent(WebSocketEventType.Closed, {
                     Code: payload.code,
@@ -366,6 +374,7 @@ export class RoWebSocket extends BrsComponent implements BrsValue, BrsHttpAgent 
                 peerVerification: this.peerVerification,
                 hostVerification: this.hostVerification,
             });
+            this.opened = started;
             if (!started) {
                 // Nothing will ever poll true from this transport — surface it now instead of
                 // reporting success and leaving a Wait()-based app blocked forever.

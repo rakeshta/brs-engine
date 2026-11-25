@@ -1411,6 +1411,17 @@ describe.concurrent("cli scenegraph", () => {
         expect(lines).toContain("=== TCP Loopback Repro Complete ===");
     }, 30000);
 
+    it("wakes a Task waiting indefinitely when its socket receives data", async () => {
+        let command = ["node", brsCliPath, "-r task-socket-wake-app", "source/main.brs", "-c 0"].join(" ");
+
+        let { stdout } = await exec(command, {
+            cwd: path.join(__dirname, "resources"),
+        });
+        // The server Task's port also observes one of its own fields, so its wait(0) sleeps on the
+        // Task's thread buffer, which a socket event doesn't touch.
+        expect(stdout).toMatch(/^RESULT: pong to ping in \d+ms$/m);
+    }, 30000);
+
     it("Notifies a Task's port when it mutates a ContentNode held by an observed field", async () => {
         let command = ["node", brsCliPath, "-r task-contentcache-app", "source/main.brs", "-c 0"].join(" ");
 

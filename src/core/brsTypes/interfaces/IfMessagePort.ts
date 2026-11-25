@@ -12,11 +12,19 @@ export class IfSetMessagePort {
     private readonly component: any;
     private readonly callback?: Function;
     private readonly key?: string;
+    private readonly live?: () => boolean;
 
-    constructor(value: BrsComponent, callback?: Function, key?: string) {
+    /**
+     * @param value Component whose events go to the port
+     * @param callback Poller that returns the component's new events
+     * @param key Poller's key on the port, unique per component instance
+     * @param live Whether events may arrive from another thread right now (see `RoMessagePort.registerCallback`)
+     */
+    constructor(value: BrsComponent, callback?: Function, key?: string, live?: () => boolean) {
         this.component = value;
         this.callback = callback;
         this.key = key;
+        this.live = live;
     }
 
     /** Sets the roMessagePort to be used for all events from the component; a non-port value detaches it. */
@@ -33,7 +41,7 @@ export class IfSetMessagePort {
         this.component.port?.removeReference();
         if (this.callback) {
             this.component.port?.unregisterCallback(component, this.key);
-            newPort?.registerCallback(component, this.callback, this.key);
+            newPort?.registerCallback(component, this.callback, this.key, this.live);
         }
         this.component.port = newPort;
         return BrsInvalid.Instance;

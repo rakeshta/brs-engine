@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ClientTask" extends="Task">
+    <interface>
+        <field id="serverPort" type="integer" />
+        <field id="reply" type="string" />
+    </interface>
+    <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.top.functionName = "ping"
+    end sub
+
+    sub ping()
+        port = CreateObject("roMessagePort")
+        address = CreateObject("roSocketAddress")
+        address.setAddress("127.0.0.1:" + m.top.serverPort.toStr())
+        client = CreateObject("roStreamSocket")
+        client.setMessagePort(port)
+        client.notifyReadable(true)
+        client.setSendToAddress(address)
+        client.connect()
+        client.sendStr("ping")
+        reply = "timeout"
+        timer = CreateObject("roTimespan")
+        while timer.totalMilliseconds() < 3000
+            event = wait(100, port)
+            if type(event) = "roSocketEvent" and client.isReadable()
+                reply = client.receiveStr(1024) + " in " + timer.totalMilliseconds().toStr() + "ms"
+                exit while
+            end if
+        end while
+        m.top.reply = reply
+    end sub
+    ]]></script>
+</component>

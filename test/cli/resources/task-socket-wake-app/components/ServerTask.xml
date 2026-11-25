@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ServerTask" extends="Task">
+    <interface>
+        <field id="boundPort" type="integer" />
+        <field id="command" type="string" />
+    </interface>
+    <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.top.functionName = "serve"
+    end sub
+
+    ' Waits indefinitely on a port that also observes one of the task's own fields, which
+    ' nothing ever sets: only the socket's own events can wake it.
+    sub serve()
+        events = CreateObject("roMessagePort")
+        m.top.observeField("command", events)
+        address = CreateObject("roSocketAddress")
+        address.setAddress("127.0.0.1:0")
+        listener = CreateObject("roStreamSocket")
+        listener.setMessagePort(events)
+        listener.setAddress(address)
+        listener.notifyReadable(true)
+        listener.listen(4)
+        m.top.boundPort = address.getPort()
+        connection = invalid
+        while true
+            event = wait(0, events)
+            if type(event) = "roSocketEvent"
+                if event.getSocketID() = listener.getID() and listener.isReadable()
+                    connection = listener.accept()
+                    connection.setMessagePort(events)
+                    connection.notifyReadable(true)
+                else if connection <> invalid and event.getSocketID() = connection.getID() and connection.isReadable()
+                    connection.sendStr("pong to " + connection.receiveStr(1024))
+                end if
+            end if
+        end while
+    end sub
+    ]]></script>
+</component>

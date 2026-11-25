@@ -111,7 +111,12 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
         }
         const ifSocketStatus = new IfSocketStatus(this);
         const ifSocketOption = new IfSocketOption(this);
-        const setPortIface = new IfSetMessagePort(this, this.getNewEvents.bind(this), this.callbackKey);
+        const setPortIface = new IfSetMessagePort(
+            this,
+            this.getNewEvents.bind(this),
+            this.callbackKey,
+            () => this.listening || (this.connected && !this.peerClosed)
+        );
         const getPortIface = new IfGetMessagePort(this);
         this.registerMethods({
             ifSocketConnection: [this.listen, this.isListening, this.connect, this.accept, this.isConnected],
