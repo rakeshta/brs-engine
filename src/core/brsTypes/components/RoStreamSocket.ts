@@ -55,6 +55,8 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
     sendToAddress?: RoSocketAddress;
     ttl: number;
     reuseAddr: boolean;
+    /** Set by `Accept()` while connections remain queued, so the next poll raises another event. */
+    private acceptsRemain: boolean;
     inline: boolean;
     sendBufferSize: number;
     recvBufferSize: number;
@@ -87,6 +89,7 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
         this.keepAlive = false;
         this.linger = 0;
         this.maxSeg = 0;
+        this.acceptsRemain = false;
         this.noDelay = false;
         this.identity = generateUniqueId();
         this.callbackKey = `roStreamSocket:${this.identity}`;
@@ -226,6 +229,11 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
             // file — skip the fs.statSync every tick instead of polling a channel that's done.
             const received = this.bridge.pollConnection(this.connId);
             const chunks: Buffer[] = [];
+            // Apps accept one connection per event, so connections that arrived together each need one.
+            if (this.acceptsRemain) {
+                this.acceptsRemain = false;
+                changed = true;
+            }
             for (const entry of received) {
                 if (entry.errorCode !== undefined) {
                     this.errorCode = entry.errorCode;
@@ -335,6 +343,7 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
                 connId: entry.connId,
                 peerHost: entry.host,
                 peerPort: entry.port,
+            this.acceptsRemain = this.pendingAccepts.length > 0;
             });
         },
     });

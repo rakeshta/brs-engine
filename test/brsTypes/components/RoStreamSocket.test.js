@@ -245,6 +245,35 @@ describe("RoStreamSocket", () => {
         }, 10000);
     });
 
+    describe("connections arriving together", () => {
+        it("raises a listener event for each one an app accepts per event", async () => {
+            const port = new RoMessagePort();
+            const { listener, boundPort } = newListener(port);
+            const listenerId = listener.getMethod("getID").call(interpreter).getValue();
+            newClient(boundPort).getMethod("connect").call(interpreter);
+            newClient(boundPort).getMethod("connect").call(interpreter);
+            // Let both connections land before the first poll, so one poll sees them together.
+            await new Promise((resolve) => setTimeout(resolve, 300));
+
+            const accepted = [];
+            const bothAccepted = await waitUntil(() => {
+                const event = port.getMethod("getMessage").call(interpreter);
+                if (
+                    event !== BrsInvalid.Instance &&
+                    event.getMethod("getSocketID").call(interpreter).getValue() === listenerId
+                ) {
+                    const conn = listener.getMethod("accept").call(interpreter);
+                    if (conn !== BrsInvalid.Instance) {
+                        sockets.push(conn);
+                        accepted.push(conn);
+                    }
+                }
+                return accepted.length === 2;
+            });
+            expect(bothAccepted).toBe(true);
+        }, 10000);
+    });
+
     describe("unsupported environment (e.g. the browser's stubbed `os`/`child_process` modules)", () => {
         it("never throws from construction or from socket calls", () => {
             const os = require("os");
