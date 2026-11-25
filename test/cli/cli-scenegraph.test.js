@@ -1305,6 +1305,17 @@ describe.concurrent("cli scenegraph", () => {
         expect(stdout).not.toContain("Dropped script-scope reference");
     }, 30000);
 
+    it("Serves a callFunc on a Task blocked in wait() on a port that observes none of its fields", async () => {
+        let command = ["node", brsCliPath, "-r task-idle-wait-callfunc-app", "source/main.brs", "-c 0"].join(" ");
+
+        let { stdout } = await exec(command, {
+            cwd: path.join(__dirname, "resources"),
+        });
+        const lines = stdout.split("\n").map((line) => line.trimEnd());
+        expect(lines).toContain("RESULT:  42");
+        expect(lines).toContain("=== Idle Wait callFunc Complete ===");
+    }, 30000);
+
     it("Keeps Task thread ids unique and hands a task-built node to render with its owner", async () => {
         let command = ["node", brsCliPath, "-r task-nested-launch-callfunc-app", "source/main.brs", "-c 0"].join(" ");
 

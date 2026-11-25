@@ -200,6 +200,11 @@ export class BrightScriptExtension implements BrsExtension {
         ) {
             postMessage({ appUi: serializeAppUi() });
         }
+        // A Task blocked in wait() on a port that observes none of its fields still serves requests
+        // from other threads (callFunc, field reads and writes), as on a device.
+        if (sgRoot.inTaskThread()) {
+            sgRoot.getCurrentThreadTask()?.processThreadUpdate(undefined, true);
+        }
         // Work deferred until the current handler returns (e.g. a list's content-reset itemFocused).
         // A handler dispatched from the message loop returns HERE: while Main blocks in wait(), no
         // statement runs outside an observer, so the tick drain above would never see depth 0.
