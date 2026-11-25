@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="WatcherTask" extends="Task">
+    <interface>
+        <field id="target" type="node" />
+        <field id="ready" type="boolean" />
+        <field id="seen" type="integer" value="-1" />
+    </interface>
+    <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.top.functionName = "watch"
+    end sub
+
+    sub watch()
+        port = CreateObject("roMessagePort")
+        m.top.target.observeField("ping", port)
+        m.top.ready = true
+        seen = 0
+        timer = CreateObject("roTimespan")
+        while timer.totalMilliseconds() < 1500
+            event = wait(50, port)
+            if type(event) = "roSGNodeEvent" and event.getField() = "ping" then seen = seen + 1
+        end while
+        m.top.seen = seen
+    end sub
+    ]]></script>
+</component>

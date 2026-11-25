@@ -131,6 +131,11 @@ export class Node extends RoSGNode implements BrsValue {
     protected notified: boolean = false;
     /** Tracks recently synchronized fields to avoid redundant rendezvous calls. */
     protected readonly freshFields: Map<string, FreshFieldState> = new Map();
+    /**
+     * The field {@link applyRemoteValue} is writing. Subclass `setValue` overrides don't all forward
+     * `sync`, so the write is held back from other threads here, where every override ends up.
+     */
+    private remoteField?: string;
 
     /** Parent node reference or invalid when detached. */
     protected parent: Node | BrsInvalid;
@@ -548,8 +553,25 @@ export class Node extends RoSGNode implements BrsValue {
         }
         this.markFieldFresh(mapKey);
         field?.setContainer(this);
-        if (field && sync && this.syncType !== "task") {
+        if (field && sync && this.syncType !== "task" && this.remoteField !== mapKey) {
             this.rendezvousSet(mapKey, field);
+        }
+    }
+
+    /**
+     * Applies a value another thread set, firing this thread's observers but not sending it back
+     * there or on to other threads; the caller fans it out to the threads that still need it.
+     * Writes the node makes to its other fields in response still sync as usual.
+     * @param index Field name to update.
+     * @param value Value the other thread set.
+     */
+    applyRemoteValue(index: string, value: BrsType) {
+        const prior = this.remoteField;
+        this.remoteField = index.toLowerCase();
+        try {
+            this.setValue(index, value, false, undefined, false);
+        } finally {
+            this.remoteField = prior;
         }
     }
 

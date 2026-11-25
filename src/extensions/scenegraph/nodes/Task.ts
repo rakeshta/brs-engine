@@ -1374,7 +1374,7 @@ export class Task extends Node {
         if (isReadReply) {
             node.setValueSilent(update.key, value);
         } else {
-            node.setValue(update.key, value, false, undefined, false);
+            node.applyRemoteValue(update.key, value);
         }
         if (sgRoot.logRendezvous) {
             BrsDevice.stdout.write(

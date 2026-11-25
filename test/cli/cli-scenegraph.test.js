@@ -1422,6 +1422,15 @@ describe.concurrent("cli scenegraph", () => {
         expect(stdout).toMatch(/^RESULT: pong to ping in \d+ms$/m);
     }, 30000);
 
+    it("does not send a field a Task mirrored from the render thread back to it", async () => {
+        let command = ["node", brsCliPath, "-r task-remote-echo-app", "source/main.brs", "-c 0"].join(" ");
+
+        let { stdout } = await exec(command, {
+            cwd: path.join(__dirname, "resources"),
+        });
+        expect(stdout).toMatch(/^RESULT: task=1 render=1$/m);
+    }, 30000);
+
     it("Notifies a Task's port when it mutates a ContentNode held by an observed field", async () => {
         let command = ["node", brsCliPath, "-r task-contentcache-app", "source/main.brs", "-c 0"].join(" ");
 
