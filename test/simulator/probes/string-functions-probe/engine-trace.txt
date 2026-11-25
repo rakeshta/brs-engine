@@ -1,0 +1,47 @@
+PROBE|000|boot|start|
+PROBE|000|boot|device|model=Roku TV os=16.0
+PROBE|1|text|codepoints|108,105,118,101,32,128308,32,110,111,119,32,127463,127479
+PROBE|2|global|Len|13
+PROBE|3|global|Left(6)|len=6 cp=108,105,118,101,32,128308
+PROBE|4|global|Right(2)|len=2 cp=127463,127479
+PROBE|5|global|Mid(6,5)|len=5 cp=128308,32,110,111,119
+PROBE|6|global|Mid(12)|len=2 cp=127463,127479
+PROBE|7|global|Instr(1,now)|8
+PROBE|8|global|Instr(7,flagR)|13
+PROBE|9|global|Asc(red)|128308
+PROBE|10|global|Chr(128308)|len=1 cp=128308
+PROBE|11|ifString|Len|13
+PROBE|12|ifString|Left(6)|len=6 cp=108,105,118,101,32,128308
+PROBE|13|ifString|Right(2)|len=2 cp=127463,127479
+PROBE|14|ifString|Mid(5,1)|len=1 cp=128308
+PROBE|15|ifString|Mid(11)|len=2 cp=127463,127479
+PROBE|16|ifString|Instr(now)|7
+PROBE|17|ifString|Instr(6,flagR)|12
+PROBE|18|ifString|StartsWith(now,7)|true
+PROBE|19|ifString|EndsWith(red,6)|true
+PROBE|20|ifString|Split(empty).Count|13
+PROBE|21|ifString|Split(empty)[5]|len=1 cp=128308
+PROBE|22|roString|SetString(text,6)|len=6 cp=108,105,118,101,32,128308
+PROBE|23|roString|AppendString(text,6)|len=8 cp=97,98,108,105,118,101,32,128308
+PROBE|24|combining|Len|3
+PROBE|25|combining|Left(1)|len=1 cp=101
+PROBE|26|zwj|Len|5
+PROBE|27|zwj|Mid(2,1)|len=1 cp=8205
+PROBE|28|bmp|Len(café)|4
+PROBE|29|bytes|FromAsciiString.Count|22
+PROBE|30|bytes|ToAsciiString.Len|13
+PROBE|31|StrI|-1,16|[ffffffff]
+PROBE|32|StrI|-255,16|[ffffff01]
+PROBE|33|StrI|-1,2|[11111111111111111111111111111111]
+PROBE|34|StrI|-1,8|[37777777777]
+PROBE|35|StrI|-1,10|[-1]
+PROBE|36|StrI|-1,36|[1z141z3]
+PROBE|37|StrI|255,16|[ff]
+PROBE|38|StrI|-2.14748e+09,16|[80000000]
+PROBE|39|StrI|2.14748e+09,16|[7fffffff]
+PROBE|40|StrI|-16777216,16|[ff000000]
+PROBE|41|StrI|LCase(-1,16)|[ffffffff]
+PROBE|42|StrI|-1 (decimal)|[-1]
+PROBE|43|ToStr|(-1).ToStr(%x)|[ffffffff]
+PROBE|44|ToStr|(-1).ToStr(%08X)|[FFFFFFFF]
+PROBE|45|done|end|

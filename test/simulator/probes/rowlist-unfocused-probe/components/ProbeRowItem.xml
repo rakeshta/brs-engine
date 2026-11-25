@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A RowList item that logs every change to its focus fields. -->
+<component name="ProbeRowItem" extends="Group">
+  <interface>
+    <field id="itemContent" type="node" onChange="onItemContent" />
+    <field id="rowIndex" type="integer" value="-1" />
+    <field id="index" type="integer" value="-1" />
+    <field id="width" type="float" />
+    <field id="height" type="float" />
+    <field id="rowHasFocus" type="boolean" onChange="onRowHasFocus" />
+    <field id="rowListHasFocus" type="boolean" onChange="onRowListHasFocus" />
+    <field id="itemHasFocus" type="boolean" onChange="onItemHasFocus" />
+    <field id="focusPercent" type="float" onChange="onFocusPercent" />
+    <field id="rowFocusPercent" type="float" onChange="onRowFocusPercent" />
+  </interface>
+  <script type="text/brightscript">
+    <![CDATA[
+    sub init()
+        m.box = m.top.createChild("Rectangle")
+        m.box.width = 300
+        m.box.height = 170
+        m.box.color = "0x404040FF"
+        m.label = m.top.createChild("Label")
+        m.label.translation = [12, 12]
+        m.registered = false
+    end sub
+
+    sub onItemContent()
+        content = m.top.itemContent
+        if content = invalid then return
+        m.label.text = content.title
+        if not m.registered
+            m.registered = true
+            items = m.global.probeItems
+            items.push(m.top)
+            m.global.probeItems = items
+        end if
+    end sub
+
+    sub logChange(field as String, value as String)
+        if m.top.itemContent = invalid then return
+        seq = m.global.probeSeq + 1
+        m.global.probeSeq = seq
+        dt = CreateObject("roDateTime")
+        t = (dt.AsSeconds() mod 100000) * 1000 + dt.GetMilliseconds()
+        print "PROBE|" + seq.toStr() + "|" + m.global.probePhase + "|chg|t=" + t.toStr() + " list=" + m.top.itemContent.list + " row=" + m.top.rowIndex.toStr() + " col=" + m.top.index.toStr() + " " + field + "=" + value
+    end sub
+
+    sub onRowHasFocus()
+        logChange("rowHasFocus", m.top.rowHasFocus.toStr())
+    end sub
+
+    sub onRowListHasFocus()
+        logChange("rowListHasFocus", m.top.rowListHasFocus.toStr())
+    end sub
+
+    sub onItemHasFocus()
+        logChange("itemHasFocus", m.top.itemHasFocus.toStr())
+    end sub
+
+    sub onFocusPercent()
+        logChange("focusPercent", Str(m.top.focusPercent).trim())
+    end sub
+
+    sub onRowFocusPercent()
+        logChange("rowFocusPercent", Str(m.top.rowFocusPercent).trim())
+    end sub
+    ]]>
+  </script>
+</component>

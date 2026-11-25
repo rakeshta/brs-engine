@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A focusable button above two RowLists, the way an app stacks a header over its rows:
+     RA has one row (a SectionRail-style rail), RB two. Focus moves between them in steps. -->
+<component name="ProbeScene" extends="Scene">
+  <interface>
+    <field id="probeExit" type="boolean" value="false" />
+  </interface>
+  <children>
+    <Button id="btn" text="Header" translation="[100, 60]" />
+    <RowList
+      id="RA"
+      translation="[100, 200]"
+      numRows="1"
+      itemSize="[1720, 200]"
+      rowItemSize="[[300, 170]]"
+      rowItemSpacing="[[20, 0]]"
+      showRowLabel="[false]"
+      drawFocusFeedback="false"
+      rowFocusAnimationStyle="floatingFocus"
+      itemComponentName="ProbeRowItem" />
+    <RowList
+      id="RB"
+      translation="[100, 460]"
+      numRows="2"
+      itemSize="[1720, 200]"
+      rowItemSize="[[300, 170]]"
+      rowItemSpacing="[[20, 0]]"
+      showRowLabel="[false]"
+      drawFocusFeedback="false"
+      itemComponentName="ProbeRowItem" />
+  </children>
+  <script type="text/brightscript">
+    <![CDATA[
+    sub init()
+        m.seq = 500
+        m.RA = m.top.findNode("RA")
+        m.RB = m.top.findNode("RB")
+        m.RA.content = makeContent("RA", 1)
+        m.RB.content = makeContent("RB", 2)
+        m.btn = m.top.findNode("btn")
+        m.btn.setFocus(true)
+        m.steps = [
+            { phase: "s0-btn", action: "none" },
+            { phase: "s1-RA", action: "focusRA" },
+            { phase: "s2-RA-right", action: "key", key: "Right" },
+            { phase: "s3-RB", action: "focusRB" },
+            { phase: "s4-RB-down", action: "key", key: "Down" },
+            { phase: "s5-btn", action: "focusBtn" },
+            { phase: "s6-RA-again", action: "focusRA" },
+            { phase: "s7-RB-again", action: "focusRB" },
+        ]
+        m.stepIndex = -1
+        m.timer = m.top.createChild("Timer")
+        m.timer.duration = 2
+        m.timer.repeat = true
+        m.timer.observeField("fire", "onStep")
+        m.timer.control = "start"
+    end sub
+
+    function makeContent(list as String, rows as Integer) as Object
+        root = CreateObject("roSGNode", "ContentNode")
+        for r = 0 to rows - 1
+            row = root.createChild("ContentNode")
+            for c = 0 to 7
+                item = row.createChild("ContentNode")
+                item.title = list + " R" + r.toStr() + "C" + c.toStr()
+                item.addFields({ list: list })
+            end for
+        end for
+        return root
+    end function
+
+    sub onStep()
+        ' Snapshot the state the previous step settled into, then run the next one.
+        if m.stepIndex >= 0 then snapshot()
+        m.stepIndex++
+        if m.stepIndex >= m.steps.count()
+            m.seq++
+            print "PROBE|" + m.seq.toStr() + "|done|end|"
+            m.timer.control = "stop"
+            m.top.probeExit = true
+            return
+        end if
+        cur = m.steps[m.stepIndex]
+        m.global.probePhase = cur.phase
+        m.seq++
+        print "PROBE|" + m.seq.toStr() + "|" + cur.phase + "|step|action=" + cur.action
+        if cur.action = "focusRA"
+            m.RA.setFocus(true)
+        else if cur.action = "focusRB"
+            m.RB.setFocus(true)
+        else if cur.action = "focusBtn"
+            m.btn.setFocus(true)
+        else if cur.action = "key"
+            m.seq++
+            print "PROBE|" + m.seq.toStr() + "|await|" + cur.key + "|"
+        end if
+    end sub
+
+    sub snapshot()
+        phase = m.global.probePhase
+        for each list in [m.RA, m.RB]
+            m.seq++
+            print "PROBE|" + m.seq.toStr() + "|" + phase + "|list|id=" + list.id + " hasFocus=" + list.hasFocus().toStr() + " rowItemFocused=" + FormatJson(list.rowItemFocused)
+        end for
+        for each item in m.global.probeItems
+            c = item.itemContent
+            if c <> invalid
+                m.seq++
+                print "PROBE|" + m.seq.toStr() + "|" + phase + "|snap|list=" + c.list + " row=" + item.rowIndex.toStr() + " col=" + item.index.toStr() + " rowHasFocus=" + item.rowHasFocus.toStr() + " rowListHasFocus=" + item.rowListHasFocus.toStr() + " itemHasFocus=" + item.itemHasFocus.toStr() + " focusPercent=" + Str(item.focusPercent).trim() + " rowFocusPercent=" + Str(item.rowFocusPercent).trim()
+            end if
+        end for
+    end sub
+    ]]>
+  </script>
+</component>

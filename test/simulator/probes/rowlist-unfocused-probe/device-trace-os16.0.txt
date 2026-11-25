@@ -1,0 +1,700 @@
+PROBE|000|boot|start|
+PROBE|000|boot|device|model=Roku Express 4K+ os=16.0
+PROBE|1|init|chg|t=13288175 list=RA row=0 col=0 rowFocusPercent=1
+PROBE|2|init|chg|t=13288175 list=RA row=0 col=1 rowFocusPercent=1
+PROBE|3|init|chg|t=13288175 list=RA row=0 col=2 rowFocusPercent=1
+PROBE|4|init|chg|t=13288175 list=RA row=0 col=3 rowFocusPercent=1
+PROBE|5|init|chg|t=13288176 list=RA row=0 col=4 rowFocusPercent=1
+PROBE|6|init|chg|t=13288176 list=RA row=0 col=5 rowFocusPercent=1
+PROBE|7|init|chg|t=13288176 list=RA row=0 col=0 focusPercent=1
+PROBE|8|init|chg|t=13288180 list=RB row=0 col=0 rowFocusPercent=1
+PROBE|9|init|chg|t=13288180 list=RB row=0 col=1 rowFocusPercent=1
+PROBE|10|init|chg|t=13288180 list=RB row=0 col=2 rowFocusPercent=1
+PROBE|11|init|chg|t=13288181 list=RB row=0 col=3 rowFocusPercent=1
+PROBE|12|init|chg|t=13288181 list=RB row=0 col=4 rowFocusPercent=1
+PROBE|13|init|chg|t=13288181 list=RB row=0 col=5 rowFocusPercent=1
+PROBE|14|init|chg|t=13288181 list=RB row=0 col=0 focusPercent=1
+PROBE|15|init|chg|t=13288361 list=RA row=0 col=6 rowFocusPercent=1
+PROBE|16|init|chg|t=13288362 list=RB row=0 col=6 rowFocusPercent=1
+PROBE|501|s0-btn|step|action=none
+PROBE|502|s0-btn|list|id=RA hasFocus=false rowItemFocused=[]
+PROBE|503|s0-btn|list|id=RB hasFocus=false rowItemFocused=[]
+PROBE|504|s0-btn|snap|list=RA row=0 col=0 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=1 rowFocusPercent=1
+PROBE|505|s0-btn|snap|list=RA row=0 col=1 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|506|s0-btn|snap|list=RA row=0 col=2 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|507|s0-btn|snap|list=RA row=0 col=3 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|508|s0-btn|snap|list=RA row=0 col=4 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|509|s0-btn|snap|list=RA row=0 col=5 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|510|s0-btn|snap|list=RB row=0 col=0 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=1 rowFocusPercent=1
+PROBE|511|s0-btn|snap|list=RB row=0 col=1 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|512|s0-btn|snap|list=RB row=0 col=2 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|513|s0-btn|snap|list=RB row=0 col=3 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|514|s0-btn|snap|list=RB row=0 col=4 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|515|s0-btn|snap|list=RB row=0 col=5 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|516|s0-btn|snap|list=RB row=1 col=0 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0
+PROBE|517|s0-btn|snap|list=RB row=1 col=1 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0
+PROBE|518|s0-btn|snap|list=RB row=1 col=2 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0
+PROBE|519|s0-btn|snap|list=RB row=1 col=3 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0
+PROBE|520|s0-btn|snap|list=RB row=1 col=4 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0
+PROBE|521|s0-btn|snap|list=RB row=1 col=5 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0
+PROBE|522|s0-btn|snap|list=RA row=0 col=6 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|523|s0-btn|snap|list=RB row=0 col=6 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|524|s1-RA|step|action=focusRA
+PROBE|17|s1-RA|chg|t=13292163 list=RA row=0 col=0 rowHasFocus=true
+PROBE|18|s1-RA|chg|t=13292164 list=RA row=0 col=1 rowHasFocus=true
+PROBE|19|s1-RA|chg|t=13292164 list=RA row=0 col=2 rowHasFocus=true
+PROBE|20|s1-RA|chg|t=13292164 list=RA row=0 col=3 rowHasFocus=true
+PROBE|21|s1-RA|chg|t=13292165 list=RA row=0 col=4 rowHasFocus=true
+PROBE|22|s1-RA|chg|t=13292165 list=RA row=0 col=5 rowHasFocus=true
+PROBE|23|s1-RA|chg|t=13292166 list=RA row=0 col=6 rowHasFocus=true
+PROBE|24|s1-RA|chg|t=13292166 list=RA row=0 col=0 rowListHasFocus=true
+PROBE|25|s1-RA|chg|t=13292167 list=RA row=0 col=1 rowListHasFocus=true
+PROBE|26|s1-RA|chg|t=13292167 list=RA row=0 col=2 rowListHasFocus=true
+PROBE|27|s1-RA|chg|t=13292167 list=RA row=0 col=3 rowListHasFocus=true
+PROBE|28|s1-RA|chg|t=13292169 list=RA row=0 col=4 rowListHasFocus=true
+PROBE|29|s1-RA|chg|t=13292169 list=RA row=0 col=5 rowListHasFocus=true
+PROBE|30|s1-RA|chg|t=13292169 list=RA row=0 col=6 rowListHasFocus=true
+PROBE|31|s1-RA|chg|t=13292170 list=RA row=0 col=0 itemHasFocus=true
+PROBE|525|s1-RA|list|id=RA hasFocus=true rowItemFocused=[0,0]
+PROBE|526|s1-RA|list|id=RB hasFocus=false rowItemFocused=[]
+PROBE|527|s1-RA|snap|list=RA row=0 col=0 rowHasFocus=true rowListHasFocus=true itemHasFocus=true focusPercent=1 rowFocusPercent=1
+PROBE|528|s1-RA|snap|list=RA row=0 col=1 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|529|s1-RA|snap|list=RA row=0 col=2 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|530|s1-RA|snap|list=RA row=0 col=3 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|531|s1-RA|snap|list=RA row=0 col=4 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|532|s1-RA|snap|list=RA row=0 col=5 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|533|s1-RA|snap|list=RB row=0 col=0 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=1 rowFocusPercent=1
+PROBE|534|s1-RA|snap|list=RB row=0 col=1 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|535|s1-RA|snap|list=RB row=0 col=2 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|536|s1-RA|snap|list=RB row=0 col=3 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|537|s1-RA|snap|list=RB row=0 col=4 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|538|s1-RA|snap|list=RB row=0 col=5 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|539|s1-RA|snap|list=RB row=1 col=0 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0
+PROBE|540|s1-RA|snap|list=RB row=1 col=1 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0
+PROBE|541|s1-RA|snap|list=RB row=1 col=2 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0
+PROBE|542|s1-RA|snap|list=RB row=1 col=3 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0
+PROBE|543|s1-RA|snap|list=RB row=1 col=4 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0
+PROBE|544|s1-RA|snap|list=RB row=1 col=5 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0
+PROBE|545|s1-RA|snap|list=RA row=0 col=6 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|546|s1-RA|snap|list=RB row=0 col=6 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|547|s2-RA-right|step|action=key
+PROBE|548|await|Right|
+PROBE|32|s2-RA-right|chg|t=13294268 list=RA row=0 col=0 itemHasFocus=false
+PROBE|33|s2-RA-right|chg|t=13294281 list=RA row=0 col=0 focusPercent=0.95
+PROBE|34|s2-RA-right|chg|t=13294287 list=RA row=0 col=0 focusPercent=0.865625
+PROBE|35|s2-RA-right|chg|t=13294288 list=RA row=0 col=1 focusPercent=0.134375
+PROBE|36|s2-RA-right|chg|t=13294305 list=RA row=0 col=0 focusPercent=0.778125
+PROBE|37|s2-RA-right|chg|t=13294306 list=RA row=0 col=1 focusPercent=0.221875
+PROBE|38|s2-RA-right|chg|t=13294313 list=RA row=0 col=0 focusPercent=0.68125
+PROBE|39|s2-RA-right|chg|t=13294313 list=RA row=0 col=1 focusPercent=0.31875
+PROBE|40|s2-RA-right|chg|t=13294318 list=RA row=0 col=0 focusPercent=0.634375
+PROBE|41|s2-RA-right|chg|t=13294318 list=RA row=0 col=1 focusPercent=0.365625
+PROBE|42|s2-RA-right|chg|t=13294325 list=RA row=0 col=0 focusPercent=0.584375
+PROBE|43|s2-RA-right|chg|t=13294326 list=RA row=0 col=1 focusPercent=0.415625
+PROBE|44|s2-RA-right|chg|t=13294342 list=RA row=0 col=0 focusPercent=0.4875
+PROBE|45|s2-RA-right|chg|t=13294342 list=RA row=0 col=1 focusPercent=0.5125
+PROBE|46|s2-RA-right|chg|t=13294358 list=RA row=0 col=0 focusPercent=0.4
+PROBE|47|s2-RA-right|chg|t=13294358 list=RA row=0 col=1 focusPercent=0.6
+PROBE|48|s2-RA-right|chg|t=13294375 list=RA row=0 col=0 focusPercent=0.321875
+PROBE|49|s2-RA-right|chg|t=13294375 list=RA row=0 col=1 focusPercent=0.678125
+PROBE|50|s2-RA-right|chg|t=13294392 list=RA row=0 col=0 focusPercent=0.25625
+PROBE|51|s2-RA-right|chg|t=13294393 list=RA row=0 col=1 focusPercent=0.74375
+PROBE|52|s2-RA-right|chg|t=13294410 list=RA row=0 col=0 focusPercent=0.2
+PROBE|53|s2-RA-right|chg|t=13294411 list=RA row=0 col=1 focusPercent=0.8
+PROBE|54|s2-RA-right|chg|t=13294426 list=RA row=0 col=0 focusPercent=0.153125
+PROBE|55|s2-RA-right|chg|t=13294426 list=RA row=0 col=1 focusPercent=0.846875
+PROBE|56|s2-RA-right|chg|t=13294443 list=RA row=0 col=0 focusPercent=0.115625
+PROBE|57|s2-RA-right|chg|t=13294443 list=RA row=0 col=1 focusPercent=0.884375
+PROBE|58|s2-RA-right|chg|t=13294459 list=RA row=0 col=0 focusPercent=0.08125001
+PROBE|59|s2-RA-right|chg|t=13294459 list=RA row=0 col=1 focusPercent=0.91875
+PROBE|60|s2-RA-right|chg|t=13294476 list=RA row=0 col=0 focusPercent=0
+PROBE|61|s2-RA-right|chg|t=13294476 list=RA row=0 col=1 focusPercent=0.940625
+PROBE|62|s2-RA-right|chg|t=13294492 list=RA row=0 col=1 focusPercent=0.9625
+PROBE|63|s2-RA-right|chg|t=13294509 list=RA row=0 col=1 focusPercent=0.975
+PROBE|64|s2-RA-right|chg|t=13294527 list=RA row=0 col=1 focusPercent=0.9875
+PROBE|65|s2-RA-right|chg|t=13294543 list=RA row=0 col=1 focusPercent=0.99375
+PROBE|66|s2-RA-right|chg|t=13294560 list=RA row=0 col=1 focusPercent=0.996875
+PROBE|67|s2-RA-right|chg|t=13294608 list=RA row=0 col=1 focusPercent=1
+PROBE|68|s2-RA-right|chg|t=13294624 list=RA row=0 col=1 itemHasFocus=true
+PROBE|549|s2-RA-right|list|id=RA hasFocus=true rowItemFocused=[0,1]
+PROBE|550|s2-RA-right|list|id=RB hasFocus=false rowItemFocused=[]
+PROBE|551|s2-RA-right|snap|list=RA row=0 col=0 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|552|s2-RA-right|snap|list=RA row=0 col=1 rowHasFocus=true rowListHasFocus=true itemHasFocus=true focusPercent=1 rowFocusPercent=1
+PROBE|553|s2-RA-right|snap|list=RA row=0 col=2 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|554|s2-RA-right|snap|list=RA row=0 col=3 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|555|s2-RA-right|snap|list=RA row=0 col=4 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|556|s2-RA-right|snap|list=RA row=0 col=5 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|557|s2-RA-right|snap|list=RB row=0 col=0 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=1 rowFocusPercent=1
+PROBE|558|s2-RA-right|snap|list=RB row=0 col=1 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|559|s2-RA-right|snap|list=RB row=0 col=2 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|560|s2-RA-right|snap|list=RB row=0 col=3 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|561|s2-RA-right|snap|list=RB row=0 col=4 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|562|s2-RA-right|snap|list=RB row=0 col=5 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|563|s2-RA-right|snap|list=RB row=1 col=0 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0
+PROBE|564|s2-RA-right|snap|list=RB row=1 col=1 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0
+PROBE|565|s2-RA-right|snap|list=RB row=1 col=2 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0
+PROBE|566|s2-RA-right|snap|list=RB row=1 col=3 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0
+PROBE|567|s2-RA-right|snap|list=RB row=1 col=4 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0
+PROBE|568|s2-RA-right|snap|list=RB row=1 col=5 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0
+PROBE|569|s2-RA-right|snap|list=RA row=0 col=6 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|570|s2-RA-right|snap|list=RB row=0 col=6 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|571|s3-RB|step|action=focusRB
+PROBE|69|s3-RB|chg|t=13296165 list=RA row=0 col=0 rowHasFocus=false
+PROBE|70|s3-RB|chg|t=13296166 list=RA row=0 col=1 rowHasFocus=false
+PROBE|71|s3-RB|chg|t=13296167 list=RA row=0 col=2 rowHasFocus=false
+PROBE|72|s3-RB|chg|t=13296167 list=RA row=0 col=3 rowHasFocus=false
+PROBE|73|s3-RB|chg|t=13296168 list=RA row=0 col=4 rowHasFocus=false
+PROBE|74|s3-RB|chg|t=13296168 list=RA row=0 col=5 rowHasFocus=false
+PROBE|75|s3-RB|chg|t=13296168 list=RA row=0 col=6 rowHasFocus=false
+PROBE|76|s3-RB|chg|t=13296169 list=RA row=0 col=0 rowListHasFocus=false
+PROBE|77|s3-RB|chg|t=13296169 list=RA row=0 col=1 rowListHasFocus=false
+PROBE|78|s3-RB|chg|t=13296170 list=RA row=0 col=2 rowListHasFocus=false
+PROBE|79|s3-RB|chg|t=13296170 list=RA row=0 col=3 rowListHasFocus=false
+PROBE|80|s3-RB|chg|t=13296170 list=RA row=0 col=4 rowListHasFocus=false
+PROBE|81|s3-RB|chg|t=13296171 list=RA row=0 col=5 rowListHasFocus=false
+PROBE|82|s3-RB|chg|t=13296171 list=RA row=0 col=6 rowListHasFocus=false
+PROBE|83|s3-RB|chg|t=13296171 list=RA row=0 col=1 itemHasFocus=false
+PROBE|84|s3-RB|chg|t=13296172 list=RB row=0 col=0 rowHasFocus=true
+PROBE|85|s3-RB|chg|t=13296172 list=RB row=0 col=1 rowHasFocus=true
+PROBE|86|s3-RB|chg|t=13296172 list=RB row=0 col=2 rowHasFocus=true
+PROBE|87|s3-RB|chg|t=13296173 list=RB row=0 col=3 rowHasFocus=true
+PROBE|88|s3-RB|chg|t=13296173 list=RB row=0 col=4 rowHasFocus=true
+PROBE|89|s3-RB|chg|t=13296173 list=RB row=0 col=5 rowHasFocus=true
+PROBE|90|s3-RB|chg|t=13296174 list=RB row=0 col=6 rowHasFocus=true
+PROBE|91|s3-RB|chg|t=13296174 list=RB row=0 col=0 rowListHasFocus=true
+PROBE|92|s3-RB|chg|t=13296174 list=RB row=0 col=1 rowListHasFocus=true
+PROBE|93|s3-RB|chg|t=13296175 list=RB row=0 col=2 rowListHasFocus=true
+PROBE|94|s3-RB|chg|t=13296175 list=RB row=0 col=3 rowListHasFocus=true
+PROBE|95|s3-RB|chg|t=13296176 list=RB row=0 col=4 rowListHasFocus=true
+PROBE|96|s3-RB|chg|t=13296176 list=RB row=0 col=5 rowListHasFocus=true
+PROBE|97|s3-RB|chg|t=13296176 list=RB row=0 col=6 rowListHasFocus=true
+PROBE|98|s3-RB|chg|t=13296177 list=RB row=1 col=0 rowListHasFocus=true
+PROBE|99|s3-RB|chg|t=13296178 list=RB row=1 col=1 rowListHasFocus=true
+PROBE|100|s3-RB|chg|t=13296178 list=RB row=1 col=2 rowListHasFocus=true
+PROBE|101|s3-RB|chg|t=13296178 list=RB row=1 col=3 rowListHasFocus=true
+PROBE|102|s3-RB|chg|t=13296179 list=RB row=1 col=4 rowListHasFocus=true
+PROBE|103|s3-RB|chg|t=13296179 list=RB row=1 col=5 rowListHasFocus=true
+PROBE|104|s3-RB|chg|t=13296180 list=RB row=0 col=0 itemHasFocus=true
+PROBE|572|s3-RB|list|id=RA hasFocus=false rowItemFocused=[0,1]
+PROBE|573|s3-RB|list|id=RB hasFocus=true rowItemFocused=[0,0]
+PROBE|574|s3-RB|snap|list=RA row=0 col=0 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|575|s3-RB|snap|list=RA row=0 col=1 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=1 rowFocusPercent=1
+PROBE|576|s3-RB|snap|list=RA row=0 col=2 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|577|s3-RB|snap|list=RA row=0 col=3 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|578|s3-RB|snap|list=RA row=0 col=4 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|579|s3-RB|snap|list=RA row=0 col=5 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|580|s3-RB|snap|list=RB row=0 col=0 rowHasFocus=true rowListHasFocus=true itemHasFocus=true focusPercent=1 rowFocusPercent=1
+PROBE|581|s3-RB|snap|list=RB row=0 col=1 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|582|s3-RB|snap|list=RB row=0 col=2 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|583|s3-RB|snap|list=RB row=0 col=3 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|584|s3-RB|snap|list=RB row=0 col=4 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|585|s3-RB|snap|list=RB row=0 col=5 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|586|s3-RB|snap|list=RB row=1 col=0 rowHasFocus=false rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=0
+PROBE|587|s3-RB|snap|list=RB row=1 col=1 rowHasFocus=false rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=0
+PROBE|588|s3-RB|snap|list=RB row=1 col=2 rowHasFocus=false rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=0
+PROBE|589|s3-RB|snap|list=RB row=1 col=3 rowHasFocus=false rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=0
+PROBE|590|s3-RB|snap|list=RB row=1 col=4 rowHasFocus=false rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=0
+PROBE|591|s3-RB|snap|list=RB row=1 col=5 rowHasFocus=false rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=0
+PROBE|592|s3-RB|snap|list=RA row=0 col=6 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|593|s3-RB|snap|list=RB row=0 col=6 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|594|s4-RB-down|step|action=key
+PROBE|595|await|Down|
+PROBE|105|s4-RB-down|chg|t=13298524 list=RB row=0 col=0 itemHasFocus=false
+PROBE|106|s4-RB-down|chg|t=13298533 list=RB row=0 col=0 rowFocusPercent=0.94
+PROBE|107|s4-RB-down|chg|t=13298534 list=RB row=0 col=1 rowFocusPercent=0.94
+PROBE|108|s4-RB-down|chg|t=13298534 list=RB row=0 col=2 rowFocusPercent=0.94
+PROBE|109|s4-RB-down|chg|t=13298534 list=RB row=0 col=3 rowFocusPercent=0.94
+PROBE|110|s4-RB-down|chg|t=13298535 list=RB row=0 col=4 rowFocusPercent=0.94
+PROBE|111|s4-RB-down|chg|t=13298535 list=RB row=0 col=5 rowFocusPercent=0.94
+PROBE|112|s4-RB-down|chg|t=13298535 list=RB row=0 col=6 rowFocusPercent=0.94
+PROBE|113|s4-RB-down|chg|t=13298535 list=RB row=0 col=0 focusPercent=0.94
+PROBE|114|s4-RB-down|chg|t=13298543 list=RB row=0 col=0 rowFocusPercent=0.89
+PROBE|115|s4-RB-down|chg|t=13298543 list=RB row=0 col=1 rowFocusPercent=0.89
+PROBE|116|s4-RB-down|chg|t=13298543 list=RB row=0 col=2 rowFocusPercent=0.89
+PROBE|117|s4-RB-down|chg|t=13298543 list=RB row=0 col=3 rowFocusPercent=0.89
+PROBE|118|s4-RB-down|chg|t=13298544 list=RB row=0 col=4 rowFocusPercent=0.89
+PROBE|119|s4-RB-down|chg|t=13298545 list=RB row=0 col=5 rowFocusPercent=0.89
+PROBE|120|s4-RB-down|chg|t=13298545 list=RB row=0 col=6 rowFocusPercent=0.89
+PROBE|121|s4-RB-down|chg|t=13298545 list=RB row=0 col=0 focusPercent=0.89
+PROBE|122|s4-RB-down|chg|t=13298546 list=RB row=1 col=0 rowFocusPercent=0.11
+PROBE|123|s4-RB-down|chg|t=13298546 list=RB row=1 col=1 rowFocusPercent=0.11
+PROBE|124|s4-RB-down|chg|t=13298546 list=RB row=1 col=2 rowFocusPercent=0.11
+PROBE|125|s4-RB-down|chg|t=13298547 list=RB row=1 col=3 rowFocusPercent=0.11
+PROBE|126|s4-RB-down|chg|t=13298548 list=RB row=1 col=4 rowFocusPercent=0.11
+PROBE|127|s4-RB-down|chg|t=13298549 list=RB row=1 col=5 rowFocusPercent=0.11
+PROBE|128|s4-RB-down|chg|t=13298549 list=RB row=1 col=0 focusPercent=0.11
+PROBE|129|s4-RB-down|chg|t=13298563 list=RB row=0 col=0 rowFocusPercent=0.765
+PROBE|130|s4-RB-down|chg|t=13298564 list=RB row=0 col=1 rowFocusPercent=0.765
+PROBE|131|s4-RB-down|chg|t=13298564 list=RB row=0 col=2 rowFocusPercent=0.765
+PROBE|132|s4-RB-down|chg|t=13298564 list=RB row=0 col=3 rowFocusPercent=0.765
+PROBE|133|s4-RB-down|chg|t=13298564 list=RB row=0 col=4 rowFocusPercent=0.765
+PROBE|134|s4-RB-down|chg|t=13298565 list=RB row=0 col=5 rowFocusPercent=0.765
+PROBE|135|s4-RB-down|chg|t=13298565 list=RB row=0 col=6 rowFocusPercent=0.765
+PROBE|136|s4-RB-down|chg|t=13298565 list=RB row=0 col=0 focusPercent=0.765
+PROBE|137|s4-RB-down|chg|t=13298566 list=RB row=1 col=0 rowFocusPercent=0.235
+PROBE|138|s4-RB-down|chg|t=13298566 list=RB row=1 col=1 rowFocusPercent=0.235
+PROBE|139|s4-RB-down|chg|t=13298566 list=RB row=1 col=2 rowFocusPercent=0.235
+PROBE|140|s4-RB-down|chg|t=13298566 list=RB row=1 col=3 rowFocusPercent=0.235
+PROBE|141|s4-RB-down|chg|t=13298567 list=RB row=1 col=4 rowFocusPercent=0.235
+PROBE|142|s4-RB-down|chg|t=13298567 list=RB row=1 col=5 rowFocusPercent=0.235
+PROBE|143|s4-RB-down|chg|t=13298567 list=RB row=1 col=0 focusPercent=0.235
+PROBE|144|s4-RB-down|chg|t=13298569 list=RB row=0 col=0 rowFocusPercent=0.655
+PROBE|145|s4-RB-down|chg|t=13298570 list=RB row=0 col=1 rowFocusPercent=0.655
+PROBE|146|s4-RB-down|chg|t=13298570 list=RB row=0 col=2 rowFocusPercent=0.655
+PROBE|147|s4-RB-down|chg|t=13298570 list=RB row=0 col=3 rowFocusPercent=0.655
+PROBE|148|s4-RB-down|chg|t=13298570 list=RB row=0 col=4 rowFocusPercent=0.655
+PROBE|149|s4-RB-down|chg|t=13298571 list=RB row=0 col=5 rowFocusPercent=0.655
+PROBE|150|s4-RB-down|chg|t=13298571 list=RB row=0 col=6 rowFocusPercent=0.655
+PROBE|151|s4-RB-down|chg|t=13298571 list=RB row=0 col=0 focusPercent=0.655
+PROBE|152|s4-RB-down|chg|t=13298572 list=RB row=1 col=0 rowFocusPercent=0.345
+PROBE|153|s4-RB-down|chg|t=13298573 list=RB row=1 col=1 rowFocusPercent=0.345
+PROBE|154|s4-RB-down|chg|t=13298573 list=RB row=1 col=2 rowFocusPercent=0.345
+PROBE|155|s4-RB-down|chg|t=13298573 list=RB row=1 col=3 rowFocusPercent=0.345
+PROBE|156|s4-RB-down|chg|t=13298574 list=RB row=1 col=4 rowFocusPercent=0.345
+PROBE|157|s4-RB-down|chg|t=13298574 list=RB row=1 col=5 rowFocusPercent=0.345
+PROBE|158|s4-RB-down|chg|t=13298574 list=RB row=1 col=0 focusPercent=0.345
+PROBE|159|s4-RB-down|chg|t=13298576 list=RB row=0 col=0 rowFocusPercent=0.61
+PROBE|160|s4-RB-down|chg|t=13298576 list=RB row=0 col=1 rowFocusPercent=0.61
+PROBE|161|s4-RB-down|chg|t=13298577 list=RB row=0 col=2 rowFocusPercent=0.61
+PROBE|162|s4-RB-down|chg|t=13298577 list=RB row=0 col=3 rowFocusPercent=0.61
+PROBE|163|s4-RB-down|chg|t=13298578 list=RB row=0 col=4 rowFocusPercent=0.61
+PROBE|164|s4-RB-down|chg|t=13298578 list=RB row=0 col=5 rowFocusPercent=0.61
+PROBE|165|s4-RB-down|chg|t=13298578 list=RB row=0 col=6 rowFocusPercent=0.61
+PROBE|166|s4-RB-down|chg|t=13298578 list=RB row=0 col=0 focusPercent=0.61
+PROBE|167|s4-RB-down|chg|t=13298579 list=RB row=1 col=0 rowFocusPercent=0.39
+PROBE|168|s4-RB-down|chg|t=13298579 list=RB row=1 col=1 rowFocusPercent=0.39
+PROBE|169|s4-RB-down|chg|t=13298579 list=RB row=1 col=2 rowFocusPercent=0.39
+PROBE|170|s4-RB-down|chg|t=13298580 list=RB row=1 col=3 rowFocusPercent=0.39
+PROBE|171|s4-RB-down|chg|t=13298580 list=RB row=1 col=4 rowFocusPercent=0.39
+PROBE|172|s4-RB-down|chg|t=13298580 list=RB row=1 col=5 rowFocusPercent=0.39
+PROBE|173|s4-RB-down|chg|t=13298580 list=RB row=1 col=0 focusPercent=0.39
+PROBE|174|s4-RB-down|chg|t=13298583 list=RB row=0 col=0 rowFocusPercent=0.565
+PROBE|175|s4-RB-down|chg|t=13298583 list=RB row=0 col=1 rowFocusPercent=0.565
+PROBE|176|s4-RB-down|chg|t=13298584 list=RB row=0 col=2 rowFocusPercent=0.565
+PROBE|177|s4-RB-down|chg|t=13298584 list=RB row=0 col=3 rowFocusPercent=0.565
+PROBE|178|s4-RB-down|chg|t=13298584 list=RB row=0 col=4 rowFocusPercent=0.565
+PROBE|179|s4-RB-down|chg|t=13298584 list=RB row=0 col=5 rowFocusPercent=0.565
+PROBE|180|s4-RB-down|chg|t=13298584 list=RB row=0 col=6 rowFocusPercent=0.565
+PROBE|181|s4-RB-down|chg|t=13298585 list=RB row=0 col=0 focusPercent=0.565
+PROBE|182|s4-RB-down|chg|t=13298585 list=RB row=1 col=0 rowFocusPercent=0.435
+PROBE|183|s4-RB-down|chg|t=13298586 list=RB row=1 col=1 rowFocusPercent=0.435
+PROBE|184|s4-RB-down|chg|t=13298586 list=RB row=1 col=2 rowFocusPercent=0.435
+PROBE|185|s4-RB-down|chg|t=13298586 list=RB row=1 col=3 rowFocusPercent=0.435
+PROBE|186|s4-RB-down|chg|t=13298586 list=RB row=1 col=4 rowFocusPercent=0.435
+PROBE|187|s4-RB-down|chg|t=13298586 list=RB row=1 col=5 rowFocusPercent=0.435
+PROBE|188|s4-RB-down|chg|t=13298587 list=RB row=1 col=0 focusPercent=0.435
+PROBE|189|s4-RB-down|chg|t=13298589 list=RB row=0 col=0 rowFocusPercent=0.53
+PROBE|190|s4-RB-down|chg|t=13298589 list=RB row=0 col=1 rowFocusPercent=0.53
+PROBE|191|s4-RB-down|chg|t=13298590 list=RB row=0 col=2 rowFocusPercent=0.53
+PROBE|192|s4-RB-down|chg|t=13298590 list=RB row=0 col=3 rowFocusPercent=0.53
+PROBE|193|s4-RB-down|chg|t=13298590 list=RB row=0 col=4 rowFocusPercent=0.53
+PROBE|194|s4-RB-down|chg|t=13298590 list=RB row=0 col=5 rowFocusPercent=0.53
+PROBE|195|s4-RB-down|chg|t=13298591 list=RB row=0 col=6 rowFocusPercent=0.53
+PROBE|196|s4-RB-down|chg|t=13298591 list=RB row=0 col=0 focusPercent=0.53
+PROBE|197|s4-RB-down|chg|t=13298592 list=RB row=1 col=0 rowFocusPercent=0.47
+PROBE|198|s4-RB-down|chg|t=13298592 list=RB row=1 col=1 rowFocusPercent=0.47
+PROBE|199|s4-RB-down|chg|t=13298592 list=RB row=1 col=2 rowFocusPercent=0.47
+PROBE|200|s4-RB-down|chg|t=13298593 list=RB row=1 col=3 rowFocusPercent=0.47
+PROBE|201|s4-RB-down|chg|t=13298593 list=RB row=1 col=4 rowFocusPercent=0.47
+PROBE|202|s4-RB-down|chg|t=13298593 list=RB row=1 col=5 rowFocusPercent=0.47
+PROBE|203|s4-RB-down|chg|t=13298593 list=RB row=1 col=0 focusPercent=0.47
+PROBE|204|s4-RB-down|chg|t=13298595 list=RB row=0 col=0 rowFocusPercent=0.495
+PROBE|205|s4-RB-down|chg|t=13298595 list=RB row=0 col=1 rowFocusPercent=0.495
+PROBE|206|s4-RB-down|chg|t=13298596 list=RB row=0 col=2 rowFocusPercent=0.495
+PROBE|207|s4-RB-down|chg|t=13298596 list=RB row=0 col=3 rowFocusPercent=0.495
+PROBE|208|s4-RB-down|chg|t=13298596 list=RB row=0 col=4 rowFocusPercent=0.495
+PROBE|209|s4-RB-down|chg|t=13298596 list=RB row=0 col=5 rowFocusPercent=0.495
+PROBE|210|s4-RB-down|chg|t=13298597 list=RB row=0 col=6 rowFocusPercent=0.495
+PROBE|211|s4-RB-down|chg|t=13298597 list=RB row=0 col=0 focusPercent=0.495
+PROBE|212|s4-RB-down|chg|t=13298598 list=RB row=1 col=0 rowFocusPercent=0.505
+PROBE|213|s4-RB-down|chg|t=13298598 list=RB row=1 col=1 rowFocusPercent=0.505
+PROBE|214|s4-RB-down|chg|t=13298598 list=RB row=1 col=2 rowFocusPercent=0.505
+PROBE|215|s4-RB-down|chg|t=13298599 list=RB row=1 col=3 rowFocusPercent=0.505
+PROBE|216|s4-RB-down|chg|t=13298599 list=RB row=1 col=4 rowFocusPercent=0.505
+PROBE|217|s4-RB-down|chg|t=13298599 list=RB row=1 col=5 rowFocusPercent=0.505
+PROBE|218|s4-RB-down|chg|t=13298599 list=RB row=1 col=0 focusPercent=0.505
+PROBE|219|s4-RB-down|chg|t=13298611 list=RB row=0 col=0 rowFocusPercent=0.41
+PROBE|220|s4-RB-down|chg|t=13298612 list=RB row=0 col=1 rowFocusPercent=0.41
+PROBE|221|s4-RB-down|chg|t=13298612 list=RB row=0 col=2 rowFocusPercent=0.41
+PROBE|222|s4-RB-down|chg|t=13298613 list=RB row=0 col=3 rowFocusPercent=0.41
+PROBE|223|s4-RB-down|chg|t=13298613 list=RB row=0 col=4 rowFocusPercent=0.41
+PROBE|224|s4-RB-down|chg|t=13298613 list=RB row=0 col=5 rowFocusPercent=0.41
+PROBE|225|s4-RB-down|chg|t=13298614 list=RB row=0 col=6 rowFocusPercent=0.41
+PROBE|226|s4-RB-down|chg|t=13298614 list=RB row=0 col=0 focusPercent=0.41
+PROBE|227|s4-RB-down|chg|t=13298615 list=RB row=1 col=0 rowFocusPercent=0.59
+PROBE|228|s4-RB-down|chg|t=13298615 list=RB row=1 col=1 rowFocusPercent=0.59
+PROBE|229|s4-RB-down|chg|t=13298615 list=RB row=1 col=2 rowFocusPercent=0.59
+PROBE|230|s4-RB-down|chg|t=13298615 list=RB row=1 col=3 rowFocusPercent=0.59
+PROBE|231|s4-RB-down|chg|t=13298615 list=RB row=1 col=4 rowFocusPercent=0.59
+PROBE|232|s4-RB-down|chg|t=13298616 list=RB row=1 col=5 rowFocusPercent=0.59
+PROBE|233|s4-RB-down|chg|t=13298616 list=RB row=1 col=0 focusPercent=0.59
+PROBE|234|s4-RB-down|chg|t=13298628 list=RB row=0 col=0 rowFocusPercent=0.33
+PROBE|235|s4-RB-down|chg|t=13298628 list=RB row=0 col=1 rowFocusPercent=0.33
+PROBE|236|s4-RB-down|chg|t=13298628 list=RB row=0 col=2 rowFocusPercent=0.33
+PROBE|237|s4-RB-down|chg|t=13298629 list=RB row=0 col=3 rowFocusPercent=0.33
+PROBE|238|s4-RB-down|chg|t=13298629 list=RB row=0 col=4 rowFocusPercent=0.33
+PROBE|239|s4-RB-down|chg|t=13298629 list=RB row=0 col=5 rowFocusPercent=0.33
+PROBE|240|s4-RB-down|chg|t=13298629 list=RB row=0 col=6 rowFocusPercent=0.33
+PROBE|241|s4-RB-down|chg|t=13298630 list=RB row=0 col=0 focusPercent=0.33
+PROBE|242|s4-RB-down|chg|t=13298630 list=RB row=1 col=0 rowFocusPercent=0.67
+PROBE|243|s4-RB-down|chg|t=13298630 list=RB row=1 col=1 rowFocusPercent=0.67
+PROBE|244|s4-RB-down|chg|t=13298631 list=RB row=1 col=2 rowFocusPercent=0.67
+PROBE|245|s4-RB-down|chg|t=13298631 list=RB row=1 col=3 rowFocusPercent=0.67
+PROBE|246|s4-RB-down|chg|t=13298631 list=RB row=1 col=4 rowFocusPercent=0.67
+PROBE|247|s4-RB-down|chg|t=13298631 list=RB row=1 col=5 rowFocusPercent=0.67
+PROBE|248|s4-RB-down|chg|t=13298632 list=RB row=1 col=0 focusPercent=0.67
+PROBE|249|s4-RB-down|chg|t=13298644 list=RB row=0 col=0 rowFocusPercent=0.27
+PROBE|250|s4-RB-down|chg|t=13298645 list=RB row=0 col=1 rowFocusPercent=0.27
+PROBE|251|s4-RB-down|chg|t=13298645 list=RB row=0 col=2 rowFocusPercent=0.27
+PROBE|252|s4-RB-down|chg|t=13298645 list=RB row=0 col=3 rowFocusPercent=0.27
+PROBE|253|s4-RB-down|chg|t=13298645 list=RB row=0 col=4 rowFocusPercent=0.27
+PROBE|254|s4-RB-down|chg|t=13298646 list=RB row=0 col=5 rowFocusPercent=0.27
+PROBE|255|s4-RB-down|chg|t=13298646 list=RB row=0 col=6 rowFocusPercent=0.27
+PROBE|256|s4-RB-down|chg|t=13298647 list=RB row=0 col=0 focusPercent=0.27
+PROBE|257|s4-RB-down|chg|t=13298647 list=RB row=1 col=0 rowFocusPercent=0.73
+PROBE|258|s4-RB-down|chg|t=13298647 list=RB row=1 col=1 rowFocusPercent=0.73
+PROBE|259|s4-RB-down|chg|t=13298648 list=RB row=1 col=2 rowFocusPercent=0.73
+PROBE|260|s4-RB-down|chg|t=13298648 list=RB row=1 col=3 rowFocusPercent=0.73
+PROBE|261|s4-RB-down|chg|t=13298648 list=RB row=1 col=4 rowFocusPercent=0.73
+PROBE|262|s4-RB-down|chg|t=13298648 list=RB row=1 col=5 rowFocusPercent=0.73
+PROBE|263|s4-RB-down|chg|t=13298649 list=RB row=1 col=0 focusPercent=0.73
+PROBE|264|s4-RB-down|chg|t=13298661 list=RB row=0 col=0 rowFocusPercent=0.21
+PROBE|265|s4-RB-down|chg|t=13298661 list=RB row=0 col=1 rowFocusPercent=0.21
+PROBE|266|s4-RB-down|chg|t=13298662 list=RB row=0 col=2 rowFocusPercent=0.21
+PROBE|267|s4-RB-down|chg|t=13298662 list=RB row=0 col=3 rowFocusPercent=0.21
+PROBE|268|s4-RB-down|chg|t=13298662 list=RB row=0 col=4 rowFocusPercent=0.21
+PROBE|269|s4-RB-down|chg|t=13298662 list=RB row=0 col=5 rowFocusPercent=0.21
+PROBE|270|s4-RB-down|chg|t=13298663 list=RB row=0 col=6 rowFocusPercent=0.21
+PROBE|271|s4-RB-down|chg|t=13298663 list=RB row=0 col=0 focusPercent=0.21
+PROBE|272|s4-RB-down|chg|t=13298663 list=RB row=1 col=0 rowFocusPercent=0.79
+PROBE|273|s4-RB-down|chg|t=13298664 list=RB row=1 col=1 rowFocusPercent=0.79
+PROBE|274|s4-RB-down|chg|t=13298664 list=RB row=1 col=2 rowFocusPercent=0.79
+PROBE|275|s4-RB-down|chg|t=13298664 list=RB row=1 col=3 rowFocusPercent=0.79
+PROBE|276|s4-RB-down|chg|t=13298664 list=RB row=1 col=4 rowFocusPercent=0.79
+PROBE|277|s4-RB-down|chg|t=13298664 list=RB row=1 col=5 rowFocusPercent=0.79
+PROBE|278|s4-RB-down|chg|t=13298665 list=RB row=1 col=0 focusPercent=0.79
+PROBE|279|s4-RB-down|chg|t=13298678 list=RB row=0 col=0 rowFocusPercent=0.16
+PROBE|280|s4-RB-down|chg|t=13298678 list=RB row=0 col=1 rowFocusPercent=0.16
+PROBE|281|s4-RB-down|chg|t=13298678 list=RB row=0 col=2 rowFocusPercent=0.16
+PROBE|282|s4-RB-down|chg|t=13298679 list=RB row=0 col=3 rowFocusPercent=0.16
+PROBE|283|s4-RB-down|chg|t=13298679 list=RB row=0 col=4 rowFocusPercent=0.16
+PROBE|284|s4-RB-down|chg|t=13298680 list=RB row=0 col=5 rowFocusPercent=0.16
+PROBE|285|s4-RB-down|chg|t=13298680 list=RB row=0 col=6 rowFocusPercent=0.16
+PROBE|286|s4-RB-down|chg|t=13298680 list=RB row=0 col=0 focusPercent=0.16
+PROBE|287|s4-RB-down|chg|t=13298681 list=RB row=1 col=0 rowFocusPercent=0.84
+PROBE|288|s4-RB-down|chg|t=13298681 list=RB row=1 col=1 rowFocusPercent=0.84
+PROBE|289|s4-RB-down|chg|t=13298681 list=RB row=1 col=2 rowFocusPercent=0.84
+PROBE|290|s4-RB-down|chg|t=13298681 list=RB row=1 col=3 rowFocusPercent=0.84
+PROBE|291|s4-RB-down|chg|t=13298681 list=RB row=1 col=4 rowFocusPercent=0.84
+PROBE|292|s4-RB-down|chg|t=13298682 list=RB row=1 col=5 rowFocusPercent=0.84
+PROBE|293|s4-RB-down|chg|t=13298682 list=RB row=1 col=0 focusPercent=0.84
+PROBE|294|s4-RB-down|chg|t=13298695 list=RB row=0 col=0 rowFocusPercent=0.12
+PROBE|295|s4-RB-down|chg|t=13298695 list=RB row=0 col=1 rowFocusPercent=0.12
+PROBE|296|s4-RB-down|chg|t=13298695 list=RB row=0 col=2 rowFocusPercent=0.12
+PROBE|297|s4-RB-down|chg|t=13298695 list=RB row=0 col=3 rowFocusPercent=0.12
+PROBE|298|s4-RB-down|chg|t=13298696 list=RB row=0 col=4 rowFocusPercent=0.12
+PROBE|299|s4-RB-down|chg|t=13298696 list=RB row=0 col=5 rowFocusPercent=0.12
+PROBE|300|s4-RB-down|chg|t=13298696 list=RB row=0 col=6 rowFocusPercent=0.12
+PROBE|301|s4-RB-down|chg|t=13298696 list=RB row=0 col=0 focusPercent=0.12
+PROBE|302|s4-RB-down|chg|t=13298697 list=RB row=1 col=0 rowFocusPercent=0.88
+PROBE|303|s4-RB-down|chg|t=13298697 list=RB row=1 col=1 rowFocusPercent=0.88
+PROBE|304|s4-RB-down|chg|t=13298697 list=RB row=1 col=2 rowFocusPercent=0.88
+PROBE|305|s4-RB-down|chg|t=13298698 list=RB row=1 col=3 rowFocusPercent=0.88
+PROBE|306|s4-RB-down|chg|t=13298698 list=RB row=1 col=4 rowFocusPercent=0.88
+PROBE|307|s4-RB-down|chg|t=13298698 list=RB row=1 col=5 rowFocusPercent=0.88
+PROBE|308|s4-RB-down|chg|t=13298698 list=RB row=1 col=0 focusPercent=0.88
+PROBE|309|s4-RB-down|chg|t=13298711 list=RB row=0 col=0 rowFocusPercent=0.08999997
+PROBE|310|s4-RB-down|chg|t=13298711 list=RB row=0 col=1 rowFocusPercent=0.08999997
+PROBE|311|s4-RB-down|chg|t=13298712 list=RB row=0 col=2 rowFocusPercent=0.08999997
+PROBE|312|s4-RB-down|chg|t=13298712 list=RB row=0 col=3 rowFocusPercent=0.08999997
+PROBE|313|s4-RB-down|chg|t=13298713 list=RB row=0 col=4 rowFocusPercent=0.08999997
+PROBE|314|s4-RB-down|chg|t=13298713 list=RB row=0 col=5 rowFocusPercent=0.08999997
+PROBE|315|s4-RB-down|chg|t=13298713 list=RB row=0 col=6 rowFocusPercent=0.08999997
+PROBE|316|s4-RB-down|chg|t=13298713 list=RB row=0 col=0 focusPercent=0.08999997
+PROBE|317|s4-RB-down|chg|t=13298714 list=RB row=1 col=0 rowFocusPercent=0.91
+PROBE|318|s4-RB-down|chg|t=13298714 list=RB row=1 col=1 rowFocusPercent=0.91
+PROBE|319|s4-RB-down|chg|t=13298714 list=RB row=1 col=2 rowFocusPercent=0.91
+PROBE|320|s4-RB-down|chg|t=13298715 list=RB row=1 col=3 rowFocusPercent=0.91
+PROBE|321|s4-RB-down|chg|t=13298715 list=RB row=1 col=4 rowFocusPercent=0.91
+PROBE|322|s4-RB-down|chg|t=13298715 list=RB row=1 col=5 rowFocusPercent=0.91
+PROBE|323|s4-RB-down|chg|t=13298715 list=RB row=1 col=0 focusPercent=0.91
+PROBE|324|s4-RB-down|chg|t=13298728 list=RB row=0 col=0 rowFocusPercent=0.06
+PROBE|325|s4-RB-down|chg|t=13298728 list=RB row=0 col=1 rowFocusPercent=0.06
+PROBE|326|s4-RB-down|chg|t=13298728 list=RB row=0 col=2 rowFocusPercent=0.06
+PROBE|327|s4-RB-down|chg|t=13298729 list=RB row=0 col=3 rowFocusPercent=0.06
+PROBE|328|s4-RB-down|chg|t=13298729 list=RB row=0 col=4 rowFocusPercent=0.06
+PROBE|329|s4-RB-down|chg|t=13298729 list=RB row=0 col=5 rowFocusPercent=0.06
+PROBE|330|s4-RB-down|chg|t=13298729 list=RB row=0 col=6 rowFocusPercent=0.06
+PROBE|331|s4-RB-down|chg|t=13298730 list=RB row=0 col=0 focusPercent=0.06
+PROBE|332|s4-RB-down|chg|t=13298730 list=RB row=1 col=0 rowFocusPercent=0.94
+PROBE|333|s4-RB-down|chg|t=13298730 list=RB row=1 col=1 rowFocusPercent=0.94
+PROBE|334|s4-RB-down|chg|t=13298731 list=RB row=1 col=2 rowFocusPercent=0.94
+PROBE|335|s4-RB-down|chg|t=13298731 list=RB row=1 col=3 rowFocusPercent=0.94
+PROBE|336|s4-RB-down|chg|t=13298731 list=RB row=1 col=4 rowFocusPercent=0.94
+PROBE|337|s4-RB-down|chg|t=13298731 list=RB row=1 col=5 rowFocusPercent=0.94
+PROBE|338|s4-RB-down|chg|t=13298732 list=RB row=1 col=0 focusPercent=0.94
+PROBE|339|s4-RB-down|chg|t=13298745 list=RB row=0 col=0 rowFocusPercent=0.04000002
+PROBE|340|s4-RB-down|chg|t=13298745 list=RB row=0 col=1 rowFocusPercent=0.04000002
+PROBE|341|s4-RB-down|chg|t=13298745 list=RB row=0 col=2 rowFocusPercent=0.04000002
+PROBE|342|s4-RB-down|chg|t=13298746 list=RB row=0 col=3 rowFocusPercent=0.04000002
+PROBE|343|s4-RB-down|chg|t=13298746 list=RB row=0 col=4 rowFocusPercent=0.04000002
+PROBE|344|s4-RB-down|chg|t=13298746 list=RB row=0 col=5 rowFocusPercent=0.04000002
+PROBE|345|s4-RB-down|chg|t=13298746 list=RB row=0 col=6 rowFocusPercent=0.04000002
+PROBE|346|s4-RB-down|chg|t=13298747 list=RB row=0 col=0 focusPercent=0.04000002
+PROBE|347|s4-RB-down|chg|t=13298747 list=RB row=1 col=0 rowFocusPercent=0.96
+PROBE|348|s4-RB-down|chg|t=13298747 list=RB row=1 col=1 rowFocusPercent=0.96
+PROBE|349|s4-RB-down|chg|t=13298748 list=RB row=1 col=2 rowFocusPercent=0.96
+PROBE|350|s4-RB-down|chg|t=13298748 list=RB row=1 col=3 rowFocusPercent=0.96
+PROBE|351|s4-RB-down|chg|t=13298748 list=RB row=1 col=4 rowFocusPercent=0.96
+PROBE|352|s4-RB-down|chg|t=13298748 list=RB row=1 col=5 rowFocusPercent=0.96
+PROBE|353|s4-RB-down|chg|t=13298749 list=RB row=1 col=0 focusPercent=0.96
+PROBE|354|s4-RB-down|chg|t=13298761 list=RB row=0 col=0 rowFocusPercent=0.02499998
+PROBE|355|s4-RB-down|chg|t=13298761 list=RB row=0 col=1 rowFocusPercent=0.02499998
+PROBE|356|s4-RB-down|chg|t=13298762 list=RB row=0 col=2 rowFocusPercent=0.02499998
+PROBE|357|s4-RB-down|chg|t=13298762 list=RB row=0 col=3 rowFocusPercent=0.02499998
+PROBE|358|s4-RB-down|chg|t=13298762 list=RB row=0 col=4 rowFocusPercent=0.02499998
+PROBE|359|s4-RB-down|chg|t=13298762 list=RB row=0 col=5 rowFocusPercent=0.02499998
+PROBE|360|s4-RB-down|chg|t=13298763 list=RB row=0 col=6 rowFocusPercent=0.02499998
+PROBE|361|s4-RB-down|chg|t=13298763 list=RB row=0 col=0 focusPercent=0.02499998
+PROBE|362|s4-RB-down|chg|t=13298763 list=RB row=1 col=0 rowFocusPercent=0.975
+PROBE|363|s4-RB-down|chg|t=13298764 list=RB row=1 col=1 rowFocusPercent=0.975
+PROBE|364|s4-RB-down|chg|t=13298764 list=RB row=1 col=2 rowFocusPercent=0.975
+PROBE|365|s4-RB-down|chg|t=13298764 list=RB row=1 col=3 rowFocusPercent=0.975
+PROBE|366|s4-RB-down|chg|t=13298764 list=RB row=1 col=4 rowFocusPercent=0.975
+PROBE|367|s4-RB-down|chg|t=13298765 list=RB row=1 col=5 rowFocusPercent=0.975
+PROBE|368|s4-RB-down|chg|t=13298765 list=RB row=1 col=0 focusPercent=0.975
+PROBE|369|s4-RB-down|chg|t=13298778 list=RB row=0 col=0 rowFocusPercent=0.01499999
+PROBE|370|s4-RB-down|chg|t=13298779 list=RB row=0 col=1 rowFocusPercent=0.01499999
+PROBE|371|s4-RB-down|chg|t=13298779 list=RB row=0 col=2 rowFocusPercent=0.01499999
+PROBE|372|s4-RB-down|chg|t=13298779 list=RB row=0 col=3 rowFocusPercent=0.01499999
+PROBE|373|s4-RB-down|chg|t=13298779 list=RB row=0 col=4 rowFocusPercent=0.01499999
+PROBE|374|s4-RB-down|chg|t=13298779 list=RB row=0 col=5 rowFocusPercent=0.01499999
+PROBE|375|s4-RB-down|chg|t=13298780 list=RB row=0 col=6 rowFocusPercent=0.01499999
+PROBE|376|s4-RB-down|chg|t=13298780 list=RB row=0 col=0 focusPercent=0.01499999
+PROBE|377|s4-RB-down|chg|t=13298781 list=RB row=1 col=0 rowFocusPercent=0.985
+PROBE|378|s4-RB-down|chg|t=13298781 list=RB row=1 col=1 rowFocusPercent=0.985
+PROBE|379|s4-RB-down|chg|t=13298781 list=RB row=1 col=2 rowFocusPercent=0.985
+PROBE|380|s4-RB-down|chg|t=13298781 list=RB row=1 col=3 rowFocusPercent=0.985
+PROBE|381|s4-RB-down|chg|t=13298781 list=RB row=1 col=4 rowFocusPercent=0.985
+PROBE|382|s4-RB-down|chg|t=13298782 list=RB row=1 col=5 rowFocusPercent=0.985
+PROBE|383|s4-RB-down|chg|t=13298782 list=RB row=1 col=0 focusPercent=0.985
+PROBE|384|s4-RB-down|chg|t=13298795 list=RB row=0 col=0 rowFocusPercent=0.00999999
+PROBE|385|s4-RB-down|chg|t=13298795 list=RB row=0 col=1 rowFocusPercent=0.00999999
+PROBE|386|s4-RB-down|chg|t=13298795 list=RB row=0 col=2 rowFocusPercent=0.00999999
+PROBE|387|s4-RB-down|chg|t=13298795 list=RB row=0 col=3 rowFocusPercent=0.00999999
+PROBE|388|s4-RB-down|chg|t=13298796 list=RB row=0 col=4 rowFocusPercent=0.00999999
+PROBE|389|s4-RB-down|chg|t=13298796 list=RB row=0 col=5 rowFocusPercent=0.00999999
+PROBE|390|s4-RB-down|chg|t=13298796 list=RB row=0 col=6 rowFocusPercent=0.00999999
+PROBE|391|s4-RB-down|chg|t=13298796 list=RB row=0 col=0 focusPercent=0.00999999
+PROBE|392|s4-RB-down|chg|t=13298797 list=RB row=1 col=0 rowFocusPercent=0.99
+PROBE|393|s4-RB-down|chg|t=13298797 list=RB row=1 col=1 rowFocusPercent=0.99
+PROBE|394|s4-RB-down|chg|t=13298797 list=RB row=1 col=2 rowFocusPercent=0.99
+PROBE|395|s4-RB-down|chg|t=13298798 list=RB row=1 col=3 rowFocusPercent=0.99
+PROBE|396|s4-RB-down|chg|t=13298798 list=RB row=1 col=4 rowFocusPercent=0.99
+PROBE|397|s4-RB-down|chg|t=13298798 list=RB row=1 col=5 rowFocusPercent=0.99
+PROBE|398|s4-RB-down|chg|t=13298798 list=RB row=1 col=0 focusPercent=0.99
+PROBE|399|s4-RB-down|chg|t=13298812 list=RB row=0 col=0 rowFocusPercent=0.004999995
+PROBE|400|s4-RB-down|chg|t=13298812 list=RB row=0 col=1 rowFocusPercent=0.004999995
+PROBE|401|s4-RB-down|chg|t=13298812 list=RB row=0 col=2 rowFocusPercent=0.004999995
+PROBE|402|s4-RB-down|chg|t=13298812 list=RB row=0 col=3 rowFocusPercent=0.004999995
+PROBE|403|s4-RB-down|chg|t=13298813 list=RB row=0 col=4 rowFocusPercent=0.004999995
+PROBE|404|s4-RB-down|chg|t=13298813 list=RB row=0 col=5 rowFocusPercent=0.004999995
+PROBE|405|s4-RB-down|chg|t=13298813 list=RB row=0 col=6 rowFocusPercent=0.004999995
+PROBE|406|s4-RB-down|chg|t=13298813 list=RB row=0 col=0 focusPercent=0.004999995
+PROBE|407|s4-RB-down|chg|t=13298814 list=RB row=1 col=0 rowFocusPercent=0.995
+PROBE|408|s4-RB-down|chg|t=13298814 list=RB row=1 col=1 rowFocusPercent=0.995
+PROBE|409|s4-RB-down|chg|t=13298814 list=RB row=1 col=2 rowFocusPercent=0.995
+PROBE|410|s4-RB-down|chg|t=13298814 list=RB row=1 col=3 rowFocusPercent=0.995
+PROBE|411|s4-RB-down|chg|t=13298815 list=RB row=1 col=4 rowFocusPercent=0.995
+PROBE|412|s4-RB-down|chg|t=13298815 list=RB row=1 col=5 rowFocusPercent=0.995
+PROBE|413|s4-RB-down|chg|t=13298815 list=RB row=1 col=0 focusPercent=0.995
+PROBE|414|s4-RB-down|chg|t=13298862 list=RB row=1 col=0 rowFocusPercent=1
+PROBE|415|s4-RB-down|chg|t=13298863 list=RB row=1 col=1 rowFocusPercent=1
+PROBE|416|s4-RB-down|chg|t=13298863 list=RB row=1 col=2 rowFocusPercent=1
+PROBE|417|s4-RB-down|chg|t=13298863 list=RB row=1 col=3 rowFocusPercent=1
+PROBE|418|s4-RB-down|chg|t=13298864 list=RB row=1 col=4 rowFocusPercent=1
+PROBE|419|s4-RB-down|chg|t=13298864 list=RB row=1 col=5 rowFocusPercent=1
+PROBE|420|s4-RB-down|chg|t=13298864 list=RB row=1 col=0 focusPercent=1
+PROBE|421|s4-RB-down|chg|t=13298879 list=RB row=0 col=0 rowHasFocus=false
+PROBE|422|s4-RB-down|chg|t=13298880 list=RB row=0 col=1 rowHasFocus=false
+PROBE|423|s4-RB-down|chg|t=13298880 list=RB row=0 col=2 rowHasFocus=false
+PROBE|424|s4-RB-down|chg|t=13298880 list=RB row=0 col=3 rowHasFocus=false
+PROBE|425|s4-RB-down|chg|t=13298880 list=RB row=0 col=4 rowHasFocus=false
+PROBE|426|s4-RB-down|chg|t=13298881 list=RB row=0 col=5 rowHasFocus=false
+PROBE|427|s4-RB-down|chg|t=13298881 list=RB row=1 col=0 rowHasFocus=true
+PROBE|428|s4-RB-down|chg|t=13298881 list=RB row=1 col=1 rowHasFocus=true
+PROBE|429|s4-RB-down|chg|t=13298881 list=RB row=1 col=2 rowHasFocus=true
+PROBE|430|s4-RB-down|chg|t=13298882 list=RB row=1 col=3 rowHasFocus=true
+PROBE|431|s4-RB-down|chg|t=13298882 list=RB row=1 col=4 rowHasFocus=true
+PROBE|432|s4-RB-down|chg|t=13298882 list=RB row=1 col=5 rowHasFocus=true
+PROBE|433|s4-RB-down|chg|t=13298883 list=RB row=1 col=0 itemHasFocus=true
+PROBE|434|s4-RB-down|chg|t=13298911 list=RB row=1 col=6 rowFocusPercent=1
+PROBE|596|s4-RB-down|list|id=RA hasFocus=false rowItemFocused=[0,1]
+PROBE|597|s4-RB-down|list|id=RB hasFocus=true rowItemFocused=[1,0]
+PROBE|598|s4-RB-down|snap|list=RA row=0 col=0 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|599|s4-RB-down|snap|list=RA row=0 col=1 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=1 rowFocusPercent=1
+PROBE|600|s4-RB-down|snap|list=RA row=0 col=2 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|601|s4-RB-down|snap|list=RA row=0 col=3 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|602|s4-RB-down|snap|list=RA row=0 col=4 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|603|s4-RB-down|snap|list=RA row=0 col=5 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|604|s4-RB-down|snap|list=RB row=0 col=0 rowHasFocus=false rowListHasFocus=true itemHasFocus=false focusPercent=0.004999995 rowFocusPercent=0.004999995
+PROBE|605|s4-RB-down|snap|list=RB row=0 col=1 rowHasFocus=false rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=0.004999995
+PROBE|606|s4-RB-down|snap|list=RB row=0 col=2 rowHasFocus=false rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=0.004999995
+PROBE|607|s4-RB-down|snap|list=RB row=0 col=3 rowHasFocus=false rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=0.004999995
+PROBE|608|s4-RB-down|snap|list=RB row=0 col=4 rowHasFocus=false rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=0.004999995
+PROBE|609|s4-RB-down|snap|list=RB row=0 col=5 rowHasFocus=false rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=0.004999995
+PROBE|610|s4-RB-down|snap|list=RB row=1 col=0 rowHasFocus=true rowListHasFocus=true itemHasFocus=true focusPercent=1 rowFocusPercent=1
+PROBE|611|s4-RB-down|snap|list=RB row=1 col=1 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|612|s4-RB-down|snap|list=RB row=1 col=2 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|613|s4-RB-down|snap|list=RB row=1 col=3 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|614|s4-RB-down|snap|list=RB row=1 col=4 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|615|s4-RB-down|snap|list=RB row=1 col=5 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|616|s4-RB-down|snap|list=RA row=0 col=6 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|617|s4-RB-down|snap|list=RB row=0 col=6 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=0.004999995
+PROBE|618|s4-RB-down|snap|list=RB row=1 col=6 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|619|s5-btn|step|action=focusBtn
+PROBE|435|s5-btn|chg|t=13300158 list=RB row=0 col=0 rowListHasFocus=false
+PROBE|436|s5-btn|chg|t=13300158 list=RB row=0 col=1 rowListHasFocus=false
+PROBE|437|s5-btn|chg|t=13300159 list=RB row=0 col=2 rowListHasFocus=false
+PROBE|438|s5-btn|chg|t=13300159 list=RB row=0 col=3 rowListHasFocus=false
+PROBE|439|s5-btn|chg|t=13300159 list=RB row=0 col=4 rowListHasFocus=false
+PROBE|440|s5-btn|chg|t=13300159 list=RB row=0 col=5 rowListHasFocus=false
+PROBE|441|s5-btn|chg|t=13300159 list=RB row=1 col=0 itemHasFocus=false
+PROBE|442|s5-btn|chg|t=13300160 list=RB row=1 col=0 rowHasFocus=false
+PROBE|443|s5-btn|chg|t=13300160 list=RB row=1 col=1 rowHasFocus=false
+PROBE|444|s5-btn|chg|t=13300160 list=RB row=1 col=2 rowHasFocus=false
+PROBE|445|s5-btn|chg|t=13300160 list=RB row=1 col=3 rowHasFocus=false
+PROBE|446|s5-btn|chg|t=13300161 list=RB row=1 col=4 rowHasFocus=false
+PROBE|447|s5-btn|chg|t=13300161 list=RB row=1 col=5 rowHasFocus=false
+PROBE|448|s5-btn|chg|t=13300161 list=RB row=1 col=6 rowHasFocus=false
+PROBE|449|s5-btn|chg|t=13300161 list=RB row=1 col=0 rowListHasFocus=false
+PROBE|450|s5-btn|chg|t=13300162 list=RB row=1 col=1 rowListHasFocus=false
+PROBE|451|s5-btn|chg|t=13300162 list=RB row=1 col=2 rowListHasFocus=false
+PROBE|452|s5-btn|chg|t=13300162 list=RB row=1 col=3 rowListHasFocus=false
+PROBE|453|s5-btn|chg|t=13300162 list=RB row=1 col=4 rowListHasFocus=false
+PROBE|454|s5-btn|chg|t=13300163 list=RB row=1 col=5 rowListHasFocus=false
+PROBE|455|s5-btn|chg|t=13300163 list=RB row=1 col=6 rowListHasFocus=false
+PROBE|620|s5-btn|list|id=RA hasFocus=false rowItemFocused=[0,1]
+PROBE|621|s5-btn|list|id=RB hasFocus=false rowItemFocused=[1,0]
+PROBE|622|s5-btn|snap|list=RA row=0 col=0 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|623|s5-btn|snap|list=RA row=0 col=1 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=1 rowFocusPercent=1
+PROBE|624|s5-btn|snap|list=RA row=0 col=2 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|625|s5-btn|snap|list=RA row=0 col=3 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|626|s5-btn|snap|list=RA row=0 col=4 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|627|s5-btn|snap|list=RA row=0 col=5 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|628|s5-btn|snap|list=RB row=0 col=0 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0.004999995 rowFocusPercent=0.004999995
+PROBE|629|s5-btn|snap|list=RB row=0 col=1 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0.004999995
+PROBE|630|s5-btn|snap|list=RB row=0 col=2 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0.004999995
+PROBE|631|s5-btn|snap|list=RB row=0 col=3 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0.004999995
+PROBE|632|s5-btn|snap|list=RB row=0 col=4 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0.004999995
+PROBE|633|s5-btn|snap|list=RB row=0 col=5 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0.004999995
+PROBE|634|s5-btn|snap|list=RB row=1 col=0 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=1 rowFocusPercent=1
+PROBE|635|s5-btn|snap|list=RB row=1 col=1 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|636|s5-btn|snap|list=RB row=1 col=2 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|637|s5-btn|snap|list=RB row=1 col=3 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|638|s5-btn|snap|list=RB row=1 col=4 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|639|s5-btn|snap|list=RB row=1 col=5 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|640|s5-btn|snap|list=RA row=0 col=6 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|641|s5-btn|snap|list=RB row=0 col=6 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=0.004999995
+PROBE|642|s5-btn|snap|list=RB row=1 col=6 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|643|s6-RA-again|step|action=focusRA
+PROBE|456|s6-RA-again|chg|t=13302157 list=RA row=0 col=0 rowHasFocus=true
+PROBE|457|s6-RA-again|chg|t=13302157 list=RA row=0 col=1 rowHasFocus=true
+PROBE|458|s6-RA-again|chg|t=13302157 list=RA row=0 col=2 rowHasFocus=true
+PROBE|459|s6-RA-again|chg|t=13302157 list=RA row=0 col=3 rowHasFocus=true
+PROBE|460|s6-RA-again|chg|t=13302158 list=RA row=0 col=4 rowHasFocus=true
+PROBE|461|s6-RA-again|chg|t=13302158 list=RA row=0 col=5 rowHasFocus=true
+PROBE|462|s6-RA-again|chg|t=13302158 list=RA row=0 col=6 rowHasFocus=true
+PROBE|463|s6-RA-again|chg|t=13302158 list=RA row=0 col=0 rowListHasFocus=true
+PROBE|464|s6-RA-again|chg|t=13302159 list=RA row=0 col=1 rowListHasFocus=true
+PROBE|465|s6-RA-again|chg|t=13302159 list=RA row=0 col=2 rowListHasFocus=true
+PROBE|466|s6-RA-again|chg|t=13302159 list=RA row=0 col=3 rowListHasFocus=true
+PROBE|467|s6-RA-again|chg|t=13302159 list=RA row=0 col=4 rowListHasFocus=true
+PROBE|468|s6-RA-again|chg|t=13302159 list=RA row=0 col=5 rowListHasFocus=true
+PROBE|469|s6-RA-again|chg|t=13302160 list=RA row=0 col=6 rowListHasFocus=true
+PROBE|470|s6-RA-again|chg|t=13302160 list=RA row=0 col=1 itemHasFocus=true
+PROBE|644|s6-RA-again|list|id=RA hasFocus=true rowItemFocused=[0,1]
+PROBE|645|s6-RA-again|list|id=RB hasFocus=false rowItemFocused=[1,0]
+PROBE|646|s6-RA-again|snap|list=RA row=0 col=0 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|647|s6-RA-again|snap|list=RA row=0 col=1 rowHasFocus=true rowListHasFocus=true itemHasFocus=true focusPercent=1 rowFocusPercent=1
+PROBE|648|s6-RA-again|snap|list=RA row=0 col=2 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|649|s6-RA-again|snap|list=RA row=0 col=3 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|650|s6-RA-again|snap|list=RA row=0 col=4 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|651|s6-RA-again|snap|list=RA row=0 col=5 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|652|s6-RA-again|snap|list=RB row=0 col=0 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0.004999995 rowFocusPercent=0.004999995
+PROBE|653|s6-RA-again|snap|list=RB row=0 col=1 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0.004999995
+PROBE|654|s6-RA-again|snap|list=RB row=0 col=2 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0.004999995
+PROBE|655|s6-RA-again|snap|list=RB row=0 col=3 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0.004999995
+PROBE|656|s6-RA-again|snap|list=RB row=0 col=4 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0.004999995
+PROBE|657|s6-RA-again|snap|list=RB row=0 col=5 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=0.004999995
+PROBE|658|s6-RA-again|snap|list=RB row=1 col=0 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=1 rowFocusPercent=1
+PROBE|659|s6-RA-again|snap|list=RB row=1 col=1 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|660|s6-RA-again|snap|list=RB row=1 col=2 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|661|s6-RA-again|snap|list=RB row=1 col=3 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|662|s6-RA-again|snap|list=RB row=1 col=4 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|663|s6-RA-again|snap|list=RB row=1 col=5 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|664|s6-RA-again|snap|list=RA row=0 col=6 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|665|s6-RA-again|snap|list=RB row=0 col=6 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=0.004999995
+PROBE|666|s6-RA-again|snap|list=RB row=1 col=6 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|667|s7-RB-again|step|action=focusRB
+PROBE|471|s7-RB-again|chg|t=13304167 list=RA row=0 col=0 rowHasFocus=false
+PROBE|472|s7-RB-again|chg|t=13304167 list=RA row=0 col=1 rowHasFocus=false
+PROBE|473|s7-RB-again|chg|t=13304167 list=RA row=0 col=2 rowHasFocus=false
+PROBE|474|s7-RB-again|chg|t=13304167 list=RA row=0 col=3 rowHasFocus=false
+PROBE|475|s7-RB-again|chg|t=13304168 list=RA row=0 col=4 rowHasFocus=false
+PROBE|476|s7-RB-again|chg|t=13304168 list=RA row=0 col=5 rowHasFocus=false
+PROBE|477|s7-RB-again|chg|t=13304168 list=RA row=0 col=6 rowHasFocus=false
+PROBE|478|s7-RB-again|chg|t=13304168 list=RA row=0 col=0 rowListHasFocus=false
+PROBE|479|s7-RB-again|chg|t=13304168 list=RA row=0 col=1 rowListHasFocus=false
+PROBE|480|s7-RB-again|chg|t=13304171 list=RA row=0 col=2 rowListHasFocus=false
+PROBE|481|s7-RB-again|chg|t=13304172 list=RA row=0 col=3 rowListHasFocus=false
+PROBE|482|s7-RB-again|chg|t=13304172 list=RA row=0 col=4 rowListHasFocus=false
+PROBE|483|s7-RB-again|chg|t=13304172 list=RA row=0 col=5 rowListHasFocus=false
+PROBE|484|s7-RB-again|chg|t=13304172 list=RA row=0 col=6 rowListHasFocus=false
+PROBE|485|s7-RB-again|chg|t=13304173 list=RA row=0 col=1 itemHasFocus=false
+PROBE|486|s7-RB-again|chg|t=13304173 list=RB row=0 col=0 rowListHasFocus=true
+PROBE|487|s7-RB-again|chg|t=13304173 list=RB row=0 col=1 rowListHasFocus=true
+PROBE|488|s7-RB-again|chg|t=13304173 list=RB row=0 col=2 rowListHasFocus=true
+PROBE|489|s7-RB-again|chg|t=13304174 list=RB row=0 col=3 rowListHasFocus=true
+PROBE|490|s7-RB-again|chg|t=13304174 list=RB row=0 col=4 rowListHasFocus=true
+PROBE|491|s7-RB-again|chg|t=13304174 list=RB row=0 col=5 rowListHasFocus=true
+PROBE|492|s7-RB-again|chg|t=13304174 list=RB row=1 col=0 rowHasFocus=true
+PROBE|493|s7-RB-again|chg|t=13304175 list=RB row=1 col=1 rowHasFocus=true
+PROBE|494|s7-RB-again|chg|t=13304175 list=RB row=1 col=2 rowHasFocus=true
+PROBE|495|s7-RB-again|chg|t=13304175 list=RB row=1 col=3 rowHasFocus=true
+PROBE|496|s7-RB-again|chg|t=13304175 list=RB row=1 col=4 rowHasFocus=true
+PROBE|497|s7-RB-again|chg|t=13304176 list=RB row=1 col=5 rowHasFocus=true
+PROBE|498|s7-RB-again|chg|t=13304176 list=RB row=1 col=6 rowHasFocus=true
+PROBE|499|s7-RB-again|chg|t=13304176 list=RB row=1 col=0 rowListHasFocus=true
+PROBE|500|s7-RB-again|chg|t=13304177 list=RB row=1 col=1 rowListHasFocus=true
+PROBE|501|s7-RB-again|chg|t=13304177 list=RB row=1 col=2 rowListHasFocus=true
+PROBE|502|s7-RB-again|chg|t=13304177 list=RB row=1 col=3 rowListHasFocus=true
+PROBE|503|s7-RB-again|chg|t=13304177 list=RB row=1 col=4 rowListHasFocus=true
+PROBE|504|s7-RB-again|chg|t=13304178 list=RB row=1 col=5 rowListHasFocus=true
+PROBE|505|s7-RB-again|chg|t=13304178 list=RB row=1 col=6 rowListHasFocus=true
+PROBE|506|s7-RB-again|chg|t=13304178 list=RB row=1 col=0 itemHasFocus=true
+PROBE|668|s7-RB-again|list|id=RA hasFocus=false rowItemFocused=[0,1]
+PROBE|669|s7-RB-again|list|id=RB hasFocus=true rowItemFocused=[1,0]
+PROBE|670|s7-RB-again|snap|list=RA row=0 col=0 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|671|s7-RB-again|snap|list=RA row=0 col=1 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=1 rowFocusPercent=1
+PROBE|672|s7-RB-again|snap|list=RA row=0 col=2 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|673|s7-RB-again|snap|list=RA row=0 col=3 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|674|s7-RB-again|snap|list=RA row=0 col=4 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|675|s7-RB-again|snap|list=RA row=0 col=5 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|676|s7-RB-again|snap|list=RB row=0 col=0 rowHasFocus=false rowListHasFocus=true itemHasFocus=false focusPercent=0.004999995 rowFocusPercent=0.004999995
+PROBE|677|s7-RB-again|snap|list=RB row=0 col=1 rowHasFocus=false rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=0.004999995
+PROBE|678|s7-RB-again|snap|list=RB row=0 col=2 rowHasFocus=false rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=0.004999995
+PROBE|679|s7-RB-again|snap|list=RB row=0 col=3 rowHasFocus=false rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=0.004999995
+PROBE|680|s7-RB-again|snap|list=RB row=0 col=4 rowHasFocus=false rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=0.004999995
+PROBE|681|s7-RB-again|snap|list=RB row=0 col=5 rowHasFocus=false rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=0.004999995
+PROBE|682|s7-RB-again|snap|list=RB row=1 col=0 rowHasFocus=true rowListHasFocus=true itemHasFocus=true focusPercent=1 rowFocusPercent=1
+PROBE|683|s7-RB-again|snap|list=RB row=1 col=1 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|684|s7-RB-again|snap|list=RB row=1 col=2 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|685|s7-RB-again|snap|list=RB row=1 col=3 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|686|s7-RB-again|snap|list=RB row=1 col=4 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|687|s7-RB-again|snap|list=RB row=1 col=5 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|688|s7-RB-again|snap|list=RA row=0 col=6 rowHasFocus=false rowListHasFocus=false itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|689|s7-RB-again|snap|list=RB row=0 col=6 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=0.004999995
+PROBE|690|s7-RB-again|snap|list=RB row=1 col=6 rowHasFocus=true rowListHasFocus=true itemHasFocus=false focusPercent=0 rowFocusPercent=1
+PROBE|691|done|end|
+PROBE|999|boot|end|
