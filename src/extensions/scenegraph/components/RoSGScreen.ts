@@ -230,9 +230,11 @@ export class RoSGScreen extends BrsComponent implements BrsValue, BrsDraw2D, Dis
                 this.isDirty ||= passUpdated;
                 // Render Scene and Dialog
                 const showDialog = sgRoot.scene?.dialog instanceof Node;
+                let paintMs = 0;
                 if (sgRoot.isDirty || this.isDirty || showDialog) {
                     sgRoot.clearDirty();
                     sgRoot.rendering = true;
+                    const paintStart = performance.now();
                     try {
                         sgRoot.scene.paintNode(interpreter, [0, 0], 0, 1, this.draw2D);
                         if (showDialog) {
@@ -244,6 +246,7 @@ export class RoSGScreen extends BrsComponent implements BrsValue, BrsDraw2D, Dis
                         }
                     } finally {
                         sgRoot.rendering = false;
+                        paintMs = performance.now() - paintStart;
                         // Frame-level backstop for the clip stack. Individual clips are bracketed with
                         // try/finally, but an error escaping arbitrary BrightScript (an item
                         // component's init(), a field observer) can unwind past a bracket that has not
@@ -264,11 +267,18 @@ export class RoSGScreen extends BrsComponent implements BrsValue, BrsDraw2D, Dis
                     if (sgRoot.processTimers()) {
                         this.isDirty = true;
                     }
-                    // Keep feeding Task fan-out slots as the tasks drain them. Runs no BrightScript.
-                    sgRoot.flushFanouts();
+                    // Serve Task requests as they arrive and keep feeding their fan-out slots. A
+                    // Task blocks on each call into the render thread, and a device answers it as
+                    // soon as the render thread is free, so serving one per frame would make a
+                    // Task walking a few hundred nodes take seconds.
+                    if (sgRoot.processTasks()) {
+                        this.isDirty = true;
+                    }
                     timeStamp = Date.now();
                 }
+                const drawStart = performance.now();
                 this.finishDraw();
+                sgRoot.lastPaintMs = paintMs > 0 ? paintMs + performance.now() - drawStart : 0;
                 this.lastMessage = timeStamp;
             }
             return events;

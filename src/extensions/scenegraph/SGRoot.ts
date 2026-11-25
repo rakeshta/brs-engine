@@ -29,6 +29,19 @@ import type { RoRenderThreadQueue } from "./components/RoRenderThreadQueue";
 import type { UITransition } from "./SGTransition";
 
 /**
+ * Shortest a render pass keeps answering Task updates once they start arriving (half a 60fps frame).
+ * A slower paint raises it to the paint's own cost, up to {@link TASK_BURST_MAX_MS}: a device paints
+ * on the GPU, so a scene that costs this thread a long time to draw must not starve the Tasks.
+ */
+const TASK_BURST_MS = 8;
+const TASK_BURST_MAX_MS = 50;
+/**
+ * A Task's next call follows its last reply within a few statements, plus rebuilding the reply (a
+ * node comes back with all its fields); a longer gap ends the burst.
+ */
+const TASK_BURST_IDLE_MS = 5;
+
+/**
  * A singleton object that holds the Node that represents the m.global, the root Scene,
  * the currently focused node, the arrays of tasks and timers and sound effects,
  * and a map of node definitions. Optional Audio and Video instances are also included.
@@ -144,6 +157,13 @@ export class SGRoot {
      * serializer signature would touch a dozen call sites for one narrow need.
      */
     deserializingThread: number = -1;
+    /**
+     * Count of field reads and method calls this thread has answered for other threads. Answering
+     * one applies no update, so `processTasks` watches this to tell a Task is still calling.
+     */
+    requestsServed: number = 0;
+    /** Milliseconds the screen's last paint took, which sets how long `processTasks` may answer. */
+    lastPaintMs: number = 0;
     /** The render thread's roRenderThreadQueue singleton (holds handlers), drained each frame. */
     private _renderQueue?: RoRenderThreadQueue;
     /**
@@ -673,25 +693,6 @@ export class SGRoot {
     }
 
     /**
-     * Hands queued render→task fan-out to every task whose slot is free (see `Task.flushFanout`),
-     * without serving any other task traffic. Safe to call between frames: runs no BrightScript, and
-     * skips tasks that haven't launched yet (see `Task.flushFanout`).
-     */
-    flushFanouts() {
-        for (const thread of this._threads.values()) {
-            const task = thread.task;
-            if (!task) {
-                continue;
-            }
-            try {
-                task.flushFanout();
-            } catch (err: any) {
-                this.reportTaskError(task, "flushing fan-out for", err);
-            }
-        }
-    }
-
-    /**
      * Logs a fault raised while serving one task from the render loop. Each task is served inside its
      * own try/catch: a fault must never tear down the render thread (which would stall every
      * rendezvous and silently drop in-flight updates).
@@ -712,10 +713,40 @@ export class SGRoot {
 
     /**
      * Updates all application tasks.
-     * Processes task state and checks for active tasks.
+     * Processes task state and checks for active tasks. Once an update arrives, keeps answering for
+     * as long as more follow within {@link TASK_BURST_IDLE_MS}, up to {@link TASK_BURST_MS}: a Task
+     * blocks on each call into this thread and sends its next one right after, so a Task walking the
+     * node tree is a chain of round trips that would otherwise go at one per render pass, paced by
+     * the paint and observers in between.
      * @returns True if any tasks were updated, false otherwise
      */
     processTasks(): boolean {
+        let served = this.requestsServed;
+        let updates = this.processTaskUpdates();
+        if (!updates && this.requestsServed === served) {
+            return false;
+        }
+        const budget = Math.min(Math.max(TASK_BURST_MS, this.lastPaintMs), TASK_BURST_MAX_MS);
+        const start = performance.now();
+        let lastUpdate = start;
+        let now = start;
+        while (now - start < budget && now - lastUpdate < TASK_BURST_IDLE_MS) {
+            served = this.requestsServed;
+            const updated = this.processTaskUpdates();
+            updates ||= updated;
+            now = performance.now();
+            if (updated || this.requestsServed !== served) {
+                lastUpdate = now;
+            }
+        }
+        return updates;
+    }
+
+    /**
+     * Processes one pending update from each task, and launches or feeds the active ones.
+     * @returns True if any tasks were updated, false otherwise
+     */
+    private processTaskUpdates(): boolean {
         let updates = false;
         // Snapshot the thread list so a handler that creates/stops a task mid-iteration can't disturb
         // the loop.

@@ -1268,6 +1268,9 @@ export class Task extends Node {
                 return update;
             }
             const node = this.getNodeToUpdate(update);
+            if (update.action === "get" || update.action === "call") {
+                sgRoot.requestsServed++;
+            }
             if (!node) {
                 const replied = this.handleUnresolvedNode(update);
                 BrsDevice.stdout.write(

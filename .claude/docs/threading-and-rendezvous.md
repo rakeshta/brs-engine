@@ -264,8 +264,11 @@ A node's authoritative copy lives on its owner thread, so reading/writing a node
     >     its caller blocks on the `callBackBuffer` reply.
     > -   **Drain the queue with one `splice` per batch, never `shift()` per update** — `shift()`
     >     re-indexes the whole backlog, which went quadratic and starved the render thread (a 2s
-    >     async test timed out). `RoSGScreen`'s frame-cap wait also calls `sgRoot.flushFanouts()` so slots
-    >     refill as the task drains them, not once per frame.
+    >     async test timed out). `RoSGScreen`'s frame-cap wait also calls `sgRoot.processTasks()` so slots
+    >     refill as the task drains them, not once per frame — and so a Task's blocking requests are
+    >     answered as they arrive: served once per frame, a Task walking a few hundred nodes took
+    >     seconds (an ODC `findNodes` timed out). Regression: "Answers a Task's render-thread calls
+    >     between frames" in `test/cli/cli-scenegraph.test.js`.
     > -   **Never hand fan-out to a task that hasn't launched (`!started`).** A Timer `fire` observer can
     >     run in the frame-cap wait between `control = "run"` and `checkTaskRun`; flushing there moved
     >     the write into the slot, so `dropFanoutCoveredByReplay` found nothing to drop and the launch

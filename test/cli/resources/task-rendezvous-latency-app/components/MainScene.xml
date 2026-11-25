@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MainScene" extends="Scene">
+    <interface>
+        <field id="busy" type="boolean" value="false" />
+        <field id="start" type="boolean" value="false" onChange="onStart" />
+        <field id="done" type="boolean" value="false" />
+    </interface>
+    <script type="text/brightscript"><![CDATA[
+    sub onStart()
+        if m.top.busy
+            ' Keeps the render thread busy on every pass, the way an expensive paint does.
+            m.timer = createObject("roSGNode", "Timer")
+            m.timer.duration = 0.001
+            m.timer.repeat = true
+            m.timer.observeField("fire", "onFire")
+            m.timer.control = "start"
+        end if
+        m.task = createObject("roSGNode", "WalkTask")
+        m.task.observeField("result", "onResult")
+        m.task.control = "run"
+    end sub
+
+    sub onFire()
+        spin = CreateObject("roTimespan")
+        while spin.totalMilliseconds() < 20
+        end while
+    end sub
+
+    sub onResult(event as object)
+        print "TASK RESULT: "; event.getData()
+        if m.timer <> invalid then m.timer.control = "stop"
+        m.top.done = true
+    end sub
+    ]]></script>
+    <children>
+        <Group id="a" />
+        <Group id="b" />
+    </children>
+</component>

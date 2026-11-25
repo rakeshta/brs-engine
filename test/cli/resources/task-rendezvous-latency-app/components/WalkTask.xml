@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="WalkTask" extends="Task">
+    <interface>
+        <field id="result" type="string" />
+    </interface>
+    <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.top.functionName = "runTask"
+    end sub
+
+    ' Each call on the scene blocks on the render thread, the way a tree walk from a Task does.
+    sub runTask()
+        scene = m.top.getScene()
+        timer = CreateObject("roTimespan")
+        count = 0
+        for i = 1 to 200
+            count = count + scene.getChildCount()
+        end for
+        elapsed = timer.totalMilliseconds()
+        if elapsed < 1500
+            m.top.result = "children=" + count.toStr() + " within budget"
+        else
+            m.top.result = "children=" + count.toStr() + " took " + elapsed.toStr() + "ms"
+        end if
+    end sub
+    ]]></script>
+</component>

@@ -1087,6 +1087,39 @@ describe.concurrent("cli scenegraph", () => {
         ]);
     }, 30000);
 
+    it("Answers a Task's render-thread calls between frames, not one per frame", async () => {
+        let command = ["node", brsCliPath, "-r task-rendezvous-latency-app", "source/main.brs", "-c 0"].join(" ");
+
+        let { stdout } = await exec(command, {
+            cwd: path.join(__dirname, "resources"),
+        });
+        // 200 blocking calls from a Task: at one per 60fps frame they take over 3s, so a Task
+        // walking a few hundred nodes (an automation server answering a query) would time out.
+        const lines = stdout.split("\n").map((line) => line.trimEnd());
+        expect(lines).toContain("TASK RESULT: children=400 within budget");
+        expect(lines).toContain("=== Task Rendezvous Latency Repro Complete ===");
+    }, 30000);
+
+    it("Keeps answering a Task's render-thread calls while the render thread is busy every frame", async () => {
+        let command = [
+            "node",
+            brsCliPath,
+            "-r task-rendezvous-latency-app",
+            "source/main.brs",
+            "-c 0",
+            "-k busy=true",
+        ].join(" ");
+
+        let { stdout } = await exec(command, {
+            cwd: path.join(__dirname, "resources"),
+        });
+        // A 20ms render-thread observer on every pass stands in for an expensive paint. Answering
+        // one call per pass, the 200 calls take over 4s.
+        const lines = stdout.split("\n").map((line) => line.trimEnd());
+        expect(lines).toContain("TASK RESULT: children=400 within budget");
+        expect(lines).toContain("=== Task Rendezvous Latency Repro Complete ===");
+    }, 30000);
+
     it("Runs a SceneGraph Task on a worker thread with cross-thread rendezvous", async () => {
         let command = ["node", brsCliPath, "-r task-app", "source/main.brs", "-c 0"].join(" ");
 
