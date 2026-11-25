@@ -18,6 +18,8 @@ export abstract class AnimationBase extends Node {
         { name: "delay", type: "float", value: "0" },
     ];
 
+    /** The component (`m.top`) whose script created this animation, where an unparented one resolves ids. */
+    creatorScope?: Node;
     protected _state: "stopped" | "running" | "paused" = "stopped";
     private lastUpdateTime: number = 0;
     protected elapsedTime: number = 0;

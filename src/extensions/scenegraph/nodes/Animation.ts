@@ -314,15 +314,17 @@ export class Animation extends AnimationBase {
     private getSearchRoot(): Node | undefined {
         // `this` (an Animation) is itself an AnimationBase, so start the walk at its parent and climb
         // past any nested animation containers to the first non-animation node.
+        // An animation tree that was never parented still runs on a device, and animate.bs-style libraries
+        // rely on it to drive nodes by id: resolve those ids in the component that created the animation.
         let parent = this.getNodeParent();
         if (!(parent instanceof Node)) {
-            return this;
+            return this.creatorScope ?? this;
         }
         let cursor: Node = parent;
         while (cursor instanceof AnimationBase) {
             parent = cursor.getNodeParent();
             if (!(parent instanceof Node)) {
-                return cursor;
+                return cursor.creatorScope ?? this.creatorScope ?? cursor;
             }
             cursor = parent;
         }

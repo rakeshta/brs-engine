@@ -22,6 +22,7 @@ import {
 } from "brs-engine";
 import {
     AnimatedImage,
+    AnimationBase,
     ArrayGrid,
     Audio,
     BusySpinner,
@@ -411,6 +412,9 @@ export function createNode(type: string, interpreter?: Interpreter, parent?: Nod
             );
             return BrsInvalid.Instance;
         }
+    }
+    if (node instanceof AnimationBase) {
+        node.creatorScope = interpreter?.environment.hostNode as Node | undefined;
     }
     // If Node is being created in a task thread, ensure its parent is set to the current task.
     if (node instanceof Node && sgRoot.inTaskThread()) {

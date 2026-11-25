@@ -1,8 +1,8 @@
 const scenegraph = require("../../../packages/scenegraph/lib/brs-sg.node.js");
 const core = require("../../../packages/node/bin/brs.node.js");
 
-const { SGNodeFactory } = scenegraph;
-const { BrsDevice, BrsString, Float, RoArray } = core;
+const { SGNodeFactory, createNode } = scenegraph;
+const { BrsDevice, BrsString, Float, Interpreter, RoArray } = core;
 
 const floatArray = (nums) => new RoArray(nums.map((n) => new Float(n)));
 
@@ -92,6 +92,31 @@ describe("Animation target resolution", () => {
         expect(group.getValueJS("opacity")).toBe(1);
         animation.setValue("control", new BrsString("finish"));
         expect(group.getValueJS("opacity")).toBeCloseTo(0, 5);
+    });
+
+    test("an animation tree that was never parented drives nodes of the component that created it", () => {
+        // animate.bs builds a ParallelAnimation of Animations from a component script and starts it
+        // without appending it anywhere; the ids it targets live under that component (m.top).
+        const component = SGNodeFactory.createNode("Group");
+        const screen = SGNodeFactory.createNode("Group");
+        screen.setValue("id", new BrsString("__animate_25874"));
+        screen.setValue("opacity", new Float(0));
+        component.appendChildToParent(screen);
+
+        const interpreter = new Interpreter();
+        interpreter.environment.hostNode = component;
+        const group = createNode("ParallelAnimation", interpreter);
+        const animation = createNode("Animation", interpreter);
+        animation.setValue("duration", new Float(0.2));
+        const interp = createNode("FloatFieldInterpolator", interpreter);
+        interp.setValue("fieldToInterp", new BrsString("__animate_25874.opacity"));
+        interp.setValue("key", floatArray([0.0, 1.0]));
+        interp.setValue("keyValue", floatArray([0.0, 1.0]));
+        animation.appendChildToParent(interp);
+        group.appendChildToParent(animation);
+
+        group.setValue("control", new BrsString("finish"));
+        expect(screen.getValueJS("opacity")).toBeCloseTo(1, 5);
     });
 
     test('a bare fieldToInterp (no "nodeId.") is rejected, matching a real device', () => {
