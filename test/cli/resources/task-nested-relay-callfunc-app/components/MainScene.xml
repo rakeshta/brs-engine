@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MainScene" extends="Scene">
+    <interface>
+        <field id="result" type="string" />
+        <function name="relay" />
+    </interface>
+    <script type="text/brightscript"><![CDATA[
+    ' Two callers ask this thread to relay a call to a slow agent Task. While this thread waits
+    ' for the agent on one caller's behalf, it serves the other caller and calls the agent again.
+    sub init()
+        m.done = 0
+        m.results = []
+        m.agent = CreateObject("roSGNode", "AgentTask")
+        m.agent.control = "run"
+        m.callers = []
+        for each name in ["a", "b"]
+            caller = CreateObject("roSGNode", "CallerTask")
+            caller.name = name
+            caller.observeField("summary", "onSummary")
+            caller.control = "run"
+            m.callers.push(caller)
+        end for
+    end sub
+
+    function relay(value as integer) as integer
+        return m.agent.callFunc("double", value)
+    end function
+
+    sub onSummary(event as object)
+        m.results.push(event.getData())
+        if m.results.count() = 2
+            m.results.sort()
+            m.top.result = m.results.join(" ")
+        end if
+    end sub
+    ]]></script>
+</component>

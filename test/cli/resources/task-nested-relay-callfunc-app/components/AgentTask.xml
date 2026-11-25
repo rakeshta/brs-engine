@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="AgentTask" extends="Task">
+    <interface>
+        <function name="double" />
+    </interface>
+    <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.top.functionName = "loop"
+    end sub
+
+    sub loop()
+        port = CreateObject("roMessagePort")
+        while true
+            wait(0, port)
+        end while
+    end sub
+
+    function double(value as integer) as integer
+        sleep(150)
+        return value * 2
+    end function
+    ]]></script>
+</component>

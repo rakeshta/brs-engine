@@ -58,6 +58,12 @@ const BackgroundPollMs = 10;
  */
 const RENDEZVOUS_POLL_MS = 100;
 
+/** How long a Task waits for its caller to read the previous `callFunc` reply before overwriting it. */
+const CALLBACK_SLOT_WAIT_MS = 1000;
+
+/** Unclaimed `callFunc` replies a Task keeps (see `strayReplies`). */
+const MAX_STRAY_REPLIES = 64;
+
 /** Fallback counter used only when no shared array is present (e.g. isolated unit tests). */
 let localRendezvousId = 0;
 
@@ -239,6 +245,12 @@ export class Task extends Node {
      * (e.g. a `m.global` read) could be in flight on it at the same time, in the opposite direction.
      */
     private callBackBuffer?: SharedObject;
+    /**
+     * Replies read by a `waitForCallReply` they weren't for, kept for the wait they belong to. The
+     * render thread serves other threads while it waits on this task, and one of them can call this
+     * task again: the nested wait then reads the reply the outer wait is blocked on.
+     */
+    private readonly strayReplies = new Map<number, ThreadUpdate>();
     /**
      * Frozen snapshot of this Task's own `m`, set by `captureCallFuncSnapshot()` — see
      * `.claude/docs/threading-and-rendezvous.md`.
@@ -807,15 +819,13 @@ export class Task extends Node {
             if (pumpTasks) {
                 sgRoot.processTasks();
             }
-            const update = this.processThreadUpdate(responseBuffer);
-            if (update?.requestId === requestId) {
-                if (update.action === "resp") {
-                    this.endRendezvous(rdzCtx, "call", type, methodName);
-                    return brsValueOf(update.value);
-                } else if (update.action === "nil") {
-                    this.endRendezvous(rdzCtx, "call", type, methodName);
-                    return undefined;
-                }
+            const update = this.takeCallReply(responseBuffer, requestId);
+            if (update?.action === "resp") {
+                this.endRendezvous(rdzCtx, "call", type, methodName);
+                return brsValueOf(update.value);
+            } else if (update?.action === "nil") {
+                this.endRendezvous(rdzCtx, "call", type, methodName);
+                return undefined;
             }
             if (pumpTasks && !this.active) {
                 // The target task finished and tore down its worker while we were waiting (a race
@@ -840,6 +850,27 @@ export class Task extends Node {
             responseBuffer.waitVersion(0, Math.min(remaining, RENDEZVOUS_POLL_MS));
         }
         throw this.rendezvousTimeoutError("call", type, methodName);
+    }
+
+    /**
+     * Reads the next reply off `responseBuffer` for `waitForCallReply`, keeping one meant for
+     * another wait in `strayReplies`.
+     * @param responseBuffer Buffer the reply arrives on.
+     * @param requestId Id of the request being waited on.
+     * @returns The `resp`/`nil` reply to `requestId`, once it has arrived.
+     */
+    private takeCallReply(responseBuffer: SharedObject, requestId: number): ThreadUpdate | undefined {
+        const update = this.processThreadUpdate(responseBuffer);
+        if ((update?.action === "resp" || update?.action === "nil") && update.requestId !== undefined) {
+            this.strayReplies.set(update.requestId, update);
+            // Replies to waits that timed out are never claimed.
+            if (this.strayReplies.size > MAX_STRAY_REPLIES) {
+                this.strayReplies.delete(this.strayReplies.keys().next().value!);
+            }
+        }
+        const reply = this.strayReplies.get(requestId);
+        this.strayReplies.delete(requestId);
+        return reply;
     }
 
     /**
@@ -1106,6 +1137,8 @@ export class Task extends Node {
         // A task thread replying to a direct-flagged callFunc request — mirrors the render-side
         // direct-buffer branch above, in the opposite direction.
         if (this.inThread && update.direct && this.callBackBuffer && !isRequest) {
+            // The slot holds one reply: let the caller read the previous one first.
+            this.callBackBuffer.waitVersion(1, CALLBACK_SLOT_WAIT_MS);
             this.callBackBuffer.store(update);
             return;
         }

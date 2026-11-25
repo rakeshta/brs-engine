@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="CallerTask" extends="Task">
+    <interface>
+        <field id="name" type="string" />
+        <field id="summary" type="string" />
+    </interface>
+    <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.top.functionName = "callRelay"
+    end sub
+
+    sub callRelay()
+        scene = m.top.getScene()
+        correct = 0
+        for i = 1 to 4
+            if scene.callFunc("relay", i) = i * 2 then correct = correct + 1
+        end for
+        m.top.summary = m.top.name + "=" + correct.toStr() + "/4"
+    end sub
+    ]]></script>
+</component>

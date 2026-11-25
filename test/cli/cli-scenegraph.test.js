@@ -1316,6 +1316,19 @@ describe.concurrent("cli scenegraph", () => {
         expect(lines).toContain("=== Idle Wait callFunc Complete ===");
     }, 30000);
 
+    it("Returns each reply to its own callFunc while the render thread relays calls to a busy Task", async () => {
+        let command = ["node", brsCliPath, "-r task-nested-relay-callfunc-app", "source/main.brs", "-c 0"].join(" ");
+
+        let { stdout } = await exec(command, {
+            cwd: path.join(__dirname, "resources"),
+        });
+        // Two Tasks call a scene function that relays to a slow agent Task, so the render thread's
+        // wait on the agent for one caller nests another wait on the agent for the other caller.
+        const lines = stdout.split("\n").map((line) => line.trimEnd());
+        expect(lines).toContain("RESULT: a=4/4 b=4/4");
+        expect(stdout).not.toContain("Rendezvous timeout");
+    }, 40000);
+
     it("Keeps Task thread ids unique and hands a task-built node to render with its owner", async () => {
         let command = ["node", brsCliPath, "-r task-nested-launch-callfunc-app", "source/main.brs", "-c 0"].join(" ");
 
