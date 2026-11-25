@@ -382,9 +382,8 @@ export abstract class RoSGNode extends BrsComponent implements BrsValue, ISGNode
                 if (remote !== undefined) {
                     return remote;
                 }
-                return BrsBoolean.from(
-                    this.getElements().some((key) => key.getValue() === str.getValue().toLowerCase())
-                );
+                const name = str.getValue().toLowerCase();
+                return BrsBoolean.from(this.getElements().some((key) => key.getValue().toLowerCase() === name));
             },
         });
     }
