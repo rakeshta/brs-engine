@@ -51,6 +51,9 @@ let firstFrame = true;
 let videoState = "stop";
 let videoRect = { x: 0, y: 0, w: 0, h: 0 };
 let videoLoop = false;
+/** The video composite is out of date: a video or UI frame arrived, or a setting it depends on changed. */
+let videoStale = true;
+let watchingVideoFrames = false;
 
 // Frame Notification (opt-in, for embedders mirroring the display elsewhere)
 let frameNotify = false;
@@ -128,6 +131,7 @@ export function initDisplayModule(deviceInfo: DeviceInfo, perfStats = false) {
     screenSize.height = display.height;
     screenSize.width = Math.trunc(screenSize.height * aspectRatio);
     subscribeVideo("display", (event: string, data: any) => {
+        videoStale = true;
         if (event === "rect") {
             videoRect = data;
             return;
@@ -142,6 +146,7 @@ export function initDisplayModule(deviceInfo: DeviceInfo, perfStats = false) {
         videoState = event;
         if (videoState === "play" && !videoLoop) {
             videoLoop = true;
+            watchVideoFrames();
             lastFrameReq = globalThis.requestAnimationFrame(drawVideoFrame);
         }
     });
@@ -349,6 +354,7 @@ export function updateBuffer(buffer: ImageData) {
             uiCtx.putImageData(buffer, 0, 0);
             uiFrame = true;
         }
+        videoStale = true;
         if (!videoLoop) {
             // Deliberately clearCanvas() and not clearDisplay(): this blank is transient, the repaint
             // is queued right below, so it must not be reported as a frame.
@@ -445,6 +451,11 @@ function drawVideoFrame() {
         firstFrame = false;
     }
     videoLoop = true;
+    if (!videoStale && watchingVideoFrames) {
+        lastFrameReq = globalThis.requestAnimationFrame(drawVideoFrame);
+        return;
+    }
+    videoStale = false;
     let left = videoRect.x;
     let top = videoRect.y;
     let width = videoRect.w || bufferCanvas.width;
@@ -474,6 +485,26 @@ function drawVideoFrame() {
     }
     drawBufferImage();
     lastFrameReq = globalThis.requestAnimationFrame(drawVideoFrame);
+}
+
+/**
+ * Marks the video composite stale whenever the player presents a new frame, for as long as the
+ * video loop runs. Without `requestVideoFrameCallback` the loop recomposites on every animation frame.
+ */
+function watchVideoFrames() {
+    if (watchingVideoFrames || !(player instanceof HTMLVideoElement) || !("requestVideoFrameCallback" in player)) {
+        return;
+    }
+    watchingVideoFrames = true;
+    const onFrame = () => {
+        videoStale = true;
+        if (videoLoop) {
+            player.requestVideoFrameCallback(onFrame);
+        } else {
+            watchingVideoFrames = false;
+        }
+    };
+    player.requestVideoFrameCallback(onFrame);
 }
 
 /**
@@ -776,6 +807,7 @@ export function getDisplayMode() {
 export function setDisplayState(enabled: boolean) {
     const wasEnabled = displayState;
     displayState = enabled;
+    videoStale = true;
     if (wasEnabled === enabled || videoLoop) {
         // The video loop repaints on its own, so it handles both directions without help here.
         return;
@@ -797,6 +829,7 @@ export function setDisplayState(enabled: boolean) {
  */
 export function setOverscanMode(mode: string) {
     overscanMode = mode;
+    videoStale = true;
 }
 
 /**
@@ -822,6 +855,7 @@ export function setCaptionMode(mode: string): boolean {
         return false;
     }
     deviceData.captionMode = newMode;
+    videoStale = true;
     return true;
 }
 
@@ -932,6 +966,7 @@ export function setCaptionRenderArea(area: { [key: string]: any }) {
         width: Math.trunc(normalized.width ?? 0),
         height: Math.trunc(normalized.height ?? 0),
     };
+    videoStale = true;
 }
 
 /**
@@ -948,6 +983,7 @@ export function getCaptionRenderArea(): CaptionRenderArea {
  */
 export function setTrickPlayBar(enabled: boolean) {
     trickPlayBar = enabled;
+    videoStale = true;
 }
 
 /**
@@ -956,6 +992,7 @@ export function setTrickPlayBar(enabled: boolean) {
  */
 export function setSupportCaptions(support: boolean) {
     supportCaptions = support;
+    videoStale = true;
 }
 
 /**
@@ -975,6 +1012,7 @@ export function setCaptionStyle(style?: CaptionStyleOption[]) {
         }
         captionStyle.push({ id: key, style: option[0] });
     }
+    videoStale = true;
 }
 
 /**
@@ -992,6 +1030,7 @@ export function setAppCaptionStyle(style: CaptionStyleOption[]) {
             setCaptionStyleOption(appCaptionStyle, key, entry.style);
         }
     }
+    videoStale = true;
 }
 
 /**
