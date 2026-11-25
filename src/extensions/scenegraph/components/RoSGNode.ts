@@ -225,6 +225,11 @@ export abstract class RoSGNode extends BrsComponent implements BrsValue, ISGNode
     ): BrsType;
     protected abstract setNodeFocus(focusOn: boolean): boolean;
 
+    /** Called on the scene pass after this node gained or lost the live focus, however it moved. */
+    liveFocusChanged(): void {
+        // Only nodes that publish their focus state to other nodes react.
+    }
+
     protected abstract moveObjectIntoField(fieldName: string, data: RoAssociativeArray): { code: number; msg?: string };
     protected abstract moveObjectFromField(fieldName: string): BrsType | string;
     protected abstract setFieldByRef(fieldName: string, data: RoAssociativeArray): number;

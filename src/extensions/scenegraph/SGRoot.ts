@@ -60,6 +60,8 @@ export class SGRoot {
     private _screen?: RoSGScreen;
     private _scene?: Scene;
     private _focused?: RoSGNode;
+    /** The focused node as of the last scene pass (see `processFocusChange`). */
+    private _focusNotified?: RoSGNode;
     private _chainOwner?: RoSGNode;
     private _chainExtension?: RoSGNode;
     private _lastFocusTarget?: RoSGNode;
@@ -918,6 +920,7 @@ export class SGRoot {
         const audioUpdated = this.processAudio();
         const sfxUpdated = this.processSFX();
         const videoUpdated = this.processVideo();
+        const focusMoved = this.processFocusChange();
         const animUpdated = this.processAnimations();
         return (
             libsUpdated ||
@@ -930,8 +933,26 @@ export class SGRoot {
             audioUpdated ||
             sfxUpdated ||
             videoUpdated ||
+            focusMoved ||
             animUpdated
         );
+    }
+
+    /**
+     * Tells the nodes that lost and gained the live focus since the last pass. A focus move is a
+     * transaction that may pass through several nodes; only where it settled counts.
+     * @returns True if the focus moved
+     */
+    processFocusChange(): boolean {
+        const focused = this._focused;
+        const previous = this._focusNotified;
+        if (focused === previous) {
+            return false;
+        }
+        this._focusNotified = focused;
+        previous?.liveFocusChanged();
+        focused?.liveFocusChanged();
+        return true;
     }
 
     /**

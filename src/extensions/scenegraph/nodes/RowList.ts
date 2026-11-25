@@ -627,7 +627,7 @@ export class RowList extends ArrayGrid {
         return { shift: top - visualTop, focusSlot: this.motionPos - visualTop };
     }
 
-    /** Moves `rowHasFocus` from the previously flagged row to `rowIndex`. */
+    /** Moves `rowHasFocus` from the previously flagged row to `rowIndex`; it stays false while the list is unfocused. */
     private flagFocusedRow(rowIndex: number) {
         const previous = this.flaggedRow;
         this.flaggedRow = rowIndex;
@@ -636,9 +636,33 @@ export class RowList extends ArrayGrid {
                 comp?.setValue("rowHasFocus", BrsBoolean.False, false);
             }
         }
+        const nodeFocus = BrsBoolean.from(sgRoot.focused === this);
         for (const comp of this.rowItemComps[rowIndex] ?? []) {
-            comp?.setValue("rowHasFocus", BrsBoolean.True, false);
+            comp?.setValue("rowHasFocus", nodeFocus, false);
         }
+    }
+
+    /**
+     * The list gained or lost the focus. Every item hears it at once, drawn or not, row by row: the
+     * flagged row's `rowHasFocus` on each item, then each item's `rowListHasFocus`; last the focused
+     * item's `itemHasFocus`. `focusPercent` and `rowFocusPercent` keep their values (DEVICE-MEASURED,
+     * rowlist-unfocused-probe).
+     */
+    liveFocusChanged() {
+        const nodeFocus = sgRoot.focused === this;
+        const focus = BrsBoolean.from(nodeFocus);
+        this.rowItemComps.forEach((comps, rowIndex) => {
+            if (rowIndex === this.flaggedRow) {
+                for (const comp of comps ?? []) {
+                    comp?.setValue("rowHasFocus", focus, false);
+                }
+            }
+            for (const comp of comps ?? []) {
+                comp?.setValue(this.focusField, focus, false);
+            }
+        });
+        const focusedComp = this.rowItemComps[this.focusIndex]?.[this.rowFocus[this.focusIndex] ?? 0];
+        focusedComp?.setValue("itemHasFocus", BrsBoolean.from(nodeFocus && !this.motion), false);
     }
 
     /** DEVICE-MEASURED: while a held key pauses at a cell, a RowList publishes an interim settle. */
@@ -1811,8 +1835,8 @@ export class RowList extends ArrayGrid {
         itemComp.setValue("width", new Float(itemRect.width), false);
         itemComp.setValue("height", new Float(itemRect.height), false);
         // rowHasFocus moves only when a motion settles; while moving no item has focus and the two percents
-        // follow the motion (DEVICE-MEASURED).
-        itemComp.setValue("rowHasFocus", BrsBoolean.from(this.flaggedRow === rowIndex), false);
+        // follow the motion (DEVICE-MEASURED). An unfocused list's rows have none (rowlist-unfocused-probe).
+        itemComp.setValue("rowHasFocus", BrsBoolean.from(nodeFocus && this.flaggedRow === rowIndex), false);
         itemComp.setValue(this.focusField, BrsBoolean.from(nodeFocus), false);
         // itemHasFocus is true only when this item is the focused column AND the list itself has
         // focus. Per the RowList reference, "if the RowList does not focus, all itemHasFocus fields
