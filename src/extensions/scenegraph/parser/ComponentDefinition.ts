@@ -90,16 +90,49 @@ export class ComponentDefinition {
     public functions: ComponentFunctions = {};
     public children: ComponentNode[] = [];
     public scripts: ComponentScript[] = [];
-    public environment: Environment | undefined;
+    private _environment?: Environment;
+    private _scopeStatements?: Stmt.Statement[];
+    /** Defines the component's functions in its environment, when that was deferred to first use. */
+    private scopeLoader?: () => void;
+
+    constructor(readonly xmlPath: string) {}
+
+    public get environment(): Environment | undefined {
+        this.loadScope();
+        return this._environment;
+    }
+
+    public set environment(environment: Environment | undefined) {
+        this._environment = environment;
+    }
+
     /**
      * The component's full parsed scope (own + inherited scripts), retained after setup so a
      * function value transferred across threads can be rebuilt from its AST by source location
      * (see Serializer's `_callable_` handling). Costs no extra memory in practice: these AST
      * nodes are already kept alive by the named-function Callables in `environment`.
      */
-    public scopeStatements?: Stmt.Statement[];
+    public get scopeStatements(): Stmt.Statement[] | undefined {
+        this.loadScope();
+        return this._scopeStatements;
+    }
 
-    constructor(readonly xmlPath: string) {}
+    public set scopeStatements(statements: Stmt.Statement[] | undefined) {
+        this._scopeStatements = statements;
+    }
+
+    /** Defers parsing the component's scripts until its scope is first used. */
+    public deferScope(loader: () => void) {
+        this.scopeLoader = loader;
+    }
+
+    private loadScope() {
+        const loader = this.scopeLoader;
+        if (loader) {
+            this.scopeLoader = undefined;
+            loader();
+        }
+    }
 
     parse(): ComponentDefinition {
         try {
@@ -253,37 +286,57 @@ function processXmlTree(nodeDefs: ParsedDefinition[], libraryName?: string) {
  * @param interpreter The interpreter where components will be registered
  * @param componentMap Map of all components to be assigned to this interpreter
  * @param manifest The manifest map for the current running application
+ * @param lazy Parse each component's scripts on its first use instead of now. A Task thread uses
+ *   a few of the app's components, and parsing them all costs it tens of MB on a large app.
  */
 export function setupInterpreterWithSubEnvs(
     interpreter: Interpreter,
     componentMap: Map<string, ComponentDefinition>,
-    manifest: Map<string, string>
+    manifest: Map<string, string>,
+    lazy: boolean = false
 ) {
     if (!fs) {
         throw new Error("FileSystem not set");
     }
-    const options = interpreter.options;
-    const entryPoint = options.entryPoint ?? false;
     const componentScopeResolver = new ComponentScopeResolver(componentMap, fs, manifest);
     for (const [, component] of componentMap) {
-        try {
-            component.environment = interpreter.environment.createSubEnvironment(/* includeModuleScope */ false);
-            const statements = componentScopeResolver.resolve(component);
-            component.scopeStatements = statements;
-            interpreter.inSubEnv((subInterpreter) => {
-                const componentMPointer = new RoAssociativeArray([]);
-                subInterpreter.options.entryPoint = false;
-                subInterpreter.environment.setM(componentMPointer);
-                subInterpreter.environment.setRootM(componentMPointer);
-                subInterpreter.exec(statements);
-                return BrsInvalid.Instance;
-            }, component.environment);
-        } catch (err: any) {
-            // A single malformed component must not abort loading the rest of the app.
-            postMessage(`error,[sg] Failed to set up component "${component.name}": ${err.message}`);
+        component.environment = interpreter.environment.createSubEnvironment(/* includeModuleScope */ false);
+        const loadScope = () => loadComponentScope(interpreter, componentScopeResolver, component);
+        if (lazy) {
+            component.deferScope(loadScope);
+        } else {
+            loadComponentScope(interpreter, componentScopeResolver, component);
         }
     }
-    interpreter.options.entryPoint = entryPoint;
+}
+
+function loadComponentScope(
+    interpreter: Interpreter,
+    resolver: ComponentScopeResolver,
+    component: ComponentDefinition
+) {
+    const entryPoint = interpreter.options.entryPoint ?? false;
+    try {
+        const statements = resolver.resolve(component);
+        component.scopeStatements = statements;
+        interpreter.inSubEnv((subInterpreter) => {
+            const componentMPointer = new RoAssociativeArray([]);
+            subInterpreter.options.entryPoint = false;
+            subInterpreter.environment.setM(componentMPointer);
+            subInterpreter.environment.setRootM(componentMPointer);
+            // The scope only declares functions. Declaring them without execute() keeps a deferred
+            // load from running extension ticks or moving the current location mid-statement.
+            for (const statement of statements) {
+                statement.accept(subInterpreter);
+            }
+            return BrsInvalid.Instance;
+        }, component.environment);
+    } catch (err: any) {
+        // A single malformed component must not abort loading the rest of the app.
+        postMessage(`error,[sg] Failed to set up component "${component.name}": ${err.message}`);
+    } finally {
+        interpreter.options.entryPoint = entryPoint;
+    }
 }
 
 /**

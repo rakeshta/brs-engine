@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="BaseHelper" extends="Node">
+    <interface>
+        <function name="describe" />
+    </interface>
+    <script type="text/brightscript"><![CDATA[
+    function describe() as string
+        return "from base"
+    end function
+    ]]></script>
+</component>

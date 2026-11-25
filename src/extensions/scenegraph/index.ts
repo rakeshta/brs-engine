@@ -10,6 +10,7 @@ import {
     BrsExtension,
     AppPayload,
     TaskPayload,
+    isTaskPayload,
     BrsDevice,
     BrsError,
     Stmt,
@@ -90,12 +91,14 @@ export class BrightScriptExtension implements BrsExtension {
         return port;
     }
 
-    async onBeforeExecute(interpreter: Interpreter, payload: AppPayload) {
+    async onBeforeExecute(interpreter: Interpreter, payload: AppPayload | TaskPayload) {
         // Look for SceneGraph components
         try {
             const components = getComponentDefinitionMap(BrsDevice.fileSystem, []);
             if (components.size > 0) {
-                setupInterpreterWithSubEnvs(interpreter, components, payload.manifest);
+                // Encrypted packages keep component sources only until startup ends, so parse them now.
+                const lazy = isTaskPayload(payload) && !payload.password;
+                setupInterpreterWithSubEnvs(interpreter, components, payload.manifest, lazy);
                 sgRoot.setInterpreter(interpreter);
                 sgRoot.setNodeDefMap(components);
                 for (const [componentName, componentDef] of components.entries()) {

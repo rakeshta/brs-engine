@@ -1316,6 +1316,27 @@ describe.concurrent("cli scenegraph", () => {
         expect(lines).toContain("=== Idle Wait callFunc Complete ===");
     }, 30000);
 
+    it("Parses on a Task thread only the components the Task uses", async () => {
+        let command = ["node", brsCliPath, "-r task-lazy-components-app", "source/main.brs", "-c 0"].join(" ");
+
+        // The broken component makes the CLI exit non-zero, so the output comes off the rejection.
+        let stdout = "";
+        let stderr = "";
+        try {
+            ({ stdout, stderr } = await exec(command, {
+                cwd: path.join(__dirname, "resources"),
+            }));
+        } catch (err) {
+            stdout = err.stdout ?? "";
+            stderr = err.stderr ?? "";
+        }
+        const lines = stdout.split("\n").map((line) => line.trimEnd());
+        expect(lines).toContain("RESULT: 21 from base");
+        expect(lines).toContain("=== Task Lazy Components Complete ===");
+        // The render thread reports the broken component; the Task thread never parses it.
+        expect(`${stdout}${stderr}`.match(/Failed to set up component "Broken"/g)).toHaveLength(1);
+    }, 30000);
+
     it("Returns each reply to its own callFunc while the render thread relays calls to a busy Task", async () => {
         let command = ["node", brsCliPath, "-r task-nested-relay-callfunc-app", "source/main.brs", "-c 0"].join(" ");
 
