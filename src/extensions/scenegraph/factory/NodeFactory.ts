@@ -113,6 +113,8 @@ import {
     FloatArrayFieldInterpolator,
     ColorFieldInterpolator,
     Vector2DFieldInterpolator,
+    RokuAnalyticsNode,
+    RokuAnalyticsNodeType,
 } from "../nodes";
 import { Field } from "../nodes/Field";
 import { ComponentDefinition, ComponentNode } from "../parser/ComponentDefinition";
@@ -357,6 +359,8 @@ export class SGNodeFactory {
                 return new ColorFieldInterpolator([], name);
             case SGNodeType.Vector2DFieldInterpolator.toLowerCase():
                 return new Vector2DFieldInterpolator([], name);
+            case RokuAnalyticsNodeType.toLowerCase():
+                return RokuAnalyticsNode.isRequired() ? new RokuAnalyticsNode([], name) : undefined;
             default:
                 if (isSGNodeType(nodeType)) {
                     // Temporarily until all node types are implemented

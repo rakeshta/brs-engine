@@ -93,6 +93,7 @@ export * from "./FloatFieldInterpolator";
 export * from "./FloatArrayFieldInterpolator";
 export * from "./ColorFieldInterpolator";
 export * from "./Vector2DFieldInterpolator";
+export * from "./RokuAnalyticsNode";
 
 /** Enumeration of all SceneGraph node types. */
 export enum SGNodeType {
