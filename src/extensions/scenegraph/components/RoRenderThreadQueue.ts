@@ -21,6 +21,7 @@ import {
     RoDateTime,
     RoTimespan,
     StdlibArgument,
+    Stmt,
     ValueKind,
 } from "brs-engine";
 import { Node } from "../nodes";
@@ -282,6 +283,11 @@ export class RoRenderThreadQueue extends BrsComponent implements BrsValue {
             });
             try {
                 observer.call(subInterpreter, ...callArgs);
+            } catch (reason) {
+                // A `return` ends the handler; anything else is a real error.
+                if (!(reason instanceof Stmt.ReturnValue)) {
+                    throw reason;
+                }
             } finally {
                 interpreter.popFromStack();
                 interpreter.location = originalLocation;

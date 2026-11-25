@@ -1,3 +1,4 @@
+const path = require("path");
 const { execute, createMockStreams, resourceFile, allArgs } = require("./E2ETests");
 
 describe("SceneGraph node tests", () => {
@@ -14,6 +15,21 @@ describe("SceneGraph node tests", () => {
 
     afterAll(() => {
         vi.restoreAllMocks();
+    });
+
+    test("a bare `return` in init() ends only init()", async () => {
+        const root = outputStreams.root;
+        outputStreams.root = path.join(__dirname, "resources", "init-early-return");
+        try {
+            await execute([resourceFile("init-early-return", "source", "main.brs")], outputStreams);
+        } finally {
+            outputStreams.root = root;
+        }
+
+        const output = allArgs(outputStreams.stdout.write)
+            .map((arg) => arg.trimEnd())
+            .filter((arg) => arg !== "" && !arg.startsWith("[sg]"));
+        expect(output).toEqual(["reached: before return", "still running"]);
     });
 
     test("update-children-test.brs", async () => {

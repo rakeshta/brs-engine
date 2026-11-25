@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- An init() that ends with a bare `return` (see ../source/main.brs). -->
+<component name="InitEarlyReturn" extends="Node">
+    <interface>
+        <field id="reached" type="string" value="none" />
+    </interface>
+    <script type="text/brightscript"><![CDATA[
+        sub init()
+            m.top.reached = "before return"
+            if m.top.reached <> "" then
+                return
+            end if
+            m.top.reached = "after return"
+        end sub
+    ]]></script>
+</component>

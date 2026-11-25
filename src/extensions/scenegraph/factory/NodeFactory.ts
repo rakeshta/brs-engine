@@ -19,6 +19,7 @@ import {
     Uninitialized,
     ValueKind,
     RuntimeError,
+    Stmt,
 } from "brs-engine";
 import {
     AnimatedImage,
@@ -621,6 +622,12 @@ export function initializeNode(
                             interpreter.popFromStack();
                             interpreter.location = originalLocation;
                         } catch (err) {
+                            if (err instanceof Stmt.ReturnValue) {
+                                // A `return` just ends `init()`.
+                                interpreter.popFromStack();
+                                interpreter.location = originalLocation;
+                                return BrsInvalid.Instance;
+                            }
                             if (err instanceof RuntimeError) {
                                 interpreter.checkCrashDebug(err);
                             }
