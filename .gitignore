@@ -12,6 +12,7 @@ packages/scenegraph/types/
 packages/scenegraph/assets/
 node_modules*/
 out/
+/tmp/
 *.pkg
 *.bpk
 *.tgz
