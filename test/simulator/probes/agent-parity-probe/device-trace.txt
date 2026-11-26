@@ -1,0 +1,64 @@
+PROBE|000|boot|start|
+PROBE|A|A1 addFields categories=[AA]|before
+PROBE|A|A1 addFields categories=[AA]|after ret=true hasField=true type=roArray value=[{"id":1,"name":"Games"}]
+PROBE|A|A2 addFields categories=[str]|before
+PROBE|A|A2 addFields categories=[str]|after ret=true hasField=true type=roArray value=["a","b"]
+PROBE|A|A3 addFields categories=str|before
+PROBE|A|A3 addFields categories=str|after ret=true hasField=true type=roString value=a
+PROBE|A|A4 addFields category=AA|before
+PROBE|A|A4 addFields category=AA|after ret=true hasField=true type=roAssociativeArray value={"id":1,"name":"Games"}
+PROBE|A|A5 addFields category=str|before
+PROBE|A|A5 addFields category=str|after ret=true hasField=true type=roString value=Games
+PROBE|A|A6 addFields category=int|before
+PROBE|A|A6 addFields category=int|after ret=true hasField=true type=roInt value=5
+PROBE|A|A7 setFields categories=[AA]|before
+PROBE|A|A7 setFields categories=[AA]|after ret=true hasField=true type=roArray value=[""]
+PROBE|A|A8 update categories=[AA]|before
+PROBE|A|A8 update categories=[AA]|after ret=void hasField=true type=roArray value=[""]
+PROBE|A|A9 dot categories=[AA]|before
+PROBE|A|A9 dot categories=[AA]|after ret=n/a hasField=true type=roArray value=[""]
+PROBE|A|A10 setField category=AA|before
+=================================================================
+Warning occurred while setting a field of an RoSGNode
+-- Tried to set nonexistent field "category" of a "ContentNode" node
+   at line 76 of file pkg:/components/ProbeScene.xml
+PROBE|A|A10 setField category=AA|after ret=false hasField=false type=Invalid value=invalid
+PROBE|A|A11 addFields custom=[AA]|before
+PROBE|A|A11 addFields custom=[AA]|after ret=true hasField=true type=roArray value=[{"id":1}]
+PROBE|A|A12 dot category=AA|before
+   at line 78 of file pkg:/components/ProbeScene.xml
+PROBE|A|A12 dot category=AA|after ret=n/a hasField=false type=Invalid value=invalid
+PROBE|A|A13 setFields category=AA|before
+PROBE|A|A13 setFields category=AA|after ret=true hasField=false type=Invalid value=invalid
+PROBE|A|A14 dot category=int|before
+PROBE|A|A14 dot category=int|after ret=n/a hasField=false type=Invalid value=invalid
+PROBE|A|A15 dot categories=str|before
+PROBE|A|A15 dot categories=str|after ret=n/a hasField=true type=roArray value=["a"]
+PROBE|A|A16 dot title=AA|before
+PROBE|A|A16 dot title=AA|after ret=n/a hasField=true type=roString value=
+PROBE|A|A17 fresh|hasField category=false categories=true title=true getField(category) type=Invalid dot type=Invalid
+PROBE|A|A18 then dot str|before
+BRIGHTSCRIPT: ERROR: roSGNode.AddReplace: "category": Type mismatch: pkg:/components/ProbeScene.xml(46)
+PROBE|A|A18 then dot str|after type=roAssociativeArray value={"id":1}
+PROBE|A|A19 then addFields str|before
+PROBE|A|A19 then addFields str|after type=roAssociativeArray value={"id":1}
+PROBE|A|A20 getFields|keys=["category","change","focusable","focusedChild","id"]
+PROBE|B|render|hasField sess=true late=true
+PROBE|task|B.task.hasField|sess=true late=true plain=true
+PROBE|task|B.task.read|sess type=Invalid plain=roString:p
+PROBE|task|B.task.set-index|before
+PROBE|B|render|observed sess={"expiresms":1,"id":"t1"}
+PROBE|task|B.task.set-index|after sess={"expiresms":1,"id":"t1"}
+PROBE|task|B.task.set-dot|before
+PROBE|B|render|observed sess={"expiresms":2,"id":"t2"}
+PROBE|task|B.task.set-dot|after sess={"expiresms":2,"id":"t2"}
+PROBE|task|B.task.set-late|before
+PROBE|task|B.task.set-late|after late={"id":"t3"}
+PROBE|task|B.task.set-missing|before
+-- Tried to set nonexistent field "missing" of a "Node" node
+   at line 23 of file pkg:/components/ProbeTask.xml
+PROBE|task|B.task.set-missing|after hasField=false
+PROBE|task|B.task|done
+PROBE|B|render|final sess={"expiresms":2,"id":"t2"} late={"id":"t3"} missing=false
+PROBE|002|await|capture|name=rowlist|
+PROBE|003|done||

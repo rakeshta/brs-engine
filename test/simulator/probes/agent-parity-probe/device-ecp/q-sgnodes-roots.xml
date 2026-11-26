@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<sgnodes>
+	<timestamp>1795650637491</timestamp>
+	<channel-id>dev</channel-id>
+	<channel-title>Agent Parity Probe</channel-title>
+	<channel-version>1.0.0</channel-version>
+	<Root_Nodes node-count="8">
+		<Default focused="false" focusable="false" children="0" visible="true" opacity="100" name="" index="0" thread="render" />
+		<ProbeScene children="0" extends="Scene" focused="true" focusable="true" rcid="0" bounds="{0, 0, 1920, 1080}" _sn="1" osref="4" bscref="0" />
+		<ProbeItem children="1" extends="Group" focusable="true" rcid="0" _sn="2" osref="2" bscref="0" />
+		<ProbeItem children="1" extends="Group" focusable="true" rcid="0" _sn="3" osref="2" bscref="0" />
+		<ProbeItem children="1" extends="Group" focusable="true" rcid="0" _sn="4" osref="2" bscref="0" />
+		<ProbeItem children="1" extends="Group" focusable="true" rcid="0" _sn="5" osref="2" bscref="0" />
+		<ProbeItem children="1" extends="Group" focusable="true" rcid="0" _sn="6" osref="2" bscref="0" />
+		<ProbeItem children="1" extends="Group" focusable="true" rcid="0" _sn="7" osref="2" bscref="0" />
+	</Root_Nodes>
+	<status>OK</status>
+</sgnodes>

@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ProbeScene" extends="Scene">
+    <children>
+        <RowList id="rows" translation="[96, 300]" itemComponentName="ProbeItem" numRows="2"
+            itemSize="[1728, 200]" rowItemSize="[[300, 160]]" rowItemSpacing="[[24, 0]]"
+            rowFocusAnimationStyle="floatingFocus" showRowLabel="[false]" />
+    </children>
+    <script type="text/brightscript">
+    <![CDATA[
+    sub init()
+        m.seq = 0
+        emit("boot", "start")
+        sectionA()
+        sectionB()
+        m.timer = CreateObject("roSGNode", "Timer")
+        m.timer.duration = 4
+        m.timer.observeField("fire", "sectionC")
+        m.timer.control = "start"
+    end sub
+
+    ' --- A: ContentNode fields that already exist, given values of another type ---
+    sub sectionA()
+        caseA("A1 addFields categories=[AA]", "addFields", "categories", [{ id: 1, name: "Games" }])
+        caseA("A2 addFields categories=[str]", "addFields", "categories", ["a", "b"])
+        caseA("A3 addFields categories=str", "addFields", "categories", "a")
+        caseA("A4 addFields category=AA", "addFields", "category", { id: 1, name: "Games" })
+        caseA("A5 addFields category=str", "addFields", "category", "Games")
+        caseA("A6 addFields category=int", "addFields", "category", 5)
+        caseA("A7 setFields categories=[AA]", "setFields", "categories", [{ id: 1 }])
+        caseA("A8 update categories=[AA]", "update", "categories", [{ id: 1 }])
+        caseA("A9 dot categories=[AA]", "dot", "categories", [{ id: 1 }])
+        caseA("A10 setField category=AA", "setField", "category", { id: 1 })
+        ' A custom field that does not exist yet takes the value's type.
+        caseA("A11 addFields custom=[AA]", "addFields", "customList", [{ id: 1 }])
+        caseA("A12 dot category=AA", "dot", "category", { id: 1 })
+        caseA("A13 setFields category=AA", "setFields", "category", { id: 1 })
+        caseA("A14 dot category=int", "dot", "category", 5)
+        caseA("A15 dot categories=str", "dot", "categories", "a")
+        caseA("A16 dot title=AA", "dot", "title", { id: 1 })
+        fresh = CreateObject("roSGNode", "ContentNode")
+        print "PROBE|A|A17 fresh|hasField category=" + fresh.hasField("category").toStr() + " categories=" + fresh.hasField("categories").toStr() + " title=" + fresh.hasField("title").toStr() + " getField(category) type=" + type(fresh.getField("category")) + " dot type=" + type(fresh.category)
+        ' Kick's order: addFields gives category the object type, then later writes reuse the field.
+        node = CreateObject("roSGNode", "ContentNode")
+        node.addFields({ category: { id: 1 } })
+        print "PROBE|A|A18 then dot str|before"
+        node.category = "Games"
+        print "PROBE|A|A18 then dot str|after type=" + type(node.category) + " value=" + valueText(node.category)
+        print "PROBE|A|A19 then addFields str|before"
+        node.addFields({ category: "Games" })
+        print "PROBE|A|A19 then addFields str|after type=" + type(node.category) + " value=" + valueText(node.category)
+        print "PROBE|A|A20 getFields|keys=" + FormatJson(sortedKeys(node.getFields()))
+    end sub
+
+    function sortedKeys(aa as Object) as Object
+        keys = []
+        for each k in aa
+            keys.push(k)
+        end for
+        keys.sort()
+        return keys
+    end function
+
+    sub caseA(label as String, how as String, field as String, value as Dynamic)
+        node = CreateObject("roSGNode", "ContentNode")
+        print "PROBE|A|" + label + "|before"
+        aa = {}
+        aa[field] = value
+        if how = "addFields"
+            r = node.addFields(aa)
+        else if how = "setFields"
+            r = node.setFields(aa)
+        else if how = "update"
+            node.update(aa)
+            r = "void"
+        else if how = "setField"
+            r = node.setField(field, value)
+        else
+            node[field] = value
+            r = "n/a"
+        end if
+        got = node.getField(field)
+        print "PROBE|A|" + label + "|after ret=" + retText(r) + " hasField=" + node.hasField(field).toStr() + " type=" + type(got) + " value=" + valueText(got)
+    end sub
+
+    function retText(v as Dynamic) as String
+        if type(v) = "roBoolean" or type(v) = "Boolean" then return v.toStr()
+        if v = invalid then return "invalid"
+        return v.toStr()
+    end function
+
+    function valueText(v as Dynamic) as String
+        if v = invalid then return "invalid"
+        t = type(v)
+        if t = "roArray" or t = "roAssociativeArray" then return FormatJson(v)
+        return v.toStr()
+    end function
+
+    ' --- B: a global field added on the render thread, written from a Task ---
+    sub sectionB()
+        m.global.addField("sess", "assocarray", false)
+        m.global.addFields({ plain: "p" })
+        m.global.observeField("sess", "onSess")
+        m.task = CreateObject("roSGNode", "ProbeTask")
+        ' Added after the Task node exists, before it runs.
+        m.global.addField("late", "assocarray", false)
+        print "PROBE|B|render|hasField sess=" + m.global.hasField("sess").toStr() + " late=" + m.global.hasField("late").toStr()
+        m.task.control = "run"
+    end sub
+
+    sub onSess()
+        print "PROBE|B|render|observed sess=" + valueText(m.global.sess)
+    end sub
+
+    ' --- C: a RowList wider than the screen, for the UI tree and the ECP queries ---
+    sub sectionC()
+        print "PROBE|B|render|final sess=" + valueText(m.global.sess) + " late=" + valueText(m.global.late) + " missing=" + m.global.hasField("missing").toStr()
+        content = CreateObject("roSGNode", "ContentNode")
+        for r = 0 to 1
+            row = content.createChild("ContentNode")
+            for c = 0 to 19
+                item = row.createChild("ContentNode")
+                item.title = "r" + r.toStr() + "c" + c.toStr()
+            end for
+        end for
+        rows = m.top.findNode("rows")
+        rows.content = content
+        rows.setFocus(true)
+        m.timer.unobserveField("fire")
+        m.timer.observeField("fire", "afterLayout")
+        m.timer.duration = 3
+        m.timer.control = "start"
+    end sub
+
+    sub afterLayout()
+        m.timer.unobserveField("fire")
+        emit("await", "capture|name=rowlist")
+        m.timer.observeField("fire", "finish")
+        m.timer.duration = 12
+        m.timer.control = "start"
+    end sub
+
+    sub finish()
+        emit("done", "")
+    end sub
+
+    sub emit(kind as String, detail as String)
+        m.seq++
+        s = m.seq.toStr()
+        while len(s) < 3
+            s = "0" + s
+        end while
+        if kind = "boot" then s = "000"
+        print "PROBE|" + s + "|" + kind + "|" + detail + "|"
+    end sub
+    ]]>
+    </script>
+</component>

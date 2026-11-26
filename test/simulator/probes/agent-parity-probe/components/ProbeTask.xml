@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ProbeTask" extends="Task">
+    <script type="text/brightscript">
+    <![CDATA[
+    sub init()
+        m.top.functionName = "probeRun"
+    end sub
+
+    sub probeRun()
+        g = m.global
+        probe("B.task.hasField", "sess=" + g.hasField("sess").toStr() + " late=" + g.hasField("late").toStr() + " plain=" + g.hasField("plain").toStr())
+        probe("B.task.read", "sess type=" + type(g.sess) + " plain=" + valueStr(g.plain))
+        probe("B.task.set-index", "before")
+        g["sess"] = { id: "t1", expiresMs: 1 }
+        probe("B.task.set-index", "after sess=" + valueStr(g.sess))
+        probe("B.task.set-dot", "before")
+        g.sess = { id: "t2", expiresMs: 2 }
+        probe("B.task.set-dot", "after sess=" + valueStr(g.sess))
+        probe("B.task.set-late", "before")
+        g["late"] = { id: "t3" }
+        probe("B.task.set-late", "after late=" + valueStr(g.late))
+        probe("B.task.set-missing", "before")
+        g["missing"] = { id: "t4" }
+        probe("B.task.set-missing", "after hasField=" + g.hasField("missing").toStr())
+        probe("B.task", "done")
+    end sub
+
+    function valueStr(v as Dynamic) as String
+        if v = invalid then return "invalid"
+        if type(v) = "roAssociativeArray" then return FormatJson(v)
+        return type(v) + ":" + v.toStr()
+    end function
+
+    sub probe(what as String, detail as String)
+        print "PROBE|task|" + what + "|" + detail
+    end sub
+    ]]>
+    </script>
+</component>

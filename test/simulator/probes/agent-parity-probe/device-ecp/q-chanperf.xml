@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<chanperf>
+	<timestamp>1795650638532</timestamp>
+	<plugin>
+		<cpu-percent>
+			<duration-seconds>1.000000</duration-seconds>
+			<user>0.0</user>
+			<sys>0.0</sys>
+		</cpu-percent>
+		<proc-stat>
+			<utime>48</utime>
+			<stime>24</stime>
+			<cutime>0</cutime>
+			<cstime>0</cstime>
+			<minflt>2156</minflt>
+			<majflt>5</majflt>
+			<cminflt>0</cminflt>
+			<cmajflt>0</cmajflt>
+			<starttime>912013</starttime>
+			<state>S</state>
+			<clk-tck>100</clk-tck>
+		</proc-stat>
+		<memory>
+			<used>31903744</used>
+			<res>31903744</res>
+			<anon>3571712</anon>
+			<swap>0</swap>
+			<file>28213248</file>
+			<shared>118784</shared>
+			<limit>513802240</limit>
+		</memory>
+		<id>dev</id>
+	</plugin>
+	<status>OK</status>
+</chanperf>
