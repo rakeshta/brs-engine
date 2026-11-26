@@ -1,5 +1,5 @@
 import { BrsComponent } from "./brsTypes";
-import { AppPayload, TaskPayload } from "./common";
+import { AppPayload, TaskPayload, TaskPrepPayload } from "./common";
 import { Interpreter } from "./interpreter";
 
 export type BrsExtensionFactory = () => BrsExtension;
@@ -13,7 +13,10 @@ export interface BrsExtension {
     readonly name: string;
     readonly version: string;
     onInit?(interpreter: Interpreter): void;
-    onBeforeExecute?(interpreter: Interpreter, payload: AppPayload | TaskPayload): void | Promise<void>;
+    onBeforeExecute?(
+        interpreter: Interpreter,
+        payload: AppPayload | TaskPayload | TaskPrepPayload
+    ): void | Promise<void>;
     updateSourceMap?(sourceMap: Map<string, string>): void;
     tick?(interpreter: Interpreter): void;
     /** Each pass of a message loop (`wait`/`GetMessage`/`PeekMessage` on any `roMessagePort`), before

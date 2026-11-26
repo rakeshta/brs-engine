@@ -14,8 +14,10 @@ import {
     isRendezvousEvent,
     isTaskData,
     isThreadUpdate,
+    SupportedExtension,
     TaskData,
     TaskPayload,
+    TaskPrepPayload,
     TaskState,
     ThreadUpdate,
 } from "../core/common";
@@ -32,6 +34,17 @@ import { handleBridgeCommand, disposeBridgesForRealm } from "./bridgeHost";
  * Reaching it no longer drops the task: see `pendingTasks`.
  */
 const MAX_TASKS = 30;
+
+/**
+ * Workers kept loading the running app ahead of Task launches. A launch takes one over and skips the
+ * engine and app loading (about half a second), which on a device takes a few milliseconds. Apps
+ * start several Tasks at once when a screen opens, so a single spare would serve only the first.
+ */
+const SPARE_TASK_WORKERS = 3;
+
+/** A worker loading an app ahead of a Task launch, with its background worker connection. */
+type SpareWorker = { worker: Worker; background: number | undefined; payload: AppPayload };
+const spareWorkers: SpareWorker[] = [];
 
 // Active Tasks
 const tasks: Map<number, Worker> = new Map();
@@ -151,8 +164,11 @@ function runTask(taskData: TaskData, currentPayload: AppPayload) {
         );
         return;
     }
-    const taskWorker = new Worker(brsWrkLib);
-    taskWorker.addEventListener("message", taskCallback);
+    const spare = takeSpareWorker(currentPayload);
+    const taskWorker = spare?.worker ?? new Worker(brsWrkLib);
+    if (!spare) {
+        taskWorker.addEventListener("message", taskCallback);
+    }
     tasks.set(taskData.id, taskWorker);
     if (taskData.fanout instanceof SharedArrayBuffer) {
         // Phase 3b (direct mode): the render thread owns the render→task fan-out buffer; forward it
@@ -175,10 +191,66 @@ function runTask(taskData: TaskData, currentPayload: AppPayload) {
         extZip: currentPayload.extZip,
         password: currentPayload.password,
     };
-    notifyAll("debug", `[task:api] Calling Task worker: ${taskData.id}, ${taskData.name}`);
-    taskWorker.postMessage(sharedBuffer);
-    backgroundThreads.set(taskData.id, connectBackground(taskWorker, brsWrkLib));
+    notifyAll("debug", `[task:api] Calling Task worker: ${taskData.id}, ${taskData.name}${spare ? " (prepared)" : ""}`);
+    if (spare) {
+        backgroundThreads.set(taskData.id, spare.background);
+    } else {
+        taskWorker.postMessage(sharedBuffer);
+        backgroundThreads.set(taskData.id, connectBackground(taskWorker, brsWrkLib));
+    }
     taskWorker.postMessage(taskPayload);
+    prepareTaskWorkers(currentPayload);
+}
+
+/**
+ * Keeps `SPARE_TASK_WORKERS` workers loading the app for its next Task launches. Only SceneGraph apps
+ * have Tasks.
+ * @param payload The running app's payload
+ */
+export function prepareTaskWorkers(payload: AppPayload) {
+    if (!payload.extensions?.includes(SupportedExtension.SceneGraph)) {
+        return;
+    }
+    while (spareWorkers.length < SPARE_TASK_WORKERS) {
+        const worker = new Worker(brsWrkLib);
+        worker.addEventListener("message", taskCallback);
+        worker.postMessage(sharedBuffer);
+        const background = connectBackground(worker, brsWrkLib);
+        const prepPayload: TaskPrepPayload = {
+            prepare: true,
+            device: payload.device,
+            manifest: payload.manifest,
+            extensions: payload.extensions,
+            paths: payload.paths,
+            pkgZip: payload.pkgZip,
+            extZip: payload.extZip,
+            password: payload.password,
+        };
+        worker.postMessage(prepPayload);
+        spareWorkers.push({ worker, background, payload });
+    }
+}
+
+/**
+ * Takes the oldest spare worker loading this app, discarding any left from another app.
+ * @param payload The running app's payload
+ * @returns The spare worker, or undefined when there is none for this app
+ */
+function takeSpareWorker(payload: AppPayload): SpareWorker | undefined {
+    if (spareWorkers.some((spare) => spare.payload !== payload)) {
+        discardSpareWorkers();
+    }
+    return spareWorkers.shift();
+}
+
+/** Terminates the spare workers. */
+function discardSpareWorkers() {
+    for (const spare of spareWorkers) {
+        spare.worker.removeEventListener("message", taskCallback);
+        spare.worker.terminate();
+        releaseBackground(spare.background);
+    }
+    spareWorkers.length = 0;
 }
 
 /**
@@ -225,6 +297,7 @@ function startPendingTasks() {
  * Resets all tasks by terminating workers and clearing state.
  */
 export function resetTasks() {
+    discardSpareWorkers();
     for (const [id, worker] of tasks) {
         worker?.removeEventListener("message", taskCallback);
         worker?.terminate();

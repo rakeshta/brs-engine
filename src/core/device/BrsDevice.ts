@@ -27,6 +27,9 @@ import {
     RegistryData,
     AppPayload,
     TaskPayload,
+    TaskPrepPayload,
+    TaskData,
+    isTaskPrepPayload,
     ExtVolInitialSize,
     ExtVolMaxSize,
     BufferType,
@@ -52,6 +55,9 @@ const idleCell = new Int32Array(new SharedArrayBuffer(4));
 
 /** How often the render thread reports its figures to the performance overlay. */
 const PerfReportMs = 1000;
+
+/** The tmp: volume a prepared Task mounts until its task brings the starting thread's. */
+const PreparedTmpSize = 64 * 1024;
 
 /** A screen that can own the display: an `roScreen`, or a SceneGraph screen registered by its extension. */
 export interface DisplayScreen {
@@ -164,7 +170,9 @@ export class BrsDevice {
      * Sets up the file system with provided application payload and memory volumes.
      * @param payload Partial application/task payload with device and zip information
      */
-    static setupFileSystem(payload: Partial<AppPayload & TaskPayload>) {
+    static setupFileSystem(payload: Partial<AppPayload & TaskPayload> | TaskPrepPayload) {
+        const prepared = isTaskPrepPayload(payload);
+        const taskData = prepared ? undefined : payload.taskData;
         if (payload.device === undefined) {
             throw new Error("Device information is required to setup the file system.");
         }
@@ -178,15 +186,16 @@ export class BrsDevice {
         if (payload.device.cacheFSBuffer) {
             this.cacheFS = payload.device.cacheFSBuffer;
         }
-        if (!payload.taskData) {
+        if (!taskData && !prepared) {
             // App launch: no other thread has the volume mounted yet.
             this.fileSystem.compactCacheFS(this.getCacheFS());
         }
         try {
             this.fileSystem.setup(
                 payload.device.assets,
-                payload.taskData?.tmp ?? this.getTmpVolume(),
-                payload.taskData?.cacheFS ?? this.getCacheFS(),
+                // A prepared Task gets its starting thread's tmp: with its task (mountTaskVolumes).
+                taskData?.tmp ?? (prepared ? new SharedArrayBuffer(PreparedTmpSize) : this.getTmpVolume()),
+                taskData?.cacheFS ?? this.getCacheFS(),
                 payload.pkgZip,
                 this.extVolMounted ? this.extVolume.loadData() : undefined,
                 payload.root,
@@ -194,6 +203,21 @@ export class BrsDevice {
             );
         } catch (err: any) {
             this.stderr.write(`error,[BrsDevice] Error setting up file system: ${err.message}`);
+        }
+    }
+
+    /**
+     * Mounts the tmp: and cachefs: volumes of the thread that started a prepared Task.
+     * @param taskData The task's data, holding the volumes' buffers
+     */
+    static mountTaskVolumes(taskData: TaskData) {
+        try {
+            this.fileSystem.mountMemoryVolumes(
+                taskData.tmp ?? this.getTmpVolume(),
+                taskData.cacheFS ?? this.getCacheFS()
+            );
+        } catch (err: any) {
+            this.stderr.write(`error,[BrsDevice] Error mounting the Task volumes: ${err.message}`);
         }
     }
 

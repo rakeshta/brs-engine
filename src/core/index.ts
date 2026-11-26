@@ -17,6 +17,8 @@ import {
     isAppPayload,
     TaskPayload,
     isTaskPayload,
+    TaskPrepPayload,
+    isTaskPrepPayload,
     SupportedExtension,
     ExtensionInfo,
     ExtVolInitialSize,
@@ -100,12 +102,14 @@ if (typeof onmessage !== "undefined") {
         if (isAppPayload(event.data)) {
             loadExtensions(event.data);
             executeFile(event.data, {}, true);
+        } else if (isTaskPrepPayload(event.data)) {
+            loadExtensions(event.data);
+            preparedTask = prepareTask(event.data);
         } else if (isTaskPayload(event.data)) {
             BrsDevice.stdout.write(
                 `debug,[core] Task payload received: ${event.data.taskData.id}:${event.data.taskData.name}`
             );
-            loadExtensions(event.data);
-            executeTask(event.data);
+            startTask(event.data);
         } else if (typeof event.data === "string" && event.data === "getVersion") {
             postMessage(`version,${packageInfo.version}`);
         } else if (isBackgroundMessage(event.data)) {
@@ -120,6 +124,26 @@ if (typeof onmessage !== "undefined") {
     };
 }
 
+/** The Task this worker is preparing ahead of its launch (see `TaskPrepPayload`). */
+let preparedTask: Promise<PreparedTask | undefined> | undefined;
+
+/**
+ * Runs a Task on the interpreter this worker prepared for it, or prepares one now.
+ * @param payload Task payload containing task configuration and source code
+ */
+async function startTask(payload: TaskPayload) {
+    if (preparedTask === undefined) {
+        loadExtensions(payload);
+        return executeTask(payload);
+    }
+    const prepared = await preparedTask;
+    preparedTask = undefined;
+    if (prepared) {
+        BrsDevice.mountTaskVolumes(payload.taskData);
+        runPreparedTask(prepared, payload);
+    }
+}
+
 // Keep track of loaded extensions to avoid duplicates
 const loadedExtensions = new Set<SupportedExtension>();
 
@@ -127,7 +151,7 @@ const loadedExtensions = new Set<SupportedExtension>();
  * Loads BrightScript extensions from the payload.
  * @param payload App or Task payload containing extension configuration
  */
-function loadExtensions(payload: AppPayload | TaskPayload) {
+function loadExtensions(payload: AppPayload | TaskPayload | TaskPrepPayload) {
     const extensions = payload.extensions;
     if (Array.isArray(extensions)) {
         for (const extension of extensions) {
@@ -782,12 +806,32 @@ export async function executeFile(
     return result;
 }
 
+/** A Task thread's interpreter with the app loaded, ready to run its task. */
+type PreparedTask = { interpreter: Interpreter; sourceResult: SourceResult };
+
 /**
  * Executes a BrightScript Task in a separate worker context.
  * @param payload Task payload containing task configuration and source code
  * @param customOptions Optional execution options to override defaults
  */
 export async function executeTask(payload: TaskPayload, customOptions?: Partial<ExecutionOptions>) {
+    const prepared = await prepareTask(payload, customOptions);
+    if (prepared) {
+        runPreparedTask(prepared, payload);
+    }
+}
+
+/**
+ * Loads the app into a new interpreter for a Task: mounts the file system, parses the source and
+ * runs the extensions' `onBeforeExecute`.
+ * @param payload Task payload, or the app's payload for a Task not yet launched
+ * @param customOptions Optional execution options to override defaults
+ * @returns The prepared interpreter and source, or undefined when the file system failed to mount
+ */
+async function prepareTask(
+    payload: TaskPayload | TaskPrepPayload,
+    customOptions?: Partial<ExecutionOptions>
+): Promise<PreparedTask | undefined> {
     if (isEncryptedPayload(payload)) {
         // Encrypted packages (.bpk) always run in Production mode (no debug instrumentation).
         payload.device.debugOnCrash = false;
@@ -804,7 +848,7 @@ export async function executeTask(payload: TaskPayload, customOptions?: Partial<
         BrsDevice.loadLocaleTerms();
     } catch (err: any) {
         BrsDevice.stderr.write(`error,[core] Error mounting File System on Task: ${err.message}`);
-        return;
+        return undefined;
     }
     // Setup the interpreter
     const interpreter = await createInterpreter(options);
@@ -820,7 +864,15 @@ export async function executeTask(payload: TaskPayload, customOptions?: Partial<
         }
     }
     await runBeforeExecuteHooks(interpreter, payload);
-    // Run the BrightScript Task
+    return { interpreter, sourceResult };
+}
+
+/**
+ * Runs a Task's function on its prepared interpreter.
+ * @param prepared The interpreter and source `prepareTask` loaded
+ * @param payload Task payload containing task configuration
+ */
+function runPreparedTask({ interpreter, sourceResult }: PreparedTask, payload: TaskPayload) {
     try {
         for (const ext of interpreter.extensions.values()) {
             if (ext.updateSourceMap) {
@@ -885,7 +937,7 @@ function attachExtensions(interpreter: Interpreter, extensions: BrsExtension[]) 
  * @param interpreter The interpreter instance
  * @param payload App or Task payload being executed
  */
-async function runBeforeExecuteHooks(interpreter: Interpreter, payload: AppPayload | TaskPayload) {
+async function runBeforeExecuteHooks(interpreter: Interpreter, payload: AppPayload | TaskPayload | TaskPrepPayload) {
     const extensions = instantiateExtensions();
     if (extensions.length > 0) {
         attachExtensions(interpreter, extensions);
@@ -919,11 +971,11 @@ interface SourceResult {
  * precompiled `pcode` entry in its file paths. Encrypted packages always run in Production mode.
  * @param payload the app or task payload to inspect
  */
-function isEncryptedPayload(payload: AppPayload | TaskPayload): boolean {
+function isEncryptedPayload(payload: AppPayload | TaskPayload | TaskPrepPayload): boolean {
     return Array.isArray(payload.paths) && payload.paths.some((p) => p.type === "pcode");
 }
 
-function setupPayload(interpreter: Interpreter, payload: AppPayload | TaskPayload): SourceResult {
+function setupPayload(interpreter: Interpreter, payload: AppPayload | TaskPayload | TaskPrepPayload): SourceResult {
     interpreter.setManifest(payload.manifest);
     BrsDevice.resetDisplay();
     if (payload.device.registryBuffer) {
@@ -982,7 +1034,7 @@ function setupInputParams(deepLinkMap: Map<string, string>, splashTime: number):
  * @param payload Payload with the source code, manifest and all the assets of the app
  * @returns SourceResult object with the source map or the pcode data
  */
-function setupPackageFiles(payload: AppPayload | TaskPayload): SourceResult {
+function setupPackageFiles(payload: AppPayload | TaskPayload | TaskPrepPayload): SourceResult {
     const result: SourceResult = { sourceMap: new Map<string, string>() };
     const fsys = BrsDevice.fileSystem;
     if (!fsys || !Array.isArray(payload.paths)) {

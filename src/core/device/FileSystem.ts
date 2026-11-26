@@ -132,6 +132,18 @@ export class FileSystem {
     }
 
     /**
+     * Replaces the tmp: and cachefs: volumes, keeping the others mounted.
+     * @param tmp ArrayBufferLike with the tmp: volume buffer
+     * @param cacheFS ArrayBufferLike with the cachefs: volume buffer
+     */
+    mountMemoryVolumes(tmp: ArrayBufferLike, cacheFS: ArrayBufferLike) {
+        if (zenFS.mounts.has("/tmp:")) zenFS.umount("tmp:");
+        zenFS.mount("tmp:", memoryFSMount(tmp));
+        if (zenFS.mounts.has("/cachefs:")) zenFS.umount("cachefs:");
+        zenFS.mount("cachefs:", memoryFSMount(cacheFS));
+    }
+
+    /**
      * Prepares the cachefs: volume the host keeps across app launches, before it is mounted. Clears a
      * write lock left by a worker terminated mid-write, and rebuilds the volume with only its live files
      * when rewritten or deleted data wastes a quarter of it (the buffer allocates by bumping) or when it

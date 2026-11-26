@@ -592,6 +592,29 @@ export function isTaskPayload(value: any): value is TaskPayload {
     );
 }
 
+/**
+ * An app's task payload without its task: a worker given one loads the app ahead of time, then runs
+ * the first TaskPayload it receives.
+ */
+export type TaskPrepPayload = Omit<TaskPayload, "taskData"> & { prepare: true };
+
+/**
+ * Type guard to check if a value is a TaskPrepPayload object.
+ * @param value The value to check
+ * @returns True if the value is a valid TaskPrepPayload
+ */
+export function isTaskPrepPayload(value: any): value is TaskPrepPayload {
+    return (
+        value &&
+        value.prepare === true &&
+        typeof value.device === "object" &&
+        value.manifest instanceof Map &&
+        Array.isArray(value.paths) &&
+        (value.pkgZip instanceof ArrayBuffer || value.pkgZip === undefined) &&
+        (value.extZip instanceof SharedArrayBuffer || value.extZip === undefined)
+    );
+}
+
 export enum TaskState {
     INIT,
     RUN,

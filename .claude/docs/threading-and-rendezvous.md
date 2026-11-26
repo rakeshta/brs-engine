@@ -241,6 +241,15 @@ A node's authoritative copy lives on its owner thread, so reading/writing a node
     `execTask` → `initializeTask` rebuilds the tree and invokes the task function. The `tick` hook drains
     incoming updates each iteration via `task.processThreadUpdate()`.
 
+    In the browser the API keeps `SPARE_TASK_WORKERS` workers per SceneGraph app already loading it
+    (`prepareTaskWorkers` in `src/api/task.ts`): each gets a `TaskPrepPayload` (the app payload without a
+    task), mounts `common:`/`pkg:`/`cachefs:`, parses the source and runs `onBeforeExecute`, then waits.
+    A launch takes the oldest one over: its `TaskPayload` only mounts the starting thread's `tmp:`
+    (`BrsDevice.mountTaskVolumes`) and runs `execTask`. That cuts a launch from ~550 ms (mostly bundle
+    evaluation, zip mounts and component parsing) to ~150 ms, which matters to apps that race a Task's
+    reply against a timer. A prepared worker must never compact `cachefs:` (only the app launch may),
+    and the extension still treats it as a Task (lazy component parsing). Node hosts start each Task cold.
+
     > **Activation ≠ launch — the two delivery paths must not overlap.** `control = "run"` runs
     > `activateTask` **synchronously** (allocating the direct buffers early and on purpose, so no write
     > falls back to the broker), which turns render→task fan-out on; `checkTaskRun` posts the payload only

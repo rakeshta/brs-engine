@@ -105,7 +105,15 @@ import {
     switchVideoState,
 } from "./video";
 import { subscribeControl, initControlModule, enableSendKeys, sendKey } from "./control";
-import { handleTaskData, handleThreadUpdate, initTaskModule, resetTasks, subscribeTask, taskCount } from "./task";
+import {
+    handleTaskData,
+    handleThreadUpdate,
+    initTaskModule,
+    prepareTaskWorkers,
+    resetTasks,
+    subscribeTask,
+    taskCount,
+} from "./task";
 import { handleBridgeCommand, disposeBridgesForRealm } from "./bridgeHost";
 import SharedObject from "../core/SharedObject";
 import { FrameReader, isFrameMessage } from "../core/FrameBuffer";
@@ -876,6 +884,7 @@ function runApp(payload: AppPayload) {
         appBackgroundThread = connectBackground(brsWorker, brsWrkLib);
         brsWorker.postMessage(payload);
         currentPayload = payload;
+        prepareTaskWorkers(payload);
         enableSendKeys(true);
     } catch (err: any) {
         apiException("error", `[api] Error running ${currentApp.title}: ${err.message}`);
