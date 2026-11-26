@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="Hud" extends="Group">
+    <children>
+        <Footer id="footer" />
+    </children>
+</component>

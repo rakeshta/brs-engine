@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The nested chain a player screen declares: View > Hud > Footer > Controls > buttonRow. -->
+<component name="Controls" extends="Group">
+    <children>
+        <Group id="buttonRow"><Label id="tag" text="hud" /></Group>
+    </children>
+</component>

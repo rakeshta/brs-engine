@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The same screen, but declaring the dialog in its XML after the view. -->
+<component name="ScreenWithDialog" extends="Group">
+    <children>
+        <View id="view" />
+        <Dialog id="dialog" visible="false" />
+    </children>
+</component>

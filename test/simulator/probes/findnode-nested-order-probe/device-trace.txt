@@ -1,0 +1,9 @@
+PROBE|000|boot|start|
+PROBE|000|boot|device model=Roku Streaming Stick Plus os=16.0|
+PROBE|001|appended-hidden|scene=hud screen=hud|task=hud
+PROBE|002|appended-visible|scene=hud screen=hud|task=hud
+PROBE|003|inserted-first|scene=dialog screen=dialog|task=dialog
+PROBE|004|declared-in-xml|scene=hud screen=hud|task=hud
+PROBE|005|dialog-only|scene=dialog screen=dialog|task=dialog
+PROBE|006|hud-only|scene=hud screen=hud|task=hud
+PROBE|999|done|

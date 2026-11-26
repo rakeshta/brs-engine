@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Looks the id up from a task thread, as an on-device test agent does. -->
+<component name="Finder" extends="Task">
+    <interface>
+        <field id="label" type="string" />
+        <field id="result" type="string" />
+    </interface>
+    <script type="text/brightscript">
+    <![CDATA[
+    sub init()
+        m.top.functionName = "lookUp"
+    end sub
+
+    sub lookUp()
+        found = m.top.getScene().findNode("buttonRow")
+        text = "invalid"
+        if found <> invalid then text = found.getChild(0).text
+        m.top.result = text
+    end sub
+    ]]>
+    </script>
+</component>

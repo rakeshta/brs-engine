@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+findNode Nested Order Probe.
+
+Question: when an id exists in two other components' internals, which node does scene.findNode
+return? Modeled on a player screen: the scene declares an outlet, a screen created at runtime holds
+an XML-declared View > Hud > Footer > Controls chain whose Controls declares "buttonRow" (5 levels
+below the screen), and a dialog with its own "buttonRow" (1 level below the dialog) is added to the
+screen. Each case prints the tag of the node found ("hud" or "dialog") from the render thread, from
+the screen, and from a task thread.
+
+Trace format: PROBE|<seq>|<case>|scene=<tag> screen=<tag>|task=<tag>
+-->
+<component name="ProbeScene" extends="Scene">
+    <children>
+        <Outlet id="outlet" />
+    </children>
+    <script type="text/brightscript">
+    <![CDATA[
+    sub init()
+        print "PROBE|000|boot|start|"
+        di = CreateObject("roDeviceInfo")
+        print "PROBE|000|boot|device model=" + di.GetModelDisplayName() + " os=" + di.GetOSVersion().major + "." + di.GetOSVersion().minor + "|"
+        m.seq = 0
+        m.cases = ["appended-hidden", "appended-visible", "inserted-first", "declared-in-xml", "dialog-only", "hud-only"]
+        m.caseIndex = -1
+        nextCase()
+    end sub
+
+    sub nextCase()
+        if m.screen <> invalid then m.top.findNode("outlet").removeChild(m.screen)
+        m.caseIndex = m.caseIndex + 1
+        if m.caseIndex >= m.cases.count()
+            print "PROBE|999|done|"
+            return
+        end if
+        name = m.cases[m.caseIndex]
+        outlet = m.top.findNode("outlet")
+        if name = "declared-in-xml"
+            m.screen = CreateObject("roSGNode", "ScreenWithDialog")
+            outlet.appendChild(m.screen)
+        else
+            m.screen = CreateObject("roSGNode", "Screen")
+            outlet.appendChild(m.screen)
+            dialog = invalid
+            if name <> "hud-only" then dialog = CreateObject("roSGNode", "Dialog")
+            if name = "appended-hidden" or name = "appended-visible" or name = "dialog-only" then m.screen.appendChild(dialog)
+            if name = "inserted-first" then m.screen.insertChild(dialog, 0)
+            if dialog <> invalid and name <> "appended-visible" then dialog.visible = false
+            if name = "dialog-only" then m.screen.removeChild(m.screen.getChild(0))
+        end if
+        m.result = "scene=" + tagOf(m.top.findNode("buttonRow")) + " screen=" + tagOf(m.screen.findNode("buttonRow"))
+        m.finder = CreateObject("roSGNode", "Finder")
+        m.finder.observeField("result", "onFinderResult")
+        m.finder.control = "run"
+    end sub
+
+    sub onFinderResult()
+        m.seq = m.seq + 1
+        print "PROBE|" + Right("00" + m.seq.toStr(), 3) + "|" + m.cases[m.caseIndex] + "|" + m.result + "|task=" + m.finder.result
+        nextCase()
+    end sub
+
+    function tagOf(node as Dynamic) as String
+        if node = invalid then return "invalid"
+        return node.getChild(0).text
+    end function
+    ]]>
+    </script>
+</component>
