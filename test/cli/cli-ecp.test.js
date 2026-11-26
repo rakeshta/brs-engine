@@ -298,4 +298,29 @@ describe.sequential("ECP keypress", () => {
         }
         expect(keyPresses()).toEqual(["KEY backspace true", "KEY enter true"]);
     }, 40000);
+
+    it("delivers every key of a burst sent faster than the app reads them", async () => {
+        const ecpPort = await reserveFreePort();
+        tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "brs-keypress-"));
+        const zipPath = path.join(tmpDir, "app.zip");
+        fs.writeFileSync(zipPath, zipFolder(path.join(__dirname, "resources", "ecp-keypress-app")));
+        server = spawnEcp([zipPath, "--ecp"], path.join(__dirname, "resources"), ecpPort);
+        let output = "";
+        server.stdout.on("data", (chunk) => (output += chunk.toString()));
+        await waitForStdout(server, "KEYS ready", 20000);
+
+        for (let i = 0; i < 10; i++) {
+            await httpPost(`http://127.0.0.1:${ecpPort}/keypress/Play`);
+        }
+
+        const playLines = () =>
+            output
+                .split("\n")
+                .map((line) => line.trim())
+                .filter((line) => line.startsWith("KEY play"));
+        for (let i = 0; i < 50 && playLines().length < 20; i++) {
+            await new Promise((resolve) => setTimeout(resolve, 200));
+        }
+        expect(playLines()).toEqual(Array.from({ length: 10 }, () => ["KEY play true", "KEY play false"]).flat());
+    }, 40000);
 });

@@ -8,6 +8,12 @@
 
     function onKeyEvent(key as String, press as Boolean) as Boolean
         print "KEY " + key + " " + press.toStr()
+        if key = "play"
+            ' A slow handler, so a burst of keys outruns the shared key buffer.
+            timer = CreateObject("roTimespan")
+            while timer.TotalMilliseconds() < 40
+            end while
+        end if
         return true
     end function
     ]]></script>

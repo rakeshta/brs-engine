@@ -182,45 +182,65 @@ export function sendKey(key: string, mod: number, type: RemoteType = RemoteType.
     } else if (rokuKeys.has(key.toLowerCase())) {
         const code = rokuKeys.get(key.toLowerCase());
         if (code !== undefined) {
-            const next = getNext();
-            Atomics.store(sharedArray, DataType.RID + next, type + index);
-            Atomics.store(sharedArray, DataType.MOD + next, mod);
-            Atomics.store(sharedArray, DataType.KEY + next, code + mod);
+            storeKeyEvent(type + index, code + mod, mod);
             notifyAll("control", { key: key.toLowerCase(), mod: mod });
         }
     } else if (key.slice(0, 4).toLowerCase() === "lit_") {
         if (key.slice(4).length === 1) {
-            const next = getNext();
-            Atomics.store(sharedArray, DataType.RID + next, type + index);
-            Atomics.store(sharedArray, DataType.MOD + next, mod);
-            Atomics.store(sharedArray, DataType.KEY + next, key.codePointAt(4)! + mod);
+            storeKeyEvent(type + index, key.codePointAt(4)! + mod, mod);
             notifyAll("control", { key: key, mod: mod });
         }
     }
 }
 
+/** Most key events held back while the shared key buffer is full; past it the oldest are dropped. */
+const MaxPendingKeyEvents = 64;
+/** Key events waiting for a free slot in the shared key buffer, oldest first, as [remote id, key, mod]. */
+const pendingKeyEvents: [number, number, number][] = [];
+let pendingKeyTimer: ReturnType<typeof setTimeout> | undefined;
+
 /**
- * Gets the next available slot in the key buffer.
- * Shifts buffer entries if full to make room.
- * @returns Index of next available key buffer slot
+ * Hands a key event to the interpreter. The shared buffer holds only a few events, so when the app reads
+ * them slower than they arrive the rest wait here, in order, rather than pushing out unread ones.
+ * @param remoteId Remote type plus remote index
+ * @param key Key code plus modifier
+ * @param mod Modifier value (0 for press, 100 for release)
  */
-function getNext() {
+function storeKeyEvent(remoteId: number, key: number, mod: number) {
+    pendingKeyEvents.push([remoteId, key, mod]);
+    if (pendingKeyEvents.length > MaxPendingKeyEvents) {
+        pendingKeyEvents.shift();
+    }
+    flushKeyEvents();
+}
+
+/** Moves waiting key events into free slots of the shared key buffer, retrying until all are in. */
+function flushKeyEvents() {
+    while (pendingKeyEvents.length > 0) {
+        const slot = freeKeySlot();
+        if (slot === undefined) {
+            pendingKeyTimer ??= setTimeout(() => {
+                pendingKeyTimer = undefined;
+                flushKeyEvents();
+            }, 10);
+            return;
+        }
+        const [remoteId, key, mod] = pendingKeyEvents.shift()!;
+        Atomics.store(sharedArray, DataType.RID + slot, remoteId);
+        Atomics.store(sharedArray, DataType.MOD + slot, mod);
+        Atomics.store(sharedArray, DataType.KEY + slot, key);
+    }
+}
+
+/** The offset of the first free slot in the shared key buffer, or undefined when it is full. */
+function freeKeySlot() {
     for (let i = 0; i < KeyBufferSize; i++) {
-        const next = i * KeyArraySpots;
-        if (Atomics.load(sharedArray, DataType.KEY + next) < 0) {
-            return next;
+        const slot = i * KeyArraySpots;
+        if (Atomics.load(sharedArray, DataType.KEY + slot) < 0) {
+            return slot;
         }
     }
-    // buffer full - shift RID/KEY/MOD together so a shifted key never ends up paired with a
-    // stale remote id or modifier from a different slot (they must stay in sync per event).
-    for (let i = 1; i < KeyBufferSize; i++) {
-        const prev = (i - 1) * KeyArraySpots;
-        const next = i * KeyArraySpots;
-        Atomics.store(sharedArray, DataType.RID + prev, Atomics.load(sharedArray, DataType.RID + next));
-        Atomics.store(sharedArray, DataType.KEY + prev, Atomics.load(sharedArray, DataType.KEY + next));
-        Atomics.store(sharedArray, DataType.MOD + prev, Atomics.load(sharedArray, DataType.MOD + next));
-    }
-    return (KeyBufferSize - 1) * KeyArraySpots;
+    return undefined;
 }
 
 // Input API
