@@ -271,7 +271,7 @@ function processRequest(ws: WebSocket, message: RawData) {
             launchApp(msg["param-channel-id"]);
             reply = `{${statusOK}}`;
         } else if (msg["request"] === "key-press") {
-            sendKeyPress(msg["param-key"], null);
+            pressKey(msg["param-key"]);
             reply = `{${statusOK}}`;
         } else {
             // Reply OK to any other request, including "request-events"
@@ -569,6 +569,7 @@ function sendExitApp(req: any, res: any) {
  * @param res - The HTTP response object
  */
 function sendKeyDown(req: any, res: any) {
+    releasePendingKey();
     sendKey(req.params.key, 0);
     res?.end();
 }
@@ -589,11 +590,39 @@ function sendKeyUp(req: any, res: any) {
  * @param res - The HTTP response object
  */
 function sendKeyPress(req: any, res: any) {
-    setTimeout(() => {
-        sendKey(req.params.key, 100);
-    }, 300);
-    sendKey(req.params.key, 0);
+    pressKey(req.params.key);
     res?.end();
+}
+
+/** The key up a key press has not sent yet. */
+let pendingKeyUp: { timer: NodeJS.Timeout; release: () => void } | undefined;
+
+/**
+ * Sends a key down now and its key up after 300ms.
+ * @param key - Roku key name
+ */
+function pressKey(key: string) {
+    releasePendingKey();
+    const release = () => sendKey(key, 100);
+    const timer = setTimeout(() => {
+        pendingKeyUp = undefined;
+        release();
+    }, 300);
+    pendingKeyUp = { timer, release };
+    sendKey(key, 0);
+}
+
+/**
+ * Sends the pending key up now. A remote releases a key before the next one goes down; a second
+ * press arriving inside the first one's hold would otherwise be read as the same press and dropped.
+ */
+function releasePendingKey() {
+    if (pendingKeyUp) {
+        clearTimeout(pendingKeyUp.timer);
+        const { release } = pendingKeyUp;
+        pendingKeyUp = undefined;
+        release();
+    }
 }
 
 // Content Generation Functions

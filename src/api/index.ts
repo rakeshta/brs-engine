@@ -615,6 +615,7 @@ export function requestRendezvousEvents(): { events: RendezvousEvent[]; dropCoun
  * @param index Optional remote index
  */
 export function sendKeyDown(key: string, remote?: RemoteType, index?: number) {
+    releasePendingKey();
     sendKey(key, 0, remote ?? RemoteType.ECP, index);
 }
 /**
@@ -634,10 +635,30 @@ export function sendKeyUp(key: string, remote?: RemoteType, index?: number) {
  * @param index Optional remote index
  */
 export function sendKeyPress(key: string, delay = 300, remote?: RemoteType, index?: number) {
-    setTimeout(function () {
-        sendKey(key, 100, remote ?? RemoteType.ECP, index);
+    releasePendingKey();
+    const release = () => sendKey(key, 100, remote ?? RemoteType.ECP, index);
+    const timer = setTimeout(() => {
+        pendingKeyUp = undefined;
+        release();
     }, delay);
+    pendingKeyUp = { timer, release };
     sendKey(key, 0, remote ?? RemoteType.ECP, index);
+}
+
+/** The key up a key press has not sent yet. */
+let pendingKeyUp: { timer: ReturnType<typeof setTimeout>; release: () => void } | undefined;
+
+/**
+ * Sends the pending key up now. A remote releases a key before the next one goes down; a second
+ * press arriving inside the first one's hold would otherwise be read as the same press and dropped.
+ */
+function releasePendingKey() {
+    if (pendingKeyUp) {
+        clearTimeout(pendingKeyUp.timer);
+        const { release } = pendingKeyUp;
+        pendingKeyUp = undefined;
+        release();
+    }
 }
 
 /**

@@ -236,3 +236,42 @@ describe.sequential("ECP input", () => {
         }
     }, 40000);
 });
+
+describe.sequential("ECP keypress", () => {
+    let server;
+    let tmpDir;
+
+    afterEach(() => {
+        server?.kill("SIGKILL");
+        server = undefined;
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+    });
+
+    it("delivers a second keypress sent while the first one is still held", async () => {
+        const ecpPort = await reserveFreePort();
+        tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "brs-keypress-"));
+        const zipPath = path.join(tmpDir, "app.zip");
+        fs.writeFileSync(zipPath, zipFolder(path.join(__dirname, "resources", "ecp-keypress-app")));
+        server = spawnEcp([zipPath, "--ecp"], path.join(__dirname, "resources"), ecpPort);
+        let output = "";
+        server.stdout.on("data", (chunk) => (output += chunk.toString()));
+        await waitForStdout(server, "KEYS ready", 20000);
+
+        // The second press must land a few frames after the first but inside its 300ms hold; 127.0.0.1
+        // rather than localhost, as an IPv6 fallback delay would push it past the hold.
+        await httpPost(`http://127.0.0.1:${ecpPort}/keypress/Down`);
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        await httpPost(`http://127.0.0.1:${ecpPort}/keypress/Down`);
+
+        const keyLines = () => output.split("\n").filter((line) => line.startsWith("KEY "));
+        for (let i = 0; i < 25 && keyLines().length < 4; i++) {
+            await new Promise((resolve) => setTimeout(resolve, 200));
+        }
+        expect(keyLines().map((line) => line.trim())).toEqual([
+            "KEY down true",
+            "KEY down false",
+            "KEY down true",
+            "KEY down false",
+        ]);
+    }, 40000);
+});
