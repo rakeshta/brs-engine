@@ -62,11 +62,15 @@ export interface UiElement {
     children: UiChild[];
 }
 
-/** A node a list lists at its own position: its `index` in the list, and whether it is the focused item. */
+/**
+ * A node a list lists at its own position: its `index` in the list, whether it is the focused item,
+ * and where the list last drew it, when the list positions items without moving them.
+ */
 export interface UiItem {
     node: Node;
     index: number;
     focused: boolean;
+    rect?: Rect;
 }
 
 /** One entry of {@link Node.getUiChildren}. */

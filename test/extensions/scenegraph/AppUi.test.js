@@ -3,8 +3,8 @@ const path = require("path");
 const scenegraph = require("../../../packages/scenegraph/lib/brs-sg.node.js");
 const core = require("../../../packages/node/bin/brs.node.js");
 
-const { sgRoot, SGNodeFactory, serializeAppUi } = scenegraph;
-const { BrsBoolean, BrsDevice, BrsString, Float, RoArray } = core;
+const { sgRoot, SGNodeFactory, serializeAppUi, getBrsValueFromFieldType, ComponentDefinition } = scenegraph;
+const { BrsBoolean, BrsDevice, BrsString, Float, Int32, Interpreter, RoArray } = core;
 
 function createNode(type, id) {
     const node = SGNodeFactory.createNode(type);
@@ -82,5 +82,49 @@ describe("ECP query/app-ui scene serialization", () => {
         expect(first).toMatch(/^\t<Poster .*index="0"/);
         expect(rectangle).toMatch(/^\t<Rectangle .*index="0"/);
         expect(second).toMatch(/^\t<Poster .*index="1"/);
+    });
+
+    test("places RowList rows within the list and items within their row, as a device does", () => {
+        const def = new ComponentDefinition("pkg:/components/ProbeItem.xml");
+        def.name = "ProbeItem";
+        def.xmlNode = { attr: { name: "ProbeItem", extends: "Rectangle" } };
+        sgRoot.setNodeDefMap(new Map([["probeitem", def]]));
+        try {
+            const scene = createNode("Scene");
+            scene.setResolution("FHD");
+            const list = createNode("RowList", "rows");
+            list.setValue("itemComponentName", new BrsString("ProbeItem"));
+            list.setValue("numRows", new Int32(2));
+            list.setValue("itemSize", getBrsValueFromFieldType("vector2d", "[1728,200]"));
+            list.setValue("rowItemSize", getBrsValueFromFieldType("vector2darray", "[[300,160]]"));
+            list.setValue("rowItemSpacing", getBrsValueFromFieldType("vector2darray", "[[24,0]]"));
+            const root = createNode("ContentNode");
+            for (let r = 0; r < 2; r++) {
+                const row = createNode("ContentNode");
+                for (let c = 0; c < 3; c++) {
+                    row.appendChildToParent(createNode("ContentNode"));
+                }
+                root.appendChildToParent(row);
+            }
+            list.setValue("content", root);
+            scene.appendChildToParent(list);
+            sgRoot.setScene(scene);
+            list.setNodeFocus(true);
+            const draw2D = new Proxy({}, { get: () => () => 0 });
+            list.renderNode(new Interpreter(), [96, 300], 0, 1, draw2D);
+
+            const lines = elementLines();
+            const rows = lines.filter((line) => line.includes("<RowListItem"));
+            expect(rows[0]).toMatch(/name="Row" focusable="true" .*focused="true"/);
+            expect(rows[0]).toContain('bounds="{0, 0, 1728, 200}"');
+            expect(rows[1]).toContain('bounds="{0, 200, 1728, 200}"');
+            expect(lines.find((line) => line.includes("<MarkupGrid"))).toContain('focusItem="0"');
+            const items = lines.filter((line) => line.includes("<ProbeItem"));
+            expect(items[0]).toMatch(/focusable="true" .*bounds="\{0, 0, 300, 160\}"/);
+            expect(items[1]).toContain('bounds="{324, 0, 300, 160}"');
+            expect(items[2]).toContain('bounds="{648, 0, 300, 160}"');
+        } finally {
+            sgRoot.setNodeDefMap(new Map());
+        }
     });
 });

@@ -100,7 +100,8 @@ function serializeNode(node: Node, state: SerializeState, children?: UiChild[]) 
     if (focusChain.has(node) || item?.focused) {
         attrs.push(`focused="true"`);
     }
-    if (node.isFocusable()) {
+    // A list's items take focus from the list, so a device reports them all focusable.
+    if (node.isFocusable() || item) {
         attrs.push(`focusable="true"`);
     }
     if (node.getValueJS("visible") === false) {
@@ -114,7 +115,7 @@ function serializeNode(node: Node, state: SerializeState, children?: UiChild[]) 
     if (Array.isArray(translation) && (translation[0] || translation[1])) {
         attrs.push(`translation="{${formatNumber(translation[0])}, ${formatNumber(translation[1])}}"`);
     }
-    const rect = node.rectToParent;
+    const rect = item?.rect ?? node.rectToParent;
     if (rect.width > 0 || rect.height > 0) {
         const bounds = [rect.x, rect.y, rect.width, rect.height].map(formatNumber).join(", ");
         attrs.push(`bounds="{${bounds}}"`);

@@ -110,17 +110,35 @@ export class RowList extends ArrayGrid {
                 children.push({ tag: "Label", attrs: { text: `${focusedCol + 1} of ${numCols}` }, children: [] });
             }
             const items = comps.flatMap((comp, col) =>
-                comp ? [{ node: comp, index: col, focused: rowFocused && col === focusedCol }] : []
+                comp
+                    ? [
+                          {
+                              node: comp,
+                              index: col,
+                              focused: rowFocused && col === focusedCol,
+                              rect: this.uiItemRects.get(comp),
+                          },
+                      ]
+                    : []
             );
-            children.push({ tag: "MarkupGrid", attrs: { count: String(numCols) }, children: items });
-            const attrs: Record<string, string> = { index: String(rowIndex) };
+            const gridAttrs = { focusable: "true", count: String(numCols), focusItem: String(focusedCol) };
+            children.push({ tag: "MarkupGrid", attrs: gridAttrs, children: items });
+            const attrs: Record<string, string> = { name: "Row", focusable: "true", index: String(rowIndex) };
             if (rowFocused) {
                 attrs.focused = "true";
+            }
+            const rowRect = this.uiRowRects[rowIndex];
+            if (rowRect) {
+                attrs.bounds = `{${[rowRect.x, rowRect.y, rowRect.width, rowRect.height].map(Math.round).join(", ")}}`;
             }
             rows.push({ tag: "RowListItem", attrs, children });
         }
         return rows;
     }
+    /** Where each row (relative to the list) and each item (relative to its row's grid) last rendered. */
+    private readonly uiRowRects: Rect[] = [];
+    private readonly uiItemRects = new WeakMap<Node, Rect>();
+    private uiGridOrigin = { x: 0, y: 0 };
     /** The `rowTitleComponentName` instance of each row, by row index. */
     private readonly rowTitleComps: Group[] = [];
     /** Set once `rowTitleComponentName` failed to create (logged once); cleared when the name changes. */
@@ -1395,6 +1413,13 @@ export class RowList extends ArrayGrid {
         }
         const bandHeight = this.rowBandHeight(rowIndex, showLabel, showCounter);
         context.itemRect.y = rowTopY + bandHeight;
+        this.uiRowRects[rowIndex] = {
+            x: 0,
+            y: rowTopY - context.rect.y,
+            width: context.itemSize[0],
+            height: rowHeight,
+        };
+        this.uiGridOrigin = { x: context.rect.x, y: context.itemRect.y };
 
         // Apply horizontal offset and render items
         const xOffset = this.getRowXOffset(rowIndex);
@@ -1830,6 +1855,12 @@ export class RowList extends ArrayGrid {
             this.logItemCompFailure();
             return;
         }
+        this.uiItemRects.set(itemComp, {
+            x: itemRect.x - this.uiGridOrigin.x,
+            y: itemRect.y - this.uiGridOrigin.y,
+            width: itemRect.width,
+            height: itemRect.height,
+        });
         // Re-apply the per-item size every frame. The item component's width/height are otherwise
         // only set at creation time (createItemComponent); if item [0] is first created while the
         // list is still using its full-width `itemSize` fallback (before the app assigns the real

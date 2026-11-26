@@ -190,13 +190,13 @@ describe.sequential("ECP query/app-ui", () => {
         const rows = xml.split("<RowListItem").slice(1);
         expect(rows).toHaveLength(2);
         // Only the focused row is marked focused and shows its "N of M" counter.
-        expect(rows[0]).toMatch(/^ children="3" index="0" focused="true">/);
+        expect(rows[0]).toMatch(/^ children="3" name="Row" focusable="true" index="0" focused="true" bounds=/);
         expect(rows[0]).toMatch(/<Label text="Row A" /);
         expect(rows[0]).toMatch(/<Label text="1 of 3" /);
-        expect(rows[0]).toMatch(/<MarkupGrid children="3" count="3"/);
+        expect(rows[0]).toMatch(/<MarkupGrid children="3" focusable="true" count="3" focusItem="0"/);
         expect(rows[0]).toMatch(/<RowItem [^>]*focused="true"[^>]*index="0"/);
         expect(rows[0]).toMatch(/<RowItem (?![^>]*focused)[^>]*index="2"/);
-        expect(rows[1]).toMatch(/^ children="2" index="1">/);
+        expect(rows[1]).toMatch(/^ children="2" name="Row" focusable="true" index="1" bounds=/);
         expect(rows[1]).toMatch(/<Label text="Row B" /);
         expect(rows[1]).not.toContain("of 3");
     }, 30000);
