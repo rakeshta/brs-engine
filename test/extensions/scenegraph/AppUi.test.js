@@ -143,6 +143,26 @@ describe("ECP query/app-ui scene serialization", () => {
             expect(items[2]).toContain('bounds="{648, 0, 300, 160}"');
         });
 
+        test("marks each row's current item, and keeps the current row marked after focus leaves", () => {
+            const list = renderRowList(rowContent(2, 3));
+            sgRoot.scene.setNodeFocus(true);
+
+            const lines = elementLines();
+            const rows = lines.filter((line) => line.includes("<RowListItem"));
+            expect(rows[0]).toContain('focused="true"');
+            expect(rows[1]).not.toContain('focused="true"');
+            const items = lines.filter((line) => line.includes("<ProbeItem"));
+            expect(items.map((line) => line.includes('focused="true"'))).toEqual([
+                true,
+                false,
+                false,
+                true,
+                false,
+                false,
+            ]);
+            expect(list.isChildrenFocused()).toBe(false);
+        });
+
         test("leaves out the components of items the content no longer has", () => {
             const list = renderRowList(rowContent(2, 3));
             list.setValue("content", rowContent(1, 2));

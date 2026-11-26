@@ -86,10 +86,12 @@ export class RowList extends ArrayGrid {
     /**
      * A device lists each rendered row as a `RowListItem`, holding the row's title (its label, or its
      * `rowTitleComponentName` component), the focused row's "N of M" counter, and a `MarkupGrid` with
-     * the row's item components at their column index.
+     * the row's item components at their column index. The list's current row and each row's current
+     * item stay marked `focused` while focus is elsewhere (test/simulator/probes/agent-parity-probe).
      */
     protected uiItems(): UiChild[] {
-        const focusedRow = sgRoot.focused === this || this.isChildrenFocused() ? this.stepRow() : -1;
+        const focusedRow = this.stepRow();
+        const listFocused = sgRoot.focused === this || this.isChildrenFocused();
         const rows: UiElement[] = [];
         for (const [rowIndex, allComps] of this.rowItemComps.entries()) {
             // Item components are reused by position, so a row or column the content no longer has
@@ -109,7 +111,12 @@ export class RowList extends ArrayGrid {
             } else if (title !== "" && this.resolveBoolean(this.getValueJS("showRowLabel"), rowIndex, false)) {
                 children.push({ tag: "Label", attrs: { text: title }, children: [] });
             }
-            if (rowFocused && numCols > 0 && this.resolveBoolean(this.getValueJS("showRowCounter"), rowIndex, false)) {
+            if (
+                listFocused &&
+                rowFocused &&
+                numCols > 0 &&
+                this.resolveBoolean(this.getValueJS("showRowCounter"), rowIndex, false)
+            ) {
                 children.push({ tag: "Label", attrs: { text: `${focusedCol + 1} of ${numCols}` }, children: [] });
             }
             const items = comps.flatMap((comp, col) =>
@@ -118,7 +125,7 @@ export class RowList extends ArrayGrid {
                           {
                               node: comp,
                               index: col,
-                              focused: rowFocused && col === focusedCol,
+                              focused: col === focusedCol,
                               rect: this.uiItemRects.get(comp),
                           },
                       ]
