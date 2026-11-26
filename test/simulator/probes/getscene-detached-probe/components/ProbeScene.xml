@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ProbeScene" extends="Scene">
+    <interface>
+        <field id="done" type="boolean" alwaysNotify="true" />
+    </interface>
+    <children>
+        <Group id="screenRoot">
+            <Group id="inner">
+                <Rectangle id="leaf" width="10" height="10" />
+            </Group>
+        </Group>
+    </children>
+    <script type="text/brightscript">
+<![CDATA[
+sub init()
+    out("never-parented-group", CreateObject("roSGNode", "Group").getScene())
+    out("never-parented-custom", CreateObject("roSGNode", "ProbeChild").getScene())
+    custom = CreateObject("roSGNode", "ProbeChild")
+    out("never-parented-custom-own-m-top", custom.callFunc("ownScene"))
+
+    root = m.top.findNode("screenRoot")
+    leaf = m.top.findNode("leaf")
+    out("attached-leaf", leaf.getScene())
+    m.top.removeChild(root)
+    out("removed-root", root.getScene())
+    out("removed-root-leaf", leaf.getScene())
+    out("removed-root-leaf-parent-chain-top", topOf(leaf))
+
+    m.top.appendChild(root)
+    out("reattached-leaf", leaf.getScene())
+
+    other = CreateObject("roSGNode", "Group")
+    child = other.createChild("Rectangle")
+    out("detached-tree-child", child.getScene())
+
+    m.phase = 0
+    m.timer = CreateObject("roSGNode", "Timer")
+    m.timer.duration = 1.0
+    m.timer.repeat = true
+    m.timer.observeField("fire", "onFire")
+    m.timer.control = "start"
+end sub
+
+sub onFire()
+    m.phase = m.phase + 1
+    if m.phase = 1
+        ' After the scene is up: a screen with a ticking component, removed but kept alive by m.
+        screen = CreateObject("roSGNode", "Group")
+        m.top.appendChild(screen)
+        child = screen.createChild("ProbeChild")
+        child.label = "removed-held"
+        child.callFunc("startTicking")
+        attached = m.top.createChild("ProbeChild")
+        attached.label = "attached"
+        out("late-attached", attached.getScene())
+        m.top.removeChild(screen)
+        m.held = screen
+        out("late-removed-root", screen.getScene())
+        out("late-removed-child", child.getScene())
+        out("late-removed-child-own-m-top", child.callFunc("ownScene"))
+        out("late-never-parented", CreateObject("roSGNode", "Group").getScene())
+    else if m.phase = 3
+        m.top.done = true
+    end if
+end sub
+
+function topOf(node as object) as string
+    while node.getParent() <> invalid
+        node = node.getParent()
+    end while
+    return node.subtype() + "#" + node.id
+end function
+
+sub out(name as string, value as dynamic)
+    if type(value) = "String" or type(value) = "roString" then
+        print "PROBE|getScene|" + name + "|" + value
+    else if value = invalid then
+        print "PROBE|getScene|" + name + "|invalid"
+    else
+        print "PROBE|getScene|" + name + "|" + value.subtype()
+    end if
+end sub
+]]>
+    </script>
+</component>

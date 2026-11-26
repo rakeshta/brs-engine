@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="Ticker" extends="Group">
+    <interface>
+        <field id="label" type="string" />
+        <function name="start" />
+    </interface>
+    <children>
+        <Timer id="tick" duration="0.3" repeat="true" />
+        <Rectangle id="box" width="10" height="10" />
+        <Animation id="anim" duration="0.4" repeat="false">
+            <Vector2DFieldInterpolator key="[0, 1]" keyValue="[[0, 0], [100, 0]]" fieldToInterp="box.translation" />
+        </Animation>
+    </children>
+    <script type="text/brightscript">
+<![CDATA[
+sub init()
+    m.count = 0
+    m.tick = m.top.findNode("tick")
+    m.anim = m.top.findNode("anim")
+    m.tick.observeField("fire", "onTick")
+    m.anim.observeField("state", "onAnimState")
+    m.standalone = CreateObject("roSGNode", "Timer")
+    m.standalone.duration = 0.3
+    m.standalone.repeat = true
+    m.standalone.observeField("fire", "onStandalone")
+end sub
+
+sub start()
+    m.tick.control = "start"
+    m.standalone.control = "start"
+    if m.top.label = "removed-global-scoped" then m.global.observeFieldScoped("probeField", "onGlobal")
+    if m.top.label = "removed-global-unscoped" then m.global.observeField("probeField", "onGlobal")
+    if m.top.label = "removed-scene-scoped" then m.top.getScene().observeFieldScoped("probeField", "onGlobal")
+end sub
+
+sub onGlobal()
+end sub
+
+sub onTick()
+    m.count = m.count + 1
+    print "PROBE|tick|" + m.top.label + "|" + m.count.toStr()
+    ' Each tick kicks a short animation, like the carousel's slide.
+    m.anim.control = "start"
+end sub
+
+sub onStandalone()
+    print "PROBE|standalone|" + m.top.label + "|"
+end sub
+
+sub onAnimState()
+    if m.anim.state = "stopped" then print "PROBE|anim-stopped|" + m.top.label + "|"
+end sub
+]]>
+    </script>
+</component>

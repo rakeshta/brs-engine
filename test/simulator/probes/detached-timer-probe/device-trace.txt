@@ -1,0 +1,124 @@
+PROBE|000|boot|start|
+PROBE|tick|attached|1
+PROBE|standalone|attached|
+PROBE|tick|attached-sibling|1
+PROBE|standalone|attached-sibling|
+PROBE|tick|removed-unreferenced|1
+PROBE|standalone|removed-unreferenced|
+PROBE|tick|removed-unreferenced-sibling|1
+PROBE|standalone|removed-unreferenced-sibling|
+PROBE|tick|removed-kept-in-m|1
+PROBE|standalone|removed-kept-in-m|
+PROBE|tick|removed-kept-in-m-sibling|1
+PROBE|standalone|removed-kept-in-m-sibling|
+PROBE|tick|removed-child-kept|1
+PROBE|standalone|removed-child-kept|
+PROBE|tick|removed-child-kept-sibling|1
+PROBE|standalone|removed-child-kept-sibling|
+PROBE|tick|removed-global-scoped|1
+PROBE|standalone|removed-global-scoped|
+PROBE|tick|removed-global-scoped-sibling|1
+PROBE|standalone|removed-global-scoped-sibling|
+PROBE|tick|removed-global-unscoped|1
+PROBE|standalone|removed-global-unscoped|
+PROBE|tick|removed-global-unscoped-sibling|1
+PROBE|standalone|removed-global-unscoped-sibling|
+PROBE|tick|removed-scene-scoped|1
+PROBE|standalone|removed-scene-scoped|
+PROBE|tick|removed-scene-scoped-sibling|1
+PROBE|standalone|removed-scene-scoped-sibling|
+PROBE|tick|attached|2
+PROBE|tick|attached-sibling|2
+PROBE|tick|removed-unreferenced|2
+PROBE|tick|removed-unreferenced-sibling|2
+PROBE|tick|removed-kept-in-m|2
+PROBE|tick|removed-kept-in-m-sibling|2
+PROBE|tick|removed-child-kept|2
+PROBE|tick|removed-child-kept-sibling|2
+PROBE|tick|removed-global-scoped|2
+PROBE|tick|removed-global-scoped-sibling|2
+PROBE|tick|removed-global-unscoped|2
+PROBE|tick|removed-global-unscoped-sibling|2
+PROBE|tick|removed-scene-scoped|2
+PROBE|tick|removed-scene-scoped-sibling|2
+PROBE|tick|attached|3
+PROBE|tick|attached-sibling|3
+PROBE|tick|removed-unreferenced|3
+PROBE|tick|removed-unreferenced-sibling|3
+PROBE|tick|removed-kept-in-m|3
+PROBE|tick|removed-kept-in-m-sibling|3
+PROBE|tick|removed-child-kept|3
+PROBE|tick|removed-child-kept-sibling|3
+PROBE|tick|removed-global-scoped|3
+PROBE|tick|removed-global-scoped-sibling|3
+PROBE|tick|removed-global-unscoped|3
+PROBE|tick|removed-global-unscoped-sibling|3
+PROBE|tick|removed-scene-scoped|3
+PROBE|tick|removed-scene-scoped-sibling|3
+PROBE|clock|1|
+PROBE|removed|
+PROBE|tick|attached|4
+PROBE|tick|attached-sibling|4
+PROBE|tick|removed-kept-in-m|4
+PROBE|tick|removed-kept-in-m-sibling|4
+PROBE|tick|removed-child-kept|4
+PROBE|tick|attached|5
+PROBE|tick|attached-sibling|5
+PROBE|tick|removed-kept-in-m|5
+PROBE|tick|removed-kept-in-m-sibling|5
+PROBE|tick|removed-child-kept|5
+PROBE|tick|attached|6
+PROBE|tick|attached-sibling|6
+PROBE|tick|removed-kept-in-m|6
+PROBE|tick|removed-kept-in-m-sibling|6
+PROBE|tick|removed-child-kept|6
+PROBE|clock|2|
+PROBE|tick|attached|7
+PROBE|tick|attached-sibling|7
+PROBE|tick|removed-kept-in-m|7
+PROBE|tick|removed-kept-in-m-sibling|7
+PROBE|tick|removed-child-kept|7
+PROBE|tick|attached|8
+PROBE|tick|attached-sibling|8
+PROBE|tick|removed-kept-in-m|8
+PROBE|tick|removed-kept-in-m-sibling|8
+PROBE|tick|removed-child-kept|8
+PROBE|tick|attached|9
+PROBE|tick|attached-sibling|9
+PROBE|tick|removed-kept-in-m|9
+PROBE|tick|removed-kept-in-m-sibling|9
+PROBE|tick|removed-child-kept|9
+PROBE|tick|attached|10
+PROBE|tick|attached-sibling|10
+PROBE|tick|removed-kept-in-m|10
+PROBE|tick|removed-kept-in-m-sibling|10
+PROBE|tick|removed-child-kept|10
+PROBE|clock|3|
+PROBE|released|
+PROBE|tick|attached|11
+PROBE|tick|attached-sibling|11
+PROBE|tick|attached|12
+PROBE|tick|attached-sibling|12
+PROBE|tick|attached|13
+PROBE|tick|attached-sibling|13
+PROBE|clock|4|
+PROBE|tick|attached|14
+PROBE|tick|attached-sibling|14
+PROBE|tick|attached|15
+PROBE|tick|attached-sibling|15
+PROBE|tick|attached|16
+PROBE|tick|attached-sibling|16
+PROBE|clock|5|
+PROBE|999|done|
+11-26 12:13:23.141 app  [scrpt.ctx.run.exit] UI: Exiting 'Detached Timer Probe', id 'dev', EXIT_USER_NAV, thrd 5234
+11-26 12:13:23.141 app  [beacon.signal] |AppExitInitiate -----------> TimeBase(5786 ms)
+11-26 12:13:23.142 app  [beacon.signal] |AppExitComplete -----------> Duration(0 ms)
+11-26 12:13:23.142 app  [beacon.header] __________________________________________
+11-26 12:13:23.142 app  [beacon.report] |AppLaunchInitiate ---------> TimeBase(0 ms), InstantOn
+11-26 12:13:23.142 app  [beacon.report] |AppLaunchComplete ---------> Pended without Render
+11-26 12:13:23.142 app  [beacon.report] |AppSplashInitiate ---------> TimeBase(8 ms)
+11-26 12:13:23.142 app  [beacon.report] |AppSplashComplete ---------> Duration(16 ms)
+11-26 12:13:23.142 app  [beacon.report] |AppExitInitiate -----------> TimeBase(5786 ms)
+11-26 12:13:23.142 app  [beacon.report] |AppExitComplete -----------> Duration(0 ms)
+11-26 12:13:23.142 app  [beacon.report] |AppLaunchChainInitiate ----> TimeBase(NotApplicable)
+11-26 12:13:23.142 app  [beacon.footer] __________________________________________

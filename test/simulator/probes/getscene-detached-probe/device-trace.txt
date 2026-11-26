@@ -1,0 +1,32 @@
+PROBE|000|boot|start|
+BRIGHTSCRIPT: ERROR: roSGNode: Failed to create roSGNode with type Group: pkg:/source/main.brs(6)
+PROBE|main|node-before-scene|Invalid
+PROBE|getScene|never-parented-group|ProbeScene
+PROBE|getScene|never-parented-custom|ProbeScene
+PROBE|getScene|never-parented-custom-own-m-top|ProbeScene
+PROBE|getScene|attached-leaf|ProbeScene
+PROBE|getScene|removed-root|ProbeScene
+PROBE|getScene|removed-root-leaf|ProbeScene
+PROBE|getScene|removed-root-leaf-parent-chain-top|Group#screenRoot
+PROBE|getScene|reattached-leaf|ProbeScene
+PROBE|getScene|detached-tree-child|ProbeScene
+PROBE|main|after-scene|ProbeScene
+PROBE|getScene|late-attached|ProbeScene
+PROBE|getScene|late-removed-root|ProbeScene
+PROBE|getScene|late-removed-child|ProbeScene
+PROBE|getScene|late-removed-child-own-m-top|ProbeScene
+PROBE|getScene|late-never-parented|ProbeScene
+PROBE|tick-own-getScene|removed-held|ProbeScene|parent=Group
+PROBE|999|done|
+11-26 12:12:48.495 app  [scrpt.ctx.run.exit] UI: Exiting 'GetScene Detached Probe', id 'dev', EXIT_USER_NAV, thrd 4648
+11-26 12:12:48.496 app  [beacon.signal] |AppExitInitiate -----------> TimeBase(3799 ms)
+11-26 12:12:48.496 app  [beacon.signal] |AppExitComplete -----------> Duration(0 ms)
+11-26 12:12:48.496 app  [beacon.header] __________________________________________
+11-26 12:12:48.496 app  [beacon.report] |AppLaunchInitiate ---------> TimeBase(0 ms), InstantOn
+11-26 12:12:48.496 app  [beacon.report] |AppLaunchComplete ---------> Pended without Render
+11-26 12:12:48.496 app  [beacon.report] |AppSplashInitiate ---------> TimeBase(9 ms)
+11-26 12:12:48.496 app  [beacon.report] |AppSplashComplete ---------> Duration(12 ms)
+11-26 12:12:48.496 app  [beacon.report] |AppExitInitiate -----------> TimeBase(3799 ms)
+11-26 12:12:48.496 app  [beacon.report] |AppExitComplete -----------> Duration(0 ms)
+11-26 12:12:48.496 app  [beacon.report] |AppLaunchChainInitiate ----> TimeBase(NotApplicable)
+11-26 12:12:48.496 app  [beacon.footer] __________________________________________

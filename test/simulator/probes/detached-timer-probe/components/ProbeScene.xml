@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ProbeScene" extends="Scene">
+    <interface>
+        <field id="done" type="boolean" alwaysNotify="true" />
+        <field id="probeField" type="integer" />
+    </interface>
+    <script type="text/brightscript">
+<![CDATA[
+sub init()
+    m.global.addFields({ probeField: 0 })
+    ' Each Ticker sits inside a wrapper "screen", like a routed screen.
+    m.top.appendChild(makeScreen("attached"))
+    m.top.appendChild(makeScreen("removed-unreferenced"))
+    m.top.appendChild(makeScreen("removed-kept-in-m"))
+    m.top.appendChild(makeScreen("removed-child-kept"))
+    m.observed = ["removed-global-scoped", "removed-global-unscoped", "removed-scene-scoped"]
+    for each label in m.observed
+        m.top.appendChild(makeScreen(label))
+    end for
+    for each label in ["attached", "removed-unreferenced", "removed-kept-in-m", "removed-child-kept", "removed-global-scoped", "removed-global-unscoped", "removed-scene-scoped"]
+        m.top.findNode(label).getChild(0).callFunc("start")
+        m.top.findNode(label).getChild(1).callFunc("start")
+    end for
+
+    m.phase = 0
+    m.clock = CreateObject("roSGNode", "Timer")
+    m.clock.duration = 1.0
+    m.clock.repeat = true
+    m.clock.observeField("fire", "onClock")
+    m.clock.control = "start"
+end sub
+
+function makeScreen(label as string) as object
+    screen = CreateObject("roSGNode", "Group")
+    screen.id = label
+    ticker = screen.createChild("Ticker")
+    ticker.label = label
+    sibling = screen.createChild("Ticker")
+    sibling.label = label + "-sibling"
+    return screen
+end function
+
+sub onClock()
+    m.phase = m.phase + 1
+    print "PROBE|clock|" + m.phase.toStr() + "|"
+    if m.phase = 1
+        m.top.removeChild(m.top.findNode("removed-unreferenced"))
+        m.kept = m.top.findNode("removed-kept-in-m")
+        m.top.removeChild(m.kept)
+        screen = m.top.findNode("removed-child-kept")
+        m.keptChild = screen.getChild(0)
+        m.top.removeChild(screen)
+        for each label in m.observed
+            m.top.removeChild(m.top.findNode(label))
+        end for
+        print "PROBE|removed|"
+    else if m.phase = 3
+        m.kept = invalid
+        m.keptChild = invalid
+        print "PROBE|released|"
+    else if m.phase = 5
+        m.top.done = true
+    end if
+end sub
+]]>
+    </script>
+</component>

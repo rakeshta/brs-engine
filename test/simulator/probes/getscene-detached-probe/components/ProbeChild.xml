@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ProbeChild" extends="Group">
+    <interface>
+        <field id="label" type="string" />
+        <function name="ownScene" />
+        <function name="startTicking" />
+    </interface>
+    <children>
+        <Timer id="tick" duration="0.3" repeat="true" />
+    </children>
+    <script type="text/brightscript">
+<![CDATA[
+sub init()
+    m.tick = m.top.findNode("tick")
+    m.tick.observeField("fire", "onTick")
+end sub
+
+function ownScene(args = invalid as dynamic) as dynamic
+    return describe(m.top.getScene())
+end function
+
+sub startTicking(args = invalid as dynamic)
+    m.tick.control = "start"
+end sub
+
+sub onTick()
+    print "PROBE|tick-own-getScene|" + m.top.label + "|" + describe(m.top.getScene()) + "|parent=" + describe(m.top.getParent())
+end sub
+
+function describe(value as dynamic) as string
+    if value = invalid then return "invalid"
+    return value.subtype()
+end function
+]]>
+    </script>
+</component>
