@@ -324,6 +324,9 @@ export class RoSGScreen extends BrsComponent implements BrsValue, BrsDraw2D, Dis
             return BrsInvalid.Instance;
         }
         this.isDirty = true;
+        // A device moves its transitions every frame: after a long frame a key must meet a list's
+        // motion where it is now (the press queued behind it taken), not where the last frame left it.
+        sgRoot.processTransitions();
         const keyCode = nextKey.key - nextKey.mod;
         let key: BrsString;
         if (keyCode < 32) {

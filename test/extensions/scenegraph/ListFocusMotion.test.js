@@ -3,8 +3,8 @@ const path = require("path");
 const scenegraph = require("../../../packages/scenegraph/lib/brs-sg.node.js");
 const core = require("../../../packages/node/bin/brs.node.js");
 
-const { Field, SGNodeFactory, sgRoot, sgClock } = scenegraph;
-const { BrsBoolean, BrsDevice, BrsString, Int32, RoArray, Float, RoMessagePort } = core;
+const { Field, RoSGScreen, SGNodeFactory, sgRoot, sgClock } = scenegraph;
+const { BrsBoolean, BrsDevice, BrsString, Int32, Interpreter, RoArray, Float, RoMessagePort } = core;
 
 /**
  * List focus motion, pinned to a device trace (Roku Express 4K+, OS 16.0,
@@ -153,6 +153,37 @@ describe("List focus motion", () => {
         sgRoot.processScenePass();
 
         expect(seen).toBe(1);
+        vi.restoreAllMocks();
+    });
+
+    test("after a long frame, a press meets the motion where it is now", () => {
+        // ECP presses 150 ms apart against ~200 ms steps: on a device each step has taken its queued
+        // press before the next one comes, so none is dropped however long a frame runs.
+        const screen = new RoSGScreen();
+        const scene = SGNodeFactory.createNode("Scene");
+        sgRoot.setScene(scene);
+        const list = makeList("LabelList", "floatingFocus");
+        scene.appendChildToParent(list);
+        list.setNodeFocus(true);
+        const keys = [];
+        vi.spyOn(BrsDevice, "updateKeysBuffer").mockImplementation(() => keys.shift());
+        const send = (mod) => {
+            keys.push({ key: 3 + mod, mod, remote: "ECP:0" });
+            screen.handleNextKey(new Interpreter());
+        };
+
+        send(0);
+        now += 150;
+        send(100);
+        send(0);
+        now += 150;
+        send(100);
+        send(0);
+        now += 150;
+        send(100);
+        advance(1000);
+
+        expect(list.getValueJS("itemFocused")).toBe(3);
         vi.restoreAllMocks();
     });
 
