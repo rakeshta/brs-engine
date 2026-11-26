@@ -5,11 +5,11 @@ sub main()
     ' Create a node with mixed case field names
     node = CreateObject("roSGNode", "Node")
 
-    ' Set some fields with different cases
+    ' Set some fields with different cases (quoted: an unquoted literal key is stored lower case)
     node.addFields({
-        MyCustomField: "value1",
-        anotherField: "value2",
-        UPPERCASE: "value3"
+        "MyCustomField": "value1",
+        "anotherField": "value2",
+        "UPPERCASE": "value3"
     })
 
     ' Get the field names - they should preserve original case

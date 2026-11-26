@@ -1594,7 +1594,8 @@ export class Parser {
                     function key() {
                         let k;
                         if (check(Lexeme.Identifier, ...allowedProperties)) {
-                            k = new BrsString(advance().text!);
+                            // Only quoted keys keep their case; a bare key is stored lower case, as a dot-set is.
+                            k = new BrsString(advance().text!.toLowerCase());
                         } else if (check(Lexeme.String)) {
                             k = advance().literal! as BrsString;
                         } else {

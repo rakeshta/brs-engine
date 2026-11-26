@@ -195,6 +195,27 @@ describe("parser associative array literals", () => {
         expect(statements).toMatchSnapshot();
     });
 
+    it("stores unquoted keys lower case and keeps the case of quoted keys", () => {
+        let { statements, errors } = parser.parse([
+            identifier("_"),
+            token(Lexeme.Equal, "="),
+            token(Lexeme.LeftBrace, "{"),
+            identifier("BareKey"),
+            token(Lexeme.Colon, ":"),
+            token(Lexeme.Integer, "1", new Int32(1)),
+            token(Lexeme.Comma, ","),
+            token(Lexeme.String, "QuotedKey", new BrsString("QuotedKey")),
+            token(Lexeme.Colon, ":"),
+            token(Lexeme.Integer, "2", new Int32(2)),
+            token(Lexeme.RightBrace, "}"),
+            EOF,
+        ]);
+
+        expect(errors).toEqual([]);
+        const keys = statements[0].value.elements.map((member) => member.name.value);
+        expect(keys).toEqual(["barekey", "QuotedKey"]);
+    });
+
     test("location tracking", () => {
         /**
          *    0   0   0   1
