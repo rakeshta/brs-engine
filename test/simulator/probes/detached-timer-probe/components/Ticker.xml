@@ -15,6 +15,7 @@
 <![CDATA[
 sub init()
     m.count = 0
+    m.standaloneCount = 0
     m.tick = m.top.findNode("tick")
     m.anim = m.top.findNode("anim")
     m.tick.observeField("fire", "onTick")
@@ -44,7 +45,8 @@ sub onTick()
 end sub
 
 sub onStandalone()
-    print "PROBE|standalone|" + m.top.label + "|"
+    m.standaloneCount = m.standaloneCount + 1
+    print "PROBE|standalone|" + m.top.label + "|" + m.standaloneCount.toStr()
 end sub
 
 sub onAnimState()

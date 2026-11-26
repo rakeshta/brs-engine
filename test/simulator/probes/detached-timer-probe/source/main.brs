@@ -1,5 +1,6 @@
-sub Main()
+sub Main(args as object)
     print "PROBE|000|boot|start|"
+    if args.run <> invalid then print "PROBE|001|run|" + args.run + "|"
     screen = CreateObject("roSGScreen")
     port = CreateObject("roMessagePort")
     screen.setMessagePort(port)

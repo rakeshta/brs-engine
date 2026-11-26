@@ -28,7 +28,7 @@ ROKU_IP=127.0.0.1 ROKU_PASS=rokudev OUT_DIR=out/desktop ./drive.sh   # brs-deskt
 
 ```
 PROBE|tick|<case>[-sibling]|<count>      a Ticker's Timer child fired
-PROBE|standalone|<case>[-sibling]|       a Ticker's parentless Timer fired
+PROBE|standalone|<case>[-sibling]|<count> a Ticker's parentless Timer fired
 PROBE|clock|<n>|                         the Scene's one-second clock
 PROBE|removed|                           the screens were removed (after clock 1)
 PROBE|released|                          m.kept and m.keptChild were dropped (after clock 3)
@@ -50,5 +50,6 @@ ticks outside the scene tree: the Scene, `m.global`, running Tasks, the focused 
 every live call frame, and from each node its children (and a grid's item components), its field
 values and its `m`.
 
-Not modelled: the parentless repeating Timer fired only once on the device, in every case, where the
-engine fires it each 0.3 s.
+A parentless repeating Timer held in a component's `m` lives and dies with that component, exactly
+like its Timer child: it repeats while the component is alive and stops when it is freed. The engine
+matches on every case.
