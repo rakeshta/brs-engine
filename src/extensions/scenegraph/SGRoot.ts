@@ -13,6 +13,7 @@ import {
     DataType,
     genHexAddress,
     Interpreter,
+    isSceneGraphNode,
     MediaEvent,
     MediaTrack,
     SegmentRecord,
@@ -22,6 +23,7 @@ import { Global } from "./nodes/Global";
 import { ThreadInfo } from "./SGTypes";
 import { sgClock } from "./SGClock";
 import { IDENTITY_SCENE_MAP, SceneMap } from "./SGUtil";
+import { NodeReachability } from "./NodeReachability";
 import type { SoundEffect } from "./nodes/SoundEffect";
 import type { RoSGNode } from "./components/RoSGNode";
 import type { RoSGScreen } from "./components/RoSGScreen";
@@ -75,6 +77,7 @@ export class SGRoot {
     private _walkingTimers: boolean = false;
     private _clockMinute: number = Math.floor(sgClock.now() / 60000);
     private readonly _animations: AnimationBase[];
+    private readonly _reachability = new NodeReachability();
     private readonly _transitions: Set<UITransition> = new Set();
     private _uiTransitionsEnabled: boolean = true;
     private readonly _sfx: (SoundEffect | undefined)[];
@@ -837,20 +840,27 @@ export class SGRoot {
      */
     processTimers(): boolean {
         let fired = false;
+        let freed = false;
         this._walkingTimers = true;
         try {
             // Walk the live array: a Timer started by a fire observer is appended and still checked in
             // this pass. Releases made during the walk are deferred to the end of it.
             for (const timer of this._timers) {
-                if (timer.active && timer.checkFire()) {
+                if (!timer.isDue()) {
+                    continue;
+                }
+                if (!timer.hasCallback() && !this.isRetained(timer)) {
+                    timer.active = false;
+                    freed = true;
+                } else if (timer.checkFire()) {
                     fired = true;
                 }
             }
         } finally {
             this._walkingTimers = false;
         }
-        // Only a fire runs code that can release a timer, so a pass with no fire has nothing to drop.
-        if (fired) {
+        // Only a fire runs code that can release a timer, so a pass with no fire and none freed has nothing to drop.
+        if (fired || freed) {
             let kept = 0;
             for (const timer of this._timers) {
                 if (timer.active) {
@@ -882,6 +892,7 @@ export class SGRoot {
      * @param timer Timer whose control was set to "start"
      */
     trackTimer(timer: Timer) {
+        this.retainStarted(timer);
         if (!this._timers.includes(timer)) {
             this._timers.push(timer);
         }
@@ -963,12 +974,64 @@ export class SGRoot {
      */
     processAnimations(): boolean {
         let updated = false;
+        for (let index = this._animations.length - 1; index >= 0; index--) {
+            if (!this.isRetained(this._animations[index])) {
+                this._animations.splice(index, 1);
+            }
+        }
         for (const animation of this._animations) {
             if (animation.tick()) {
                 updated = true;
             }
         }
         return updated;
+    }
+
+    /** Drops the cached reachable set: a node left its parent, so anything under it may be unreachable now. */
+    nodeDetached() {
+        this._reachability.invalidate();
+    }
+
+    /** Keeps a Timer or Animation that script just started, even if it is newer than the cached reachable set. */
+    retainStarted(node: Node) {
+        this._reachability.retain(node);
+    }
+
+    /**
+     * Whether a node is still held by the app, the way a device decides to free it. Nodes in the
+     * scene tree always are; for one outside it the reachable set is marked. Task threads hold only
+     * copies, so they never free anything here.
+     * @param node Timer or Animation about to run
+     * @returns False when nothing can reach the node, so its Timers and Animations stop
+     */
+    isRetained(node: Node): boolean {
+        const scene = this._scene;
+        if (this.inTaskThread() || !scene || !this._interpreter) {
+            return true;
+        }
+        const top = this.treeRoot(node);
+        if (top === scene) {
+            return true;
+        }
+        // Usually the component that created it keeps it in its own `m`: no need to mark everything.
+        const creator = (top as { creatorScope?: Node }).creatorScope;
+        if (creator && this.treeRoot(creator) === scene && NodeReachability.holds(creator.m, top)) {
+            return true;
+        }
+        const running = this.threadTasks.filter((task) => task.active);
+        const roots = [scene, this.mGlobal, this._focused as Node | undefined, ...running];
+        return this._reachability.isRetained(node, roots, this._interpreter.liveEnvironments);
+    }
+
+    /** The topmost ancestor of a node: the Scene when it is in the scene tree. */
+    private treeRoot(node: Node): Node {
+        let root = node;
+        let parent = root.getNodeParent();
+        while (isSceneGraphNode(parent)) {
+            root = parent as Node;
+            parent = root.getNodeParent();
+        }
+        return root;
     }
 
     /** Registers an active intrinsic UI transition so the render loop ticks it every pass. */

@@ -2,6 +2,7 @@ import { AAMember, Interpreter, BrsBoolean, BrsType, Float, Int32, isNumberComp,
 import { FieldKind, FieldModel } from "../SGTypes";
 import { SGNodeType } from ".";
 import { Group } from "./Group";
+import type { Node } from "./Node";
 import { ContentNode } from "./ContentNode";
 import { TargetSet } from "./TargetSet";
 import { sgRoot } from "../SGRoot";
@@ -56,6 +57,10 @@ export class TargetGroup extends Group {
         this.setValueSilent("content", new ContentNode());
         this.setValueSilent("focusable", BrsBoolean.True);
         this.wrap = (this.getValueJS("wrap") as boolean) ?? false;
+    }
+
+    getHeldNodes(): Node[] {
+        return [...super.getHeldNodes(), ...this.itemComps.filter(Boolean)];
     }
 
     setValue(index: string, value: BrsType, alwaysNotify?: boolean, kind?: FieldKind) {

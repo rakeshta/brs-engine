@@ -116,6 +116,8 @@ export class Interpreter implements Expr.Visitor<BrsType>, Stmt.Visitor<BrsType>
     private readonly _startTime = performance.now();
     private readonly _creationTime = process.env.CREATION_TIME;
     private _environment: Environment;
+    /** Environments of the call frames below the current one, outermost first. */
+    private readonly _callerEnvironments: Environment[] = [];
     private _sourceMap = new Map<string, string>();
     private _runParams: RoAssociativeArray | undefined;
     private _tryMode = false;
@@ -147,6 +149,11 @@ export class Interpreter implements Expr.Visitor<BrsType>, Stmt.Visitor<BrsType>
 
     get environment() {
         return this._environment;
+    }
+
+    /** Every environment whose variables are live right now: the callers' and the current one. */
+    get liveEnvironments(): Environment[] {
+        return [...this._callerEnvironments, this._environment];
     }
 
     get sourceMap() {
@@ -319,6 +326,7 @@ export class Interpreter implements Expr.Visitor<BrsType>, Stmt.Visitor<BrsType>
         let originalEnvironment = this._environment;
         let newEnv = environment ?? this._environment.createSubEnvironment();
         let retValue: BrsComponent | undefined = undefined;
+        this._callerEnvironments.push(originalEnvironment);
         try {
             this._environment = newEnv;
             const returnValue = func(this);
@@ -335,6 +343,7 @@ export class Interpreter implements Expr.Visitor<BrsType>, Stmt.Visitor<BrsType>
             this._environment = originalEnvironment;
             throw err;
         } finally {
+            this._callerEnvironments.pop();
             newEnv.removeReferences();
             retValue?.setReturn(false);
         }

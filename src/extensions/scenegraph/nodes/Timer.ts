@@ -14,6 +14,8 @@ export class Timer extends Node {
     ];
 
     active: boolean;
+    /** The component (`m.top`) whose script created this Timer. */
+    creatorScope?: Node;
     private lastFireTime: number;
     private jsCallback?: Function;
 
@@ -55,6 +57,16 @@ export class Timer extends Node {
 
     setCallback(callback: Function) {
         this.jsCallback = callback;
+    }
+
+    hasCallback() {
+        return this.jsCallback !== undefined;
+    }
+
+    /** Whether the Timer is running and its duration has elapsed since it started or last fired. */
+    isDue() {
+        const duration = this.getValueJS("duration") as number;
+        return this.active && (sgClock.perfNow() - this.lastFireTime) / 1000 >= duration;
     }
 
     checkFire() {

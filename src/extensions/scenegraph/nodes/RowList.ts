@@ -83,6 +83,10 @@ export class RowList extends ArrayGrid {
         return this.rowItemComps.flat().filter(Boolean);
     }
 
+    getHeldNodes(): Node[] {
+        return [...super.getHeldNodes(), ...this.rowTitleComps.filter(Boolean)];
+    }
+
     /**
      * A device lists each rendered row as a `RowListItem`, holding the row's title (its label, or its
      * `rowTitleComponentName` component), the focused row's "N of M" counter, and a `MarkupGrid` with

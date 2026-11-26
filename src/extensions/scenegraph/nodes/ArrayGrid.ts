@@ -2424,6 +2424,10 @@ export class ArrayGrid extends Group implements UITransition {
         return [...super.getUiChildren(), ...this.uiItems()];
     }
 
+    getHeldNodes(): Node[] {
+        return [...super.getHeldNodes(), ...this.renderedItemComps()];
+    }
+
     /** What `query/app-ui` lists for the list's items: the item components rendered so far. */
     protected uiItems(): UiChild[] {
         return this.renderedItemComps();

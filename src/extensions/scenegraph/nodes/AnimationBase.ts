@@ -277,6 +277,7 @@ export abstract class AnimationBase extends Node {
      * Registers the instance with sgRoot so it receives `tick()` callbacks.
      */
     private enqueue() {
+        sgRoot.retainStarted(this);
         if (!sgRoot.animations.includes(this)) {
             sgRoot.animations.push(this);
         }

@@ -386,6 +386,15 @@ export class Node extends RoSGNode implements BrsValue {
     }
 
     /**
+     * Returns every node this one holds: its children, plus any it keeps outside them (a grid's item
+     * components). What it holds lives as long as it does.
+     * @returns Held nodes.
+     */
+    getHeldNodes(): Node[] {
+        return this.children.filter((child): child is Node => child instanceof Node);
+    }
+
+    /**
      * Returns what is rendered under this node, as ECP `query/app-ui` lists it. Matches the children
      * by default; grids add the item components they render, which a device also lists.
      * @returns Children in render order.
@@ -1046,6 +1055,7 @@ export class Node extends RoSGNode implements BrsValue {
      */
     removeParent() {
         this.parent = BrsInvalid.Instance;
+        sgRoot.nodeDetached();
     }
 
     /**

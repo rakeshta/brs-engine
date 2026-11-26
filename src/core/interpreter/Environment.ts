@@ -118,6 +118,14 @@ export class Environment {
     }
 
     /**
+     * Retrieves the special `m` variable of this Environment.
+     * @returns the current value used for the `m` pointer.
+     */
+    public getM(): RoAssociativeArray {
+        return this.mPointer;
+    }
+
+    /**
      * Retrieves the the special `m` variable from the root Environment.
      * @returns the current value used for the root `m` pointer.
      */
