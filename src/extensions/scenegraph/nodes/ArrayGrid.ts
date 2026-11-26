@@ -1961,6 +1961,9 @@ export class ArrayGrid extends Group implements UITransition {
             }
             handled = this.handleOK(press);
         } else if (press && ["up", "down", "left", "right", "rewind", "fastforward"].includes(key)) {
+            // A device navigates the content as it is now: an item appended since the last paint
+            // (an app appends a row and reports it in the same callback) must be reachable.
+            this.refreshContentIfChanged();
             try {
                 // Arm inside the try so an exception from either edge's observers still unwinds
                 // through the finally below and cannot strand the field at true.

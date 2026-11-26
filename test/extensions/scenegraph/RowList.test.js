@@ -80,6 +80,19 @@ describe("RowList key handling", () => {
         expect(list.getValueJS("itemFocused")).toBe(0);
     });
 
+    test("a row appended since the last paint is reachable by the next key", () => {
+        // An app appends a row and reports it (numRows) in the same callback; a key before the next
+        // paint must still move onto it.
+        const list = SGNodeFactory.createNode("RowList");
+        const content = buildContent([["A", "B"]]);
+        list.setValue("content", content);
+        list.setNodeFocus(true);
+        content.appendChildToParent(buildContent([["C"]]).getNodeChildren()[0]);
+
+        expect(list.handleKey("down", true)).toBe(true);
+        expect(list.getValueJS("rowItemFocused")).toEqual([1, 0]);
+    });
+
     test("currFocusRow/currFocusColumn track the focused item on horizontal and vertical navigation", () => {
         // Regression: currFocusRow/currFocusColumn (inherited ArrayGrid fields) were declared but never
         // written, so they stayed pinned at their 0.0 default. Apps that observe/alias them to drive a
