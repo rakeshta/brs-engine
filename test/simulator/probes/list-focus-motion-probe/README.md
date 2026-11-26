@@ -46,7 +46,7 @@ The probe prints `PROBE|await|<Key>`, and a host driver answers with ECP. See `.
 
 **Repeated input.**
 
-- A press arriving mid-row is queued. The next row starts as soon as the current one lands, under one `scrollingStatus` pulse with one `itemFocused`.
+- The `Down_Down` presses were sent 150 ms apart, but one ECP request takes ~90 ms, so the second reached the device after the first row had settled: the trace shows two pulses. Presses that do land mid-row are measured in `../list-focus-queue-probe`: each eases on from where the focus is over about one step, and none is dropped.
 - A held key moves one row, pauses until ~400 ms after the press, then scrolls linearly at ~200 ms per row.
 - During a hold, `itemFocused` and `itemUnfocused` don't fire. The settle waits for the release, even after a non-wrapping list has reached its end.
 

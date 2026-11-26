@@ -803,8 +803,10 @@ export class ArrayGrid extends Group implements UITransition {
     /**
      * Starts or extends a focus motion toward `target` (unwrapped rows/columns). `base` is where an idle
      * focus starts from; `apply` moves the logical focus cursor, which happens now so further keys
-     * navigate from the target. A key press mid-step is queued (one at most); a held key's repeat or a
-     * programmatic move retargets from where the focus is.
+     * navigate from the target. A key press along the axis of the step in flight eases on from where the
+     * focus is to the new target over one step (DEVICE-MEASURED, list-focus-queue-probe); one across it
+     * is queued (one at most). A held key's repeat or a programmatic move retargets from where the
+     * focus is.
      */
     protected startFocusMotion(
         contentIndex: number,
@@ -840,12 +842,13 @@ export class ArrayGrid extends Group implements UITransition {
         this.scrollPulseArmed = false;
         const motion = this.motion;
         if (motion) {
-            if (!motion.arrived && this.navDirection !== 0 && !this.holdRepeating) {
+            const press = !motion.arrived && this.navDirection !== 0 && !this.holdRepeating;
+            if (press && !this.pressAlongMotion(motion, target, now)) {
                 motion.queued = target;
             } else {
                 // A retarget supersedes any press waiting behind the step in flight.
                 motion.queued = undefined;
-                this.startMotionSegments(motion, target, now);
+                this.startMotionSegments(motion, target, now, press);
             }
             motion.contentIndex = contentIndex;
             apply();
@@ -931,12 +934,27 @@ export class ArrayGrid extends Group implements UITransition {
         // ArrayGrid publishes nothing.
     }
 
+    /** Whether a press toward `target` runs along the step in flight: the other axis is at rest and stays. */
+    private pressAlongMotion(motion: FocusMotion, target: { row: number; col: number }, now: number): boolean {
+        if (motion.queued) {
+            return false;
+        }
+        const [other, otherTarget] = this.navAxis === "col" ? [motion.row, target.row] : [motion.col, target.col];
+        return this.segmentDone(other, now) && otherTarget === other.to;
+    }
+
     /**
      * Starts the next step on both axes from where the focus is now. A key step eases out over the
-     * measured step time per cell; a held key's repeats run at that same pace, the first one
-     * accelerating from rest. An axis that starts moving publishes its direction (horizontal first).
+     * measured step time per cell, and a press mid-step over one step whatever the distance left
+     * (`pressRetarget`); a held key's repeats run at that same pace, the first one accelerating from
+     * rest. An axis that starts moving publishes its direction (horizontal first).
      */
-    private startMotionSegments(motion: FocusMotion, target: { row: number; col: number }, now: number) {
+    private startMotionSegments(
+        motion: FocusMotion,
+        target: { row: number; col: number },
+        now: number,
+        pressRetarget = false
+    ) {
         if (motion.paused) {
             motion.paused = false;
             this.onMotionResumed();
@@ -954,7 +972,10 @@ export class ArrayGrid extends Group implements UITransition {
             segment.from = from;
             segment.to = to;
             segment.start = now;
-            segment.duration = Math.abs(to - from) * this.motionStepMs(axis) * stretch;
+            segment.duration =
+                pressRetarget && to !== from
+                    ? this.motionStepMs(axis)
+                    : Math.abs(to - from) * this.motionStepMs(axis) * stretch;
             segment.curve = curve;
             if (to === from) {
                 continue;

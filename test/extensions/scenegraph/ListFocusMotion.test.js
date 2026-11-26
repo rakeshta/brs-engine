@@ -207,14 +207,14 @@ describe("List focus motion", () => {
         expect(log).toEqual(["I1.itemHasFocus=true"]);
     });
 
-    test("a press during the move queues one more row under the same pulse", () => {
+    test("a press during the move eases on to the next row under the same pulse", () => {
         const list = makeList("LabelList", "floatingFocus");
         observe(list, "L", listFields);
         tap(list, "down");
         advance(150);
         tap(list, "down");
         advance(80);
-        // The first row lands, then the queued one starts without settling in between.
+        // The focus eases on from where it is, without settling on the first row.
         expect(row(list)).toBeGreaterThan(1);
         expect(row(list)).toBeLessThan(2);
         advance(400);
@@ -229,7 +229,29 @@ describe("List focus motion", () => {
         ]);
     });
 
-    test("animateToItem during a queued press drops the queued press", () => {
+    test("presses faster than a step all land, each easing on over one step (list-focus-queue-probe)", () => {
+        const list = makeList("MarkupList", "floatingFocus");
+        const root = SGNodeFactory.createNode("ContentNode");
+        for (let i = 0; i < 30; i++) {
+            root.appendChildToParent(SGNodeFactory.createNode("ContentNode"));
+        }
+        list.setValue("content", root);
+        list.flushContentFocus();
+        observe(list, "L", ["itemFocused"]);
+        const start = now;
+        for (let i = 0; i < 5; i++) {
+            advance(start + i * 69 - now);
+            tap(list, "down");
+        }
+        // Device, presses 69 ms apart: 4.54 at +351 ms and itemFocused=5 at +532 ms, where a 200 ms
+        // step per row would take 1 s.
+        advance(start + 351 - now);
+        expect(Math.abs(row(list) - 4.54)).toBeLessThan(0.2);
+        advance(start + 540 - now);
+        expect(log).toEqual(["L.itemFocused=5"]);
+    });
+
+    test("animateToItem during a press's move takes over", () => {
         const list = makeList("LabelList", "floatingFocus");
         observe(list, "L", ["itemFocused"]);
         tap(list, "down");

@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ProbeScene" extends="Scene">
+    <interface>
+        <field id="probeExit" type="boolean" value="false" />
+        <function name="itemLog" />
+        <function name="registerItem" />
+    </interface>
+    <children>
+        <MarkupList id="MF" translation="[80,100]" itemComponentName="ProbeItem" itemSize="[400,48]" itemSpacing="[0,4]" numRows="6" vertFocusAnimationStyle="floatingFocus" visible="false" />
+        <LabelList id="LF" translation="[80,100]" itemSize="[400,48]" numRows="6" vertFocusAnimationStyle="floatingFocus" visible="false" />
+        <RowList id="RL" translation="[80,100]" itemComponentName="ProbeItem" itemSize="[1200,120]" rowItemSize="[[200,100]]" rowItemSpacing="[[10,0]]" numRows="4" itemSpacing="[0,10]" vertFocusAnimationStyle="floatingFocus" rowFocusAnimationStyle="floatingFocus" visible="false" />
+        <Timer id="stepTimer" duration="3" repeat="false" />
+    </children>
+    <script type="text/brightscript">
+    <![CDATA[
+    sub init()
+        m.clock = CreateObject("roTimespan")
+        m.seq = 0
+        m.steps = []
+        for each id in ["MF", "LF", "RL"]
+            m.steps.append(["list:" + id, "key:5x30", "act:jump0", "key:8x20", "act:jump0", "key:4x60", "act:jump0"])
+        end for
+        m.steps.push("done")
+        m.step = -1
+        m.list = invalid
+        for each id in ["MF", "LF", "RL"]
+            l = m.top.findNode(id)
+            root = CreateObject("roSGNode", "ContentNode")
+            for i = 0 to 29
+                c = root.createChild("ContentNode")
+                c.title = "I" + StrI(i).trim()
+                if id = "RL"
+                    for j = 0 to 5
+                        cc = c.createChild("ContentNode")
+                        cc.title = "R" + StrI(i).trim() + "_" + StrI(j).trim()
+                    end for
+                end if
+            end for
+            l.content = root
+            for each f in ["itemFocused", "currFocusRow", "scrollingStatus", "rowItemFocused"]
+                if l.hasField(f) then l.observeField(f, "onListField")
+            end for
+        end for
+        m.top.findNode("stepTimer").observeField("fire", "onStep")
+        m.top.findNode("stepTimer").control = "start"
+    end sub
+
+    sub rec(kind as string, body as string)
+        m.seq = m.seq + 1
+        print "PROBE|" + StrI(m.seq).trim() + "|" + StrI(m.clock.TotalMilliseconds()).trim() + "|" + kind + "|" + body
+    end sub
+
+    function itemLog(text as string) as boolean
+        return true
+    end function
+
+    function registerItem(info as object) as boolean
+        return true
+    end function
+
+    sub onListField(ev as object)
+        v = ev.getData()
+        if type(v) = "roArray"
+            s = "[" + StrI(v[0]).trim() + "," + StrI(v[1]).trim() + "]"
+        else if type(v) = "roBoolean" or type(v) = "Boolean"
+            s = "false"
+            if v then s = "true"
+        else
+            s = Str(Int(v * 100 + 0.5) / 100).trim()
+        end if
+        rec("lf", ev.getRoSGNode().id + "." + ev.getField() + "=" + s)
+    end sub
+
+    sub onStep()
+        m.step = m.step + 1
+        action = m.steps[m.step]
+        f = -1
+        if m.list <> invalid then f = m.list.itemFocused
+        rec("step", action + " itemFocused=" + StrI(f).trim())
+        if action = "done"
+            print "PROBE|done"
+            m.top.probeExit = true
+            return
+        end if
+        parts = action.split(":")
+        if parts[0] = "list"
+            if m.list <> invalid then m.list.visible = false
+            m.list = m.top.findNode(parts[1])
+            m.list.visible = true
+            m.list.setFocus(true)
+        else if parts[0] = "key"
+            print "PROBE|await|" + parts[1] + "|" + StrI(m.step).trim()
+        else if parts[1] = "jump0"
+            m.list.jumpToItem = 0
+        end if
+        m.top.findNode("stepTimer").control = "start"
+    end sub
+    ]]>
+    </script>
+</component>
