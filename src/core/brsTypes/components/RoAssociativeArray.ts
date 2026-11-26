@@ -18,6 +18,19 @@ export interface AAMember {
     value: BrsType;
 }
 
+/** Orders keys as a device lists them: ignoring case, then by code point for keys that differ only in case. */
+function compareKeys(a: string, b: string): number {
+    const lowerA = a.toLowerCase();
+    const lowerB = b.toLowerCase();
+    if (lowerA !== lowerB) {
+        return lowerA < lowerB ? -1 : 1;
+    }
+    if (a === b) {
+        return 0;
+    }
+    return a < b ? -1 : 1;
+}
+
 export class RoAssociativeArray extends BrsComponent implements BrsValue, BrsIterable {
     readonly kind = ValueKind.Object;
     elements = new Map<string, BrsType>();
@@ -72,7 +85,7 @@ export class RoAssociativeArray extends BrsComponent implements BrsValue, BrsIte
             "<Component: roAssociativeArray> =",
             "{",
             ...Array.from(this.elements.keys())
-                .sort()
+                .sort(compareKeys)
                 .map((key) => `    ${key}: ${this.elements.get(key)!.toString(this)}`),
             "}",
         ].join("\n");
@@ -88,13 +101,13 @@ export class RoAssociativeArray extends BrsComponent implements BrsValue, BrsIte
 
     getElements() {
         return Array.from(this.elements.keys())
-            .sort()
+            .sort(compareKeys)
             .map((key) => new BrsString(key));
     }
 
     getValues() {
         return Array.from(this.elements.keys())
-            .sort()
+            .sort(compareKeys)
             .map((key) => this.elements.get(key)!);
     }
 

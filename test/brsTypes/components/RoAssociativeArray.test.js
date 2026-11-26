@@ -284,6 +284,17 @@ describe("RoAssociativeArray", () => {
                 expect(result.elements.map((key) => key.unbox())).toEqual([cletter, letter1, letter2]);
             });
 
+            it("orders keys ignoring case, as a device does", () => {
+                let aa = new RoAssociativeArray([
+                    { name: new BrsString("Zeta"), value: new Int32(1) },
+                    { name: new BrsString("alpha"), value: new Int32(2) },
+                    { name: new BrsString("Beta"), value: new Int32(3) },
+                ]);
+
+                let result = aa.getMethod("keys").call(interpreter);
+                expect(result.elements.map((key) => key.unbox().value)).toEqual(["alpha", "Beta", "Zeta"]);
+            });
+
             it("returns an empty array from an empty associative array", () => {
                 let aa = new RoAssociativeArray([]);
 
