@@ -32,9 +32,10 @@ while (( SECONDS < deadline )); do
     nap 0.3
 done
 nap 1
+# Only this run's console reader: another session may be watching the same device.
+kids=$(pgrep -P $RUNPID)
 kill $RUNPID 2>/dev/null
-pkill -f "nc $IP 8085" 2>/dev/null
-pkill -f "sleep 600" 2>/dev/null
+[ -n "$kids" ] && kill $kids 2>/dev/null
 current > $OUT/console.txt
 rm -f $RAW aa-key-case-probe.zip
 echo "Wrote $OUT/console.txt ($(wc -l < $OUT/console.txt) lines)"
