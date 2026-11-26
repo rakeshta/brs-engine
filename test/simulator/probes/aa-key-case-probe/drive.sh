@@ -1,0 +1,40 @@
+#!/bin/zsh
+# Sideloads and runs the probe on a device or on brs-desktop, and writes this run's console to
+# $OUT_DIR/console.txt.
+#
+#   Device:      ROKU_IP=<ip> ROKU_PASS=<pw> OUT_DIR=out/device ./drive.sh
+#   brs-desktop: ROKU_IP=127.0.0.1 ROKU_PASS=rokudev OUT_DIR=out/desktop ./drive.sh
+set -u
+cd "$(dirname "$0")"
+IP=${ROKU_IP:?set ROKU_IP}
+PASS=${ROKU_PASS:?set ROKU_PASS}
+OUT=${OUT_DIR:-./out}
+mkdir -p $OUT
+RAW=$OUT/.raw.txt
+: > $RAW
+nap() { perl -e "select undef,undef,undef,$1"; }
+
+rm -f aa-key-case-probe.zip
+zip -qr aa-key-case-probe.zip manifest source -x '*.DS_Store'
+curl -s -m 60 --digest -u rokudev:$PASS -F mysubmit=Install -F archive=@aa-key-case-probe.zip \
+    http://$IP/plugin_install | grep -oE "Install Success|Identical to previous version|Failure[^<]*" | head -1
+curl -s -d '' http://$IP:8060/keypress/Home; nap 2
+( while true; do sleep 600 | nc $IP 8085 >> $RAW; nap 0.5; done ) & RUNPID=$!
+nap 1
+curl -s -d '' "http://$IP:8060/launch/dev"
+
+# Lines of the current run only: after the last boot|start (the console replays earlier runs on connect).
+current() { tr -d '\r' < $RAW | awk '/PROBE\|000\|boot\|start\|/{n=0; delete seen} !seen[$0]++ {buf[n++]=$0} END{for (i = 0; i < n; i++) print buf[i]}'; }
+
+deadline=$((SECONDS + 60))
+while (( SECONDS < deadline )); do
+    current | grep -qE "PROBE\|999\|done\|" && break
+    nap 0.3
+done
+nap 1
+kill $RUNPID 2>/dev/null
+pkill -f "nc $IP 8085" 2>/dev/null
+pkill -f "sleep 600" 2>/dev/null
+current > $OUT/console.txt
+rm -f $RAW aa-key-case-probe.zip
+echo "Wrote $OUT/console.txt ($(wc -l < $OUT/console.txt) lines)"

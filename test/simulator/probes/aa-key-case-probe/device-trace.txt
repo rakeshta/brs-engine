@@ -1,0 +1,25 @@
+PROBE|000|boot|start|
+PROBE|000|boot|device model=Roku Streaming Stick Plus os=16.0|
+PROBE|001|L1 literal bare|newkey|{"newkey":1}
+PROBE|002|L2 literal quoted|NewKey|{"NewKey":1}
+PROBE|003|L3 literal mixed|barekey,QuotedKey|{"barekey":1,"QuotedKey":2}
+PROBE|004|L4 literal nested|outerkey|{"outerkey":{"innerkey":1}}
+PROBE|005|L5 literal in array|arraykey|{"arraykey":1}
+PROBE|006|L6 literal from function|returnedkey|{"returnedkey":1}
+PROBE|007|D1 dot-set|newkey|{"newkey":1}
+PROBE|008|D2 dot-set over quoted key|newkey|{"newkey":2}
+PROBE|009|D3 dot-set nested|inner|{"inner":{"deepkey":1}}
+PROBE|010|D4 dot-set case-sensitive mode|newkey|{"newkey":1}
+PROBE|011|I1 index-set|NewKey|{"NewKey":1}
+PROBE|012|I2 index-set over quoted key|NEWKEY|{"NEWKEY":2}
+PROBE|013|I3 index-set over bare key|NewKey|{"NewKey":2}
+PROBE|014|I4 AddReplace|NewKey|{"NewKey":1}
+PROBE|015|I5 Append bare literal|barekey|{"barekey":1}
+PROBE|016|I6 ParseJson|JsonKey|{"JsonKey":1}
+PROBE|017|K1 key order of mixed-case keys|alpha,Beta,Zeta|{"alpha":2,"Beta":3,"Zeta":1}
+PROBE|018|M1 m dot-set|hasLower=true hasMixed=false|
+PROBE|019|F1 for each over bare literal|newkey|
+PROBE|020|N1 node field names|AddedField,QuotedField,barefield,updatefield|
+PROBE|021|N2 assocarray field value|barekey,QuotedKey|{"barekey":1,"QuotedKey":2}
+PROBE|999|done|
+11-26 00:20:59.720 app  [scrpt.ctx.run.exit] UI: Exiting 'AA Key Case Probe', id 'dev', EXIT_USER_NAV, thrd 24112
