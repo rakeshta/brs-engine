@@ -120,6 +120,9 @@ function serializeNode(node: Node, state: SerializeState, children?: UiChild[]) 
         const bounds = [rect.x, rect.y, rect.width, rect.height].map(formatNumber).join(", ");
         attrs.push(`bounds="{${bounds}}"`);
     }
+    for (const [name, value] of Object.entries(node.getUiAttrs())) {
+        attrs.push(`${name}="${escapeXml(value)}"`);
+    }
     if (node.hasNodeField("text")) {
         attrs.push(`text="${escapeXml(String(node.getValueJS("text") ?? ""))}"`);
     }

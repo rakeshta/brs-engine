@@ -132,6 +132,7 @@ describe("ECP query/app-ui scene serialization", () => {
             renderRowList(rowContent(2, 3));
 
             const lines = elementLines();
+            expect(lines.find((line) => line.includes("<RowList "))).toContain('count="2" focusItem="0"');
             const rows = lines.filter((line) => line.includes("<RowListItem"));
             expect(rows[0]).toMatch(/name="Row" focusable="true" .*focused="true"/);
             expect(rows[0]).toContain('bounds="{0, 0, 1728, 200}"');
@@ -207,6 +208,7 @@ describe("ECP query/app-ui scene serialization", () => {
             const draw2D = new Proxy({}, { get: () => () => 0 });
             list.renderNode(new Interpreter(), [0, 0], 0, 1, draw2D);
 
+            expect(elementLines().find((line) => line.includes("<MarkupList"))).toContain('count="5" focusItem="3"');
             const focusedItems = () =>
                 elementLines()
                     .filter((line) => line.includes("<ProbeItem"))

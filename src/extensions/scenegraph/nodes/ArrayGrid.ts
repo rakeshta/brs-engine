@@ -2424,6 +2424,12 @@ export class ArrayGrid extends Group implements UITransition {
         return [...super.getUiChildren(), ...this.uiItems()];
     }
 
+    /** A device reports how many items a list holds and which one has its focus (agent-parity-probe). */
+    getUiAttrs(): Record<string, string> {
+        const count = this.content.filter((item) => item.name !== "_placeholder_").length;
+        return { count: String(count), focusItem: String(this.getValueJS("itemFocused") ?? 0) };
+    }
+
     getHeldNodes(): Node[] {
         return [...super.getHeldNodes(), ...this.renderedItemComps()];
     }

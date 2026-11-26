@@ -403,6 +403,11 @@ export class Node extends RoSGNode implements BrsValue {
         return this.children.filter((child): child is Node => child instanceof Node);
     }
 
+    /** Attributes of its own a device adds to this node's ECP `query/app-ui` element. */
+    getUiAttrs(): Record<string, string> {
+        return {};
+    }
+
     /**
      * Whether this node's children should be included in cross-thread serialization.
      *
