@@ -4,11 +4,14 @@ import {
     Callable,
     StdlibArgument,
     RoArray,
+    RoAssociativeArray,
     BrsType,
     ValueKind,
     BrsString,
     BrsBoolean,
     BrsInvalid,
+    isBrsString,
+    isInvalid,
 } from "brs-engine";
 import { ChangeOperation, Node } from "./Node";
 import { Field } from "./Field";
@@ -35,7 +38,6 @@ export class ContentNode extends Node {
         { name: "captionBlacklist", type: "string", hidden: true },
         { name: "captionWhitelist", type: "string", hidden: true },
         { name: "categories", type: "stringarray", hidden: true },
-        { name: "category", type: "string", hidden: true },
         { name: "cdnConfig", type: "array", hidden: true },
         { name: "clipEnd", type: "float", hidden: true },
         { name: "clipStart", type: "float", hidden: true },
@@ -151,6 +153,7 @@ export class ContentNode extends Node {
      * node breaks the cascade flat while leaving cross-node parentField propagation intact.
      */
     private propagating = false;
+    private addingFields = false;
 
     constructor(readonly name: string = SGNodeType.ContentNode) {
         super([], name);
@@ -170,14 +173,60 @@ export class ContentNode extends Node {
         return Array.from(fields).filter(([key, value]) => !value.isHidden());
     }
 
-    /** @override */
+    /**
+     * @override Applies the device's ContentNode typing rules before the ordinary write:
+     * - adding (`addFields`) over a metadata field nobody has touched yet gives
+     *   it the value's type (`categories` added as an array of AAs keeps the AAs);
+     * - adding over any other existing field of a different type silently keeps the old value;
+     * - setting a metadata string or string-array field converts silently: an object becomes `""`,
+     *   a string becomes `[string]`, and non-string array items become `""`.
+     */
     setValue(index: string, value: BrsType, alwaysNotify?: boolean, kind?: FieldKind, sync?: boolean) {
+        const mapKey = index.toLowerCase();
+        const field = isInvalid(value) ? undefined : this.resolveField(mapKey);
+        if (field && !field.canAcceptValue(value)) {
+            if (this.addingFields) {
+                const valueType = kind ?? FieldKind.fromBrsType(value);
+                if (!field.isHidden() || !valueType) {
+                    return;
+                }
+                const retyped = new Field(index, BrsInvalid.Instance, valueType, !!alwaysNotify);
+                this.fields.set(mapKey, retyped);
+                retyped.setContainer(this);
+            } else if (field.isSystem()) {
+                value = ContentNode.coerceMetadataValue(field.getType(), value);
+            }
+        }
         this.notified = false;
         super.setValue(index, value, alwaysNotify, kind, sync);
         // Propagate changes notification to parent fields
         if (this.notified) {
             this.notifyParentFields();
         }
+    }
+
+    /** @override Marks the writes as additions so {@link setValue} applies the `addFields` rules. */
+    protected setNodeFields(fieldsToSet: RoAssociativeArray, addFields: boolean, silent = false) {
+        this.addingFields = addFields;
+        try {
+            super.setNodeFields(fieldsToSet, addFields, silent);
+        } finally {
+            this.addingFields = false;
+        }
+    }
+
+    private static coerceMetadataValue(type: FieldKind, value: BrsType): BrsType {
+        const text = (item: BrsType) => (isBrsString(item) ? new BrsString(item.getValue()) : new BrsString(""));
+        if (type === FieldKind.String && !isBrsString(value) && value.kind === ValueKind.Object) {
+            return new BrsString("");
+        } else if (type === FieldKind.StringArray) {
+            if (isBrsString(value)) {
+                return new RoArray([text(value)]);
+            } else if (value instanceof RoArray) {
+                return new RoArray(value.getElements().map(text));
+            }
+        }
+        return value;
     }
 
     /** @override */

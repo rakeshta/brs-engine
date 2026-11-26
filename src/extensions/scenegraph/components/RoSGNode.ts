@@ -24,7 +24,7 @@ import {
 import { sgRoot } from "../SGRoot";
 import { createNode, getNodeType, isSubtypeCheck, subtypeHierarchy } from "../factory/NodeFactory";
 import { toAssociativeArray } from "../factory/Serializer";
-import { FieldKind, isContentNode, ObserverScope } from "../SGTypes";
+import { FieldKind, ObserverScope } from "../SGTypes";
 import type { Scene, SGNodeType } from "../nodes";
 
 /**
@@ -174,6 +174,22 @@ export abstract class RoSGNode extends BrsComponent implements BrsValue, ISGNode
         // SceneGraph nodes are never equal to anything
         return BrsBoolean.False;
     }
+    /**
+     * Prints the device's warning block for a write to a field the node doesn't have, located at
+     * the last recorded call site (`this.location`, formatted as `file(line)`).
+     * @param fieldName Name of the field the app tried to set.
+     */
+    protected warnNonexistentField(fieldName: string) {
+        const site = /^(.*)\((\d+)\)$/.exec(this.location);
+        const where = site ? `at line ${site[2]} of file ${site[1]}` : `at ${this.location || "(internal)"}`;
+        const rule = "=".repeat(65);
+        BrsDevice.stderr.write(
+            `warning,${rule}\nWarning occurred while setting a field of an RoSGNode\n` +
+                `-- Tried to set nonexistent field "${fieldName}" of a "${this.nodeSubtype}" node\n` +
+                `   ${where}\n${rule}`
+        );
+    }
+
     abstract toString(parent?: BrsType): string;
 
     abstract get(index: BrsType): BrsType;
@@ -1009,12 +1025,10 @@ export abstract class RoSGNode extends BrsComponent implements BrsValue, ISGNode
                 const name = fieldName.getValue();
                 this.location = interpreter.formatLocation();
                 if (
-                    !isContentNode(this) &&
+                    !this.hasNodeField(name) &&
                     !this.getElements().some((key) => key.getValue().toLowerCase() === name.toLowerCase())
                 ) {
-                    BrsDevice.stderr.write(
-                        `warning,BRIGHTSCRIPT: ERROR: roSGNode.setField: Tried to set nonexistent field "${name}": ${this.location}`
-                    );
+                    this.warnNonexistentField(name);
                     return BrsBoolean.False;
                 } else if (!this.canAcceptValue(name, value)) {
                     BrsDevice.stderr.write(

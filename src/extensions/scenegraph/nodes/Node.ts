@@ -508,8 +508,16 @@ export class Node extends RoSGNode implements BrsValue {
         if (!field && alwaysNotify === undefined) {
             field = this.mirrorOwnerField(index, fieldType);
         }
-        if (field && field.getType() !== FieldKind.String && isBrsString(value)) {
-            value = getBrsValueFromFieldType(field.getType(), value.getValue(), field.getValue());
+        const text = isBrsString(value) ? value.getValue() : undefined;
+        // A string that isn't an AA literal stays a string, so an assocarray field rejects it as a
+        // type mismatch (as a device does) instead of silently keeping its old value.
+        if (
+            field &&
+            text !== undefined &&
+            field.getType() !== FieldKind.String &&
+            (field.getType() !== FieldKind.AssocArray || text.trim().startsWith("{"))
+        ) {
+            value = getBrsValueFromFieldType(field.getType(), text, field.getValue());
         }
         let errorMsg = "";
         try {
@@ -520,7 +528,7 @@ export class Node extends RoSGNode implements BrsValue {
                     this.notified = true;
                     this.makeDirty();
                 } else if (BrsDevice.isDevMode && fieldType !== undefined) {
-                    errorMsg = `BRIGHTSCRIPT: ERROR: roSGNode.Set: Tried to set nonexistent field "${index}" of a "${this.nodeSubtype}" node:`;
+                    this.warnNonexistentField(index);
                 }
             } else if (field.canAcceptValue(value)) {
                 // A `focusedChild` write made while a focus transaction is staging is applied now
@@ -547,7 +555,7 @@ export class Node extends RoSGNode implements BrsValue {
                     this.makeDirty();
                 }
             } else if (!isInvalid(value)) {
-                errorMsg = `BRIGHTSCRIPT: ERROR: roSGNode.AddReplace: "${this.nodeSubtype}.${index}": Type mismatch!`;
+                errorMsg = `BRIGHTSCRIPT: ERROR: roSGNode.AddReplace: "${index}": Type mismatch:`;
             }
         } catch (err: any) {
             if (err instanceof BrsError) {
