@@ -675,24 +675,11 @@ const pendingGraphics: ((data: GraphicsData) => void)[] = [];
  * @returns A promise resolving with the graphics data, or undefined on timeout
  */
 export async function requestBitmaps(timeoutMs = 2000): Promise<GraphicsData | undefined> {
-    if (!currentApp.running) {
-        return undefined;
-    }
-    return new Promise((resolve) => {
-        const entry = (data: GraphicsData) => {
-            clearTimeout(timer);
-            resolve(data);
-        };
-        const timer = setTimeout(() => {
-            const index = pendingGraphics.indexOf(entry);
-            if (index !== -1) {
-                pendingGraphics.splice(index, 1);
-            }
-            resolve(undefined);
-        }, timeoutMs);
-        pendingGraphics.push(entry);
-        Atomics.store(sharedArray, DataType.BUF, BufferType.R2D2);
-    });
+    return requestFromWorker(
+        pendingGraphics,
+        () => Atomics.store(sharedArray, DataType.BUF, BufferType.R2D2),
+        timeoutMs
+    );
 }
 
 // Pending promises awaiting a SceneGraph UI tree snapshot from the worker.
@@ -707,29 +694,20 @@ const pendingAppUi: ((xml: string) => void)[] = [];
  *          undefined when no app is running or the render thread did not answer in time
  */
 export async function requestAppUi(timeoutMs = 2000): Promise<string | undefined> {
-    if (!currentApp.running) {
-        return undefined;
-    }
-    return new Promise((resolve) => {
-        const entry = (xml: string) => {
-            clearTimeout(timer);
-            resolve(xml);
-        };
-        const timer = setTimeout(() => {
-            const index = pendingAppUi.indexOf(entry);
-            if (index !== -1) {
-                pendingAppUi.splice(index, 1);
-            }
-            resolve(undefined);
-        }, timeoutMs);
-        pendingAppUi.push(entry);
-        Atomics.store(sharedArray, DataType.BUF, BufferType.APP_UI);
-    });
+    return requestFromWorker(
+        pendingAppUi,
+        () => Atomics.store(sharedArray, DataType.BUF, BufferType.APP_UI),
+        timeoutMs
+    );
 }
 
 // Pending promises awaiting a SceneGraph node list or object counts from the worker.
 const pendingSgNodes: ((data: SgNodesData) => void)[] = [];
 const pendingObjectCounts: ((data: ObjectCount[]) => void)[] = [];
+
+// The shared buffer holds one request at a time, so requests wait for the previous one to finish;
+// otherwise one written while another is pending replaces it, and the first never gets an answer.
+let workerRequests: Promise<unknown> = Promise.resolve();
 
 /**
  * Posts a request to the worker through the shared buffer and waits for the matching reply.
@@ -739,6 +717,12 @@ const pendingObjectCounts: ((data: ObjectCount[]) => void)[] = [];
  * @returns A promise resolving with the reply, or undefined when no app runs or none arrived in time
  */
 async function requestFromWorker<T>(pending: ((data: T) => void)[], post: () => void, timeoutMs: number) {
+    const request = workerRequests.then(async () => awaitWorker(pending, post, timeoutMs));
+    workerRequests = request;
+    return request;
+}
+
+async function awaitWorker<T>(pending: ((data: T) => void)[], post: () => void, timeoutMs: number) {
     if (!currentApp.running) {
         return undefined;
     }
