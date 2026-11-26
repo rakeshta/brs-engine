@@ -71,6 +71,22 @@ describe("ECP query/app-ui scene serialization", () => {
         expect(buttonLine).toContain('focused="true" focusable="true"');
     });
 
+    test("reports a Poster's loadStatus as the device's code, after its uri", () => {
+        // appui-poster-status-probe: loading 1, failed 2, ready 3, and no attribute while "none".
+        const scene = createNode("Scene");
+        for (const status of ["none", "loading", "failed", "ready"]) {
+            const poster = createNode("Poster", status);
+            poster.setValue("width", new Float(10), false);
+            poster.setValue("height", new Float(10), false);
+            poster.setValue("loadStatus", new BrsString(status), false);
+            scene.appendChildToParent(poster);
+        }
+        sgRoot.setScene(scene);
+
+        const posters = elementLines().filter((line) => line.includes("<Poster"));
+        expect(posters.map((line) => line.match(/loadStatus="(\d)"/)?.[1])).toEqual([undefined, "1", "2", "3"]);
+    });
+
     test("numbers siblings per subtype, as a device does", () => {
         const scene = createNode("Scene");
         for (const type of ["Poster", "Rectangle", "Poster"]) {

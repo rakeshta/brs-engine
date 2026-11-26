@@ -1,0 +1,15 @@
+PROBE|0|boot|start
+PROBE|0|status|pNone=none
+PROBE|0|status|pReady=loading
+PROBE|0|status|pFailed=loading
+PROBE|0|status|pLoading=loading
+PROBE|0|status|pTmp=none
+PROBE|0|status|pLike=none
+PROBE|0|status|pHidden=loading
+PROBE|1|status|pTmp=loading
+PROBE|1|status|pLike=loading
+PROBE|11|status|pLike=ready
+PROBE|12|status|pTmp=ready
+PROBE|12|status|pFailed=failed
+PROBE|13|status|pHidden=ready
+PROBE|13|status|pReady=ready

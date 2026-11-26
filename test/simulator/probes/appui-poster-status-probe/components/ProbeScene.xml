@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ProbeScene" extends="Scene">
+    <children>
+        <Poster id="pNone" translation="[40,40]" width="100" height="100" />
+        <Poster id="pReady" translation="[160,40]" width="100" height="100" uri="pkg:/images/probe.png" />
+        <Poster id="pFailed" translation="[280,40]" width="100" height="100" uri="pkg:/images/missing.png" />
+        <Poster id="pLoading" translation="[400,40]" width="100" height="100" uri="http://10.255.255.1/slow.png" />
+        <Poster id="pTmp" translation="[520,40]" width="100" height="100" />
+        <PosterLike id="pLike" translation="[640,40]" width="100" height="100" text="like" />
+        <Group id="hidden" visible="false">
+            <Poster id="pHidden" translation="[760,40]" width="100" height="100" uri="pkg:/images/probe.png" />
+        </Group>
+    </children>
+    <script type="text/brightscript">
+    <![CDATA[
+    sub init()
+        m.clock = CreateObject("roTimespan")
+        m.ids = ["pNone", "pReady", "pFailed", "pLoading", "pTmp", "pLike", "pHidden"]
+        for each id in m.ids
+            p = m.top.findNode(id)
+            p.observeField("loadStatus", "onStatus")
+            rec(id + "=" + p.loadStatus)
+        end for
+        m.top.findNode("pTmp").uri = "tmp:/probe-copy.png"
+        m.top.findNode("pLike").uri = "tmp:/probe-copy.png"
+    end sub
+
+    sub rec(body as string)
+        print "PROBE|" + StrI(m.clock.TotalMilliseconds()).trim() + "|status|" + body
+    end sub
+
+    sub onStatus(ev as object)
+        rec(ev.getRoSGNode().id + "=" + ev.getData())
+    end sub
+    ]]>
+    </script>
+</component>

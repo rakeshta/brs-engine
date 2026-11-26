@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- A custom component extending Poster, as an app's QR code component does. -->
+<component name="PosterLike" extends="Poster">
+    <interface>
+        <field id="text" type="string" />
+    </interface>
+</component>

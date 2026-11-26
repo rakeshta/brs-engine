@@ -7,7 +7,11 @@
  *--------------------------------------------------------------------------------------------*/
 import { sgRoot } from "./SGRoot";
 import { Node, UiChild, UiElement, UiItem } from "./nodes/Node";
+import { Poster } from "./nodes/Poster";
 import { isSubtypeCheck } from "./factory/NodeFactory";
+
+/** A Poster's `loadStatus` as a device's app-ui reports it (appui-poster-status-probe); "none" is left out. */
+const LOAD_STATUS_CODES: Record<string, string> = { loading: "1", failed: "2", ready: "3" };
 
 const XML_ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" };
 
@@ -129,6 +133,10 @@ function serializeNode(node: Node, state: SerializeState, children?: UiChild[]) 
     const uri = node.getValueJS("uri");
     if (typeof uri === "string" && uri !== "") {
         attrs.push(`uri="${escapeXml(uri)}"`);
+    }
+    const loadStatus = node instanceof Poster ? LOAD_STATUS_CODES[String(node.getValueJS("loadStatus"))] : undefined;
+    if (loadStatus) {
+        attrs.push(`loadStatus="${loadStatus}"`);
     }
     const color = node.getValueJS("color");
     if (typeof color === "number") {

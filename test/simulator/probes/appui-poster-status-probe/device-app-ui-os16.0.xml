@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<app-ui>
+	<status>OK</status>
+	<topscreen>
+		<plugin id="dev" name="App UI Poster Status Probe" />
+		<screen type="SGScreen" focused="true">
+			<ProbeScene children="0" extends="Scene" focusable="true" rcid="0" bounds="{0, 0, 1920, 1080}">
+				<Poster rcid="0" inheritParentTransform="false" inheritParentOpacity="false" bounds="{0, 0, 1920, 1080}" uri="/RokuOS/Artwork/SceneGraph/GenevaTheme/Base/FHD/background.png" loadStatus="3" index="0" />
+				<Poster name="pNone" rcid="0" translation="{40, 40}" bounds="{40, 40, 100, 100}" index="1" />
+				<Poster name="pReady" rcid="0" translation="{160, 40}" bounds="{160, 40, 100, 100}" uri="pkg:/images/probe.png" loadStatus="3" index="2" />
+				<Poster name="pFailed" rcid="0" translation="{280, 40}" bounds="{280, 40, 100, 100}" uri="pkg:/images/missing.png" loadStatus="2" index="3" />
+				<Poster name="pLoading" rcid="0" translation="{400, 40}" bounds="{400, 40, 100, 100}" uri="http://10.255.255.1/slow.png" loadStatus="1" index="4" />
+				<Poster name="pTmp" rcid="0" translation="{520, 40}" bounds="{520, 40, 100, 100}" uri="tmp:/probe-copy.png" loadStatus="3" index="5" />
+				<PosterLike extends="Poster" name="pLike" rcid="0" translation="{640, 40}" bounds="{640, 40, 100, 100}" uri="tmp:/probe-copy.png" loadStatus="3" index="0" />
+				<RenderableNode children="1" name="hidden" rcid="0" visible="false" index="0">
+					<Poster name="pHidden" rcid="0" translation="{760, 40}" bounds="{760, 40, 100, 100}" uri="pkg:/images/probe.png" loadStatus="3" index="0" />
+				</RenderableNode>
+			</ProbeScene>
+		</screen>
+	</topscreen>
+</app-ui>
