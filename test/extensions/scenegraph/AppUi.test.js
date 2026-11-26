@@ -175,4 +175,51 @@ describe("ECP query/app-ui scene serialization", () => {
             expect(elementLines().join("\n")).not.toContain("<ProbeItem");
         });
     });
+
+    describe("MarkupList", () => {
+        beforeEach(() => {
+            const def = new ComponentDefinition("pkg:/components/ProbeItem.xml");
+            def.name = "ProbeItem";
+            def.xmlNode = { attr: { name: "ProbeItem", extends: "Rectangle" } };
+            sgRoot.setNodeDefMap(new Map([["probeitem", def]]));
+        });
+
+        afterEach(() => {
+            sgRoot.setNodeDefMap(new Map());
+        });
+
+        test("marks the item at the list's focus, at its content index, whether or not the list has focus", () => {
+            const scene = createNode("Scene");
+            scene.setResolution("FHD");
+            const list = createNode("MarkupList", "rows");
+            list.setValue("itemComponentName", new BrsString("ProbeItem"));
+            list.setValue("itemSize", getBrsValueFromFieldType("vector2d", "[592,80]"));
+            list.setValue("numRows", new Int32(5));
+            const content = createNode("ContentNode");
+            for (let i = 0; i < 5; i++) {
+                content.appendChildToParent(createNode("ContentNode"));
+            }
+            list.setValue("content", content);
+            list.setValue("jumpToItem", new Int32(3));
+            scene.appendChildToParent(list);
+            sgRoot.setScene(scene);
+            list.setNodeFocus(true);
+            const draw2D = new Proxy({}, { get: () => () => 0 });
+            list.renderNode(new Interpreter(), [0, 0], 0, 1, draw2D);
+
+            const focusedItems = () =>
+                elementLines()
+                    .filter((line) => line.includes("<ProbeItem"))
+                    .map((line) => [line.match(/index="(\d+)"/)[1], line.includes('focused="true"')]);
+            expect(focusedItems()).toEqual([
+                ["0", false],
+                ["1", false],
+                ["2", false],
+                ["3", true],
+                ["4", false],
+            ]);
+            sgRoot.scene.setNodeFocus(true);
+            expect(focusedItems().filter(([, focused]) => focused)).toEqual([["3", true]]);
+        });
+    });
 });

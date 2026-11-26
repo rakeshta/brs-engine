@@ -2428,9 +2428,16 @@ export class ArrayGrid extends Group implements UITransition {
         return [...super.getHeldNodes(), ...this.renderedItemComps()];
     }
 
-    /** What `query/app-ui` lists for the list's items: the item components rendered so far. */
+    /**
+     * What `query/app-ui` lists for the list's items: the item components rendered so far, each at its
+     * content index. A device reports the item at the list's focus as focused, whether or not the list has
+     * focus (agent-parity-probe).
+     */
     protected uiItems(): UiChild[] {
-        return this.renderedItemComps();
+        return this.itemComps.flatMap((comp, slot) => {
+            const index = this.dataIndexAt(slot);
+            return comp ? [{ node: comp, index: index >= 0 ? index : slot, focused: slot === this.focusIndex }] : [];
+        });
     }
 
     /** The item components created so far, which are the ones a render has reached. */
