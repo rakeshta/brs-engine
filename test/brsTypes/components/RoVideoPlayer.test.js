@@ -29,7 +29,13 @@ describe("RoVideoPlayer", () => {
             ];
 
             expect(player.getContent()).toEqual([
-                { url: "http://example.com/video.mp4", streamFormat: "mp4", audioTrack: -1 },
+                {
+                    url: "http://example.com/video.mp4",
+                    streamFormat: "mp4",
+                    audioTrack: -1,
+                    maxBandwidth: 0,
+                    minBandwidth: 0,
+                },
             ]);
         });
 
@@ -43,7 +49,13 @@ describe("RoVideoPlayer", () => {
             ];
 
             expect(player.getContent()).toEqual([
-                { url: "http://example.com/video.mp4", streamFormat: "mp4", audioTrack: -1 },
+                {
+                    url: "http://example.com/video.mp4",
+                    streamFormat: "mp4",
+                    audioTrack: -1,
+                    maxBandwidth: 0,
+                    minBandwidth: 0,
+                },
             ]);
         });
 
@@ -57,7 +69,13 @@ describe("RoVideoPlayer", () => {
             ];
 
             expect(player.getContent()).toEqual([
-                { url: "http://example.com/stream.m3u8", streamFormat: "hls", audioTrack: -1 },
+                {
+                    url: "http://example.com/stream.m3u8",
+                    streamFormat: "hls",
+                    audioTrack: -1,
+                    maxBandwidth: 0,
+                    minBandwidth: 0,
+                },
             ]);
         });
 
@@ -71,7 +89,13 @@ describe("RoVideoPlayer", () => {
             ];
 
             expect(player.getContent()).toEqual([
-                { url: "http://example.com/stream.mpd", streamFormat: "dash", audioTrack: -1 },
+                {
+                    url: "http://example.com/stream.mpd",
+                    streamFormat: "dash",
+                    audioTrack: -1,
+                    maxBandwidth: 0,
+                    minBandwidth: 0,
+                },
             ]);
         });
 
@@ -96,7 +120,9 @@ describe("RoVideoPlayer", () => {
                 }),
             ];
 
-            expect(player.getContent()).toEqual([{ url: "", streamFormat: "mp4", audioTrack: -1 }]);
+            expect(player.getContent()).toEqual([
+                { url: "", streamFormat: "mp4", audioTrack: -1, maxBandwidth: 0, minBandwidth: 0 },
+            ]);
         });
 
         it("carries the bytes of an HLS manifest the app wrote to tmp:", () => {
@@ -117,7 +143,13 @@ describe("RoVideoPlayer", () => {
             const [written, missing] = player.getContent();
             expect(written.url).toEqual("tmp:/master.m3u8");
             expect(new TextDecoder().decode(written.data)).toEqual(manifest);
-            expect(missing).toEqual({ url: "tmp:/missing.m3u8", streamFormat: "hls", audioTrack: -1 });
+            expect(missing).toEqual({
+                url: "tmp:/missing.m3u8",
+                streamFormat: "hls",
+                audioTrack: -1,
+                maxBandwidth: 0,
+                minBandwidth: 0,
+            });
         });
     });
 });
