@@ -91,13 +91,16 @@ export class RowList extends ArrayGrid {
     protected uiItems(): UiChild[] {
         const focusedRow = sgRoot.focused === this || this.isChildrenFocused() ? this.stepRow() : -1;
         const rows: UiElement[] = [];
-        for (const [rowIndex, comps] of this.rowItemComps.entries()) {
-            if (!comps?.some(Boolean)) {
+        for (const [rowIndex, allComps] of this.rowItemComps.entries()) {
+            // Item components are reused by position, so a row or column the content no longer has
+            // still holds the component of the item that used to be there.
+            const numCols = rowIndex < this.content.length ? this.getContentChildren(this.content[rowIndex]).length : 0;
+            const comps = (allComps ?? []).slice(0, numCols);
+            if (!comps.some(Boolean)) {
                 continue;
             }
             const rowFocused = rowIndex === focusedRow;
             const focusedCol = this.rowFocus[rowIndex] ?? 0;
-            const numCols = this.getContentChildren(this.content[rowIndex]).length;
             const children: UiChild[] = [];
             const titleComp = this.rowTitleComps[rowIndex];
             const title = (this.content[rowIndex]?.getValueJS("title") as string) ?? "";
