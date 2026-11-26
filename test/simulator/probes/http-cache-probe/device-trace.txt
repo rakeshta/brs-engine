@@ -1,0 +1,28 @@
+PROBE|000|boot|start|http://192.168.20.6:8797
+PROBE|sync|/cached|1|hit=1
+PROBE|sync|/cached|2|hit=2
+PROBE|sync|/cached|3|hit=3
+PROBE|async|/cached|1|hit=4|status=200|cache-control=public, max-age=3600
+PROBE|async|/cached|2|hit=5|status=200|cache-control=public, max-age=3600
+PROBE|async|/cached|3|hit=6|status=200|cache-control=public, max-age=3600
+PROBE|sync|/plain|1|hit=1
+PROBE|sync|/plain|2|hit=2
+PROBE|sync|/plain|3|hit=3
+PROBE|async|/plain|1|hit=4|status=200|cache-control=
+PROBE|async|/plain|2|hit=5|status=200|cache-control=
+PROBE|async|/plain|3|hit=6|status=200|cache-control=
+PROBE|999|done|
+
+# requests that reached serve.mjs
+2026-11-26T13:50:23.324Z GET /cached hit=1
+2026-11-26T13:50:23.335Z GET /cached hit=2
+2026-11-26T13:50:23.343Z GET /cached hit=3
+2026-11-26T13:50:23.351Z GET /cached hit=4
+2026-11-26T13:50:23.362Z GET /cached hit=5
+2026-11-26T13:50:23.372Z GET /cached hit=6
+2026-11-26T13:50:23.381Z GET /plain hit=1
+2026-11-26T13:50:23.396Z GET /plain hit=2
+2026-11-26T13:50:23.403Z GET /plain hit=3
+2026-11-26T13:50:23.411Z GET /plain hit=4
+2026-11-26T13:50:23.420Z GET /plain hit=5
+2026-11-26T13:50:23.427Z GET /plain hit=6
