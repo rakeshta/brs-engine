@@ -445,3 +445,48 @@ describe("Video asyncStopSemantics stopping->stopped transition", () => {
         expect(video.getValueJS("state")).not.toBe("stopping");
     });
 });
+
+describe("Video seek from pause", () => {
+    let originalPostMessage;
+
+    beforeAll(() => {
+        const commonZip = fs.readFileSync(path.join(__dirname, "../../../packages/scenegraph/assets/common.zip"));
+        BrsDevice.fileSystem.setup(commonZip.buffer, new ArrayBuffer(1024 * 1024), new ArrayBuffer(1024 * 1024));
+    });
+
+    beforeEach(() => {
+        originalPostMessage = global.postMessage;
+        global.postMessage = vi.fn();
+        sgRoot.setVideo();
+    });
+
+    afterEach(() => {
+        global.postMessage = originalPostMessage;
+        sgRoot.setVideo();
+    });
+
+    test("seeking a paused video reports buffering, then playing once the player moves on", () => {
+        const video = SGNodeFactory.createNode("Video");
+        sgRoot.setVideo(video);
+        video.setState(MediaEvent.StartStream, 0);
+        video.setDuration(1800);
+        video.setState(MediaEvent.Paused, 0);
+
+        video.setValue("seek", new core.Double(1795));
+        expect(global.postMessage).toHaveBeenCalledWith("video,seek,1795000");
+        expect(video.getValueJS("state")).toBe("buffering");
+
+        video.setPosition(1795);
+        expect(video.getValueJS("state")).toBe("playing");
+    });
+
+    test("seeking a playing video leaves its state alone", () => {
+        const video = SGNodeFactory.createNode("Video");
+        sgRoot.setVideo(video);
+        video.setState(MediaEvent.StartStream, 0);
+        video.setDuration(1800);
+
+        video.setValue("seek", new core.Double(900));
+        expect(video.getValueJS("state")).toBe("playing");
+    });
+});

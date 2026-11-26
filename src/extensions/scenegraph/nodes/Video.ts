@@ -288,7 +288,15 @@ export class Video extends Group {
         } else if (fieldName === "seek" && isNumberComp(value)) {
             this.checkContentChanged();
             const position = jsValueOf(value) as number;
-            if (!sgRoot.inTaskThread()) postMessage(`video,seek,${position * 1000}`);
+            if (!sgRoot.inTaskThread()) {
+                postMessage(`video,seek,${position * 1000}`);
+                // The player resumes a paused video it seeks; the next position update reports
+                // the resume. A device goes "buffering" and then "playing" (trickplaybar-children-probe).
+                if (this.getValueJS("state") === "paused") {
+                    super.setValue("state", new BrsString("buffering"));
+                    this.seeking = true;
+                }
+            }
         } else if (fieldName === "notificationinterval" && isNumberComp(value)) {
             if (!sgRoot.inTaskThread()) postMessage(`video,notify,${Math.round(jsValueOf(value) * 1000)}`);
         } else if (fieldName === "loop" && isBrsBoolean(value)) {
