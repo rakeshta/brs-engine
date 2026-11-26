@@ -93,4 +93,11 @@ See `device-ecp/`. Shapes worth knowing:
 ## Known engine differences
 
 Sections A and B match the device. Section C's query replies are approximations; see brs-desktop's
-`src/server/ecp.js` for what each one reports on the simulator.
+`src/server/ecp.js` for what each one reports on the simulator. In `/query/app-ui`, RowList rows and
+items report the device's bounds and attributes, but:
+
+- only the items the list has drawn are listed (the device also lists items it keeps off screen);
+- the row label and counter labels appear only while shown, and the trailing `RenderableNode` is left
+  out;
+- the `MarkupGrid` has no `bounds`, and an unfocused row's grid is not marked `visible="false"`;
+- there are no `rcid` attributes.
