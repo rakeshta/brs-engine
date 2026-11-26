@@ -843,11 +843,11 @@ function loadVideo(buffer = false) {
         if (["mp4", "mkv"].includes(video.streamFormat)) {
             player.setAttribute("type", "video/mp4");
         } else if (video.streamFormat === "hls") {
-            if (!loadHls(videoSrc)) {
+            if (!loadHls(videoSrc, video)) {
                 return;
             }
         } else if (video.streamFormat === "dash") {
-            loadDash(videoSrc);
+            loadDash(videoSrc, video);
             return; // dash.js owns the media source; never fall through to player.src = videoSrc
         } else {
             player.removeAttribute("type");
@@ -866,12 +866,13 @@ function loadVideo(buffer = false) {
 /**
  * Loads an HLS stream using HLS.js or native browser support.
  * @param videoSrc URL of the HLS stream
+ * @param limits The content's MaxBandwidth and MinBandwidth, in kbps (0 for none)
  * @returns True if using native HLS, false if using HLS.js
  */
-function loadHls(videoSrc: string): boolean {
+function loadHls(videoSrc: string, limits: BandwidthLimits): boolean {
     let native = false;
     if (Hls.isSupported()) {
-        createHlsInstance();
+        createHlsInstance(limits);
         hls?.loadSource(videoSrc);
         hls?.attachMedia(player);
     } else if (player.canPlayType("application/vnd.apple.mpegurl")) {
@@ -888,7 +889,7 @@ function loadHls(videoSrc: string): boolean {
  * Loads a DASH stream using dash.js (no browser has native DASH support).
  * @param videoSrc URL of the DASH manifest (.mpd)
  */
-async function loadDash(videoSrc: string) {
+async function loadDash(videoSrc: string, limits: BandwidthLimits) {
     if (typeof MediaSource === "undefined") {
         reportMediaFailure(MediaErrorCode.Unsupported, "[video] DASH is not supported");
         return;
@@ -899,7 +900,7 @@ async function loadDash(videoSrc: string) {
         if (token !== dashLoadToken) {
             return; // superseded by a newer loadVideo()/stopVideo() while the import was in flight
         }
-        createDashInstance(dashjs);
+        createDashInstance(dashjs, limits);
         dash?.initialize(player, videoSrc, false);
     } catch (error: any) {
         if (token !== dashLoadToken) {
@@ -1188,14 +1189,49 @@ function revokeVideoURL(url: string) {
     URL.revokeObjectURL(url);
 }
 
+type BandwidthLimits = { maxBandwidth?: number; minBandwidth?: number };
+
+/**
+ * Removes the variants a content's MaxBandwidth and MinBandwidth exclude: a device only selects a
+ * variant whose bandwidth is below the maximum and above the minimum. When none is, the one nearest
+ * the limits stays, so the stream still plays.
+ */
+function applyBandwidthLimits(levels: { bitrate: number }[], limits: BandwidthLimits, remove: (index: number) => void) {
+    const max = (limits.maxBandwidth ?? 0) * 1000;
+    const min = (limits.minBandwidth ?? 0) * 1000;
+    const allowed = (bitrate: number) => (max <= 0 || bitrate < max) && (min <= 0 || bitrate > min);
+    if (!levels.some((level) => allowed(level.bitrate))) {
+        const bitrates = levels.map((level) => level.bitrate);
+        const nearest = max > 0 ? Math.min(...bitrates) : Math.max(...bitrates);
+        const kept = bitrates.indexOf(nearest);
+        for (let index = levels.length - 1; index >= 0; index--) {
+            if (index !== kept) remove(index);
+        }
+        return;
+    }
+    for (let index = levels.length - 1; index >= 0; index--) {
+        if (!allowed(levels[index].bitrate)) remove(index);
+    }
+}
+
 /**
  * Creates and configures a new HLS.js instance with error handlers.
  * Sets up event listeners for manifest, fragments, and errors.
+ * @param limits The content's MaxBandwidth and MinBandwidth, in kbps (0 for none)
  */
-function createHlsInstance() {
+function createHlsInstance(limits: BandwidthLimits = {}) {
     hls?.detachMedia();
     hls?.destroy();
-    hls = new Hls();
+    const limited = (limits.maxBandwidth ?? 0) > 0 || (limits.minBandwidth ?? 0) > 0;
+    // hls.js picks the first variant it loads before any listener here sees the manifest.
+    hls = new Hls({ autoStartLoad: !limited });
+    if (limited) {
+        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+            if (!hls) return;
+            applyBandwidthLimits([...hls.levels], limits, (index) => hls?.removeLevel(index));
+            hls.startLoad();
+        });
+    }
     // Unlike dash.js (bounded internally at 5 MediaSource resets, see createDashInstance), hls.js
     // places no cap of its own on a fatal MEDIA_ERROR - calling recoverMediaError() forever on a
     // persistently failing stream would silently stall playback with no Failed event ever
@@ -1347,7 +1383,7 @@ function destroyHls() {
  * Sets up event listeners for errors and bandwidth reporting.
  * @param dashjs The lazily-loaded dash.js module (see `loadDashjs`)
  */
-function createDashInstance(dashjs: typeof import("dashjs")) {
+function createDashInstance(dashjs: typeof import("dashjs"), limits: BandwidthLimits = {}) {
     // destroy(), not reset(): reset() reconfigures for reuse but does not free the instance's
     // memory; a new MediaPlayer is created on every load, so the outgoing one must be destroyed.
     dash?.destroy();
@@ -1355,7 +1391,17 @@ function createDashInstance(dashjs: typeof import("dashjs")) {
     dashjsModule = dashjs;
     // We have no attachTTMLRenderingDiv() container, so dispatchForManualRendering makes dash.js
     // fire CUE_ENTER/CUE_EXIT (see onDashCueEnter/onDashCueExit) instead of rendering TTML itself.
-    dash.updateSettings({ streaming: { text: { dispatchForManualRendering: true } } });
+    const maxKbps = limits.maxBandwidth ?? 0;
+    const minKbps = limits.minBandwidth ?? 0;
+    dash.updateSettings({
+        streaming: {
+            text: { dispatchForManualRendering: true },
+            abr: {
+                maxBitrate: { video: maxKbps > 0 ? maxKbps : -1 },
+                minBitrate: { video: minKbps > 0 ? minKbps : -1 },
+            },
+        },
+    });
     // destroyDash() unregisters these handlers before destroy(), but dash.js can't remove its own
     // native TextTrack from `player`, so this token guard also drops any cue that still slips
     // through from a superseded instance.

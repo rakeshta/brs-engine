@@ -19,6 +19,7 @@ vi.mock("hls.js", () => {
             FRAG_LOADED: "hlsFragLoaded",
             FRAG_CHANGED: "hlsFragChanged",
             MEDIA_ENDED: "hlsMediaEnded",
+            MANIFEST_PARSED: "hlsManifestParsed",
         };
         static ErrorTypes = { MEDIA_ERROR: "mediaError", NETWORK_ERROR: "networkError" };
         static isSupported = () => true;
@@ -26,8 +27,16 @@ vi.mock("hls.js", () => {
         levels = [];
         audioTracks = [];
         bandwidthEstimate = Number.NaN;
-        constructor() {
+        loadStarted = false;
+        constructor(config = {}) {
+            this.config = config;
             globalThis.fakeHls = this;
+        }
+        removeLevel(index) {
+            if (this.levels.length > 1) this.levels.splice(index, 1);
+        }
+        startLoad() {
+            this.loadStarted = true;
         }
         on(event, handler) {
             this.handlers.set(event, handler);
@@ -253,5 +262,59 @@ describe("HLS segment records", () => {
         expect(streaming.latencyMs).toBeGreaterThanOrEqual(8000);
         expect(streaming.latencyMs).toBeLessThan(9000);
         expect(rest).toEqual([]);
+    });
+});
+
+describe("HLS MaxBandwidth and MinBandwidth", () => {
+    const ladder = [160000, 900000, 1500000, 2500000, 7855000];
+    let video;
+
+    function play(limits) {
+        video.addVideoPlaylist([{ url: "http://cdn/master.m3u8", streamFormat: "hls", ...limits }]);
+        video.handleVideoEvent("video,play");
+        const hls = globalThis.fakeHls;
+        hls.levels = ladder.map((bitrate) => ({ bitrate }));
+        hls.emit("hlsManifestParsed", {});
+        return hls;
+    }
+
+    beforeEach(async () => {
+        vi.resetModules();
+        const fake = createFakePlayer();
+        globalThis.document = { getElementById: () => fake };
+        video = await import("../../src/api/video.ts");
+        const shared = new Int32Array(new SharedArrayBuffer(4 * SharedArraySize)).fill(-1);
+        video.initVideoModule(shared, { audioLanguage: "eng", locale: "en_US" });
+    });
+
+    afterEach(() => {
+        delete globalThis.document;
+        delete globalThis.fakeHls;
+    });
+
+    test("loads on its own when the content sets no limit", () => {
+        const hls = play({ maxBandwidth: 0, minBandwidth: 0 });
+
+        expect(hls.config.autoStartLoad).toBe(true);
+        expect(hls.levels.length).toBe(ladder.length);
+    });
+
+    test("selects only variants below MaxBandwidth, before the first one loads", () => {
+        const hls = play({ maxBandwidth: 1500 });
+
+        expect(hls.config.autoStartLoad).toBe(false);
+        expect(hls.levels.map((level) => level.bitrate)).toEqual([160000, 900000]);
+        expect(hls.loadStarted).toBe(true);
+    });
+
+    test("selects only variants above MinBandwidth and below MaxBandwidth", () => {
+        const hls = play({ maxBandwidth: 3000, minBandwidth: 900 });
+
+        expect(hls.levels.map((level) => level.bitrate)).toEqual([1500000, 2500000]);
+    });
+
+    test("keeps the variant nearest the limit when none is within it", () => {
+        expect(play({ maxBandwidth: 100 }).levels.map((level) => level.bitrate)).toEqual([160000]);
+        expect(play({ minBandwidth: 9000 }).levels.map((level) => level.bitrate)).toEqual([7855000]);
     });
 });

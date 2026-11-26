@@ -10,6 +10,8 @@ import {
     RoVideoPlayerEvent,
     toAssociativeArray,
     isBrsString,
+    isBrsNumber,
+    jsValueOf,
 } from "..";
 import { Callable, StdlibArgument } from "../Callable";
 import { Interpreter } from "../../interpreter";
@@ -112,7 +114,15 @@ export class RoVideoPlayer extends BrsComponent implements BrsValue, BrsHttpAgen
             const format = aa.get(new BrsString("streamFormat"));
             const streamFormat = isBrsString(format) ? format.getValue().toLowerCase() : "";
             const source = isBrsString(url) ? BrsDevice.getMediaSource(url.getValue(), streamFormat) : { url: "" };
-            contents.push({ ...source, streamFormat, audioTrack: -1 });
+            const maxBandwidth = aa.get(new BrsString("maxBandwidth"));
+            const minBandwidth = aa.get(new BrsString("minBandwidth"));
+            contents.push({
+                ...source,
+                streamFormat,
+                audioTrack: -1,
+                maxBandwidth: isBrsNumber(maxBandwidth) ? Number(jsValueOf(maxBandwidth)) : 0,
+                minBandwidth: isBrsNumber(minBandwidth) ? Number(jsValueOf(minBandwidth)) : 0,
+            });
         }
         return contents;
     }
