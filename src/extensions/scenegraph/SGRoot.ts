@@ -919,13 +919,16 @@ export class SGRoot {
      * a timer, a media event) may start one, and its first frame must be applied before the scene is
      * painted. Ticked earlier, the paint shows the animated field's stale value for a frame, e.g. a
      * cross-faded image drawn at full opacity before its fade-in starts from 0.
+     * Transitions go before timers: a device moves a list's focus every frame, so after a long frame a
+     * timer's observer must find the focus where it is now (its in-transit `currFocusRow`, or settled),
+     * not where the last frame left it.
      * @returns True if anything changed and the scene must be redrawn
      */
     processScenePass(): boolean {
         const libsUpdated = this.processComponentLibraries();
+        const transitionsMoved = this.processTransitions();
         const timersFired = this.processTimers();
         const clockUpdated = this.processClock();
-        const transitionsMoved = this.processTransitions();
         const tasksUpdated = this.processTasks();
         const imagesLoaded = this.processImageLoads();
         const queuesDrained = this.processRenderQueues();

@@ -135,6 +135,27 @@ describe("List focus motion", () => {
         ]);
     });
 
+    test("after a long frame, a timer that fires finds the focus where the motion is now", () => {
+        // A device moves the focus every frame: a timer observer after a 300 ms frame (an app's
+        // carousel tick checking which row has the focus) must not see the row the press left.
+        for (const pass of ["ComponentLibraries", "Tasks", "ImageLoads", "RenderQueues", "Audio", "SFX", "Video"]) {
+            vi.spyOn(sgRoot, `process${pass}`).mockReturnValue(false);
+        }
+        const list = makeList("LabelList", "floatingFocus");
+        const timer = SGNodeFactory.createNode("Timer");
+        timer.setValue("duration", new Float(0.1));
+        let seen;
+        timer.setCallback(() => (seen = row(list)));
+        timer.setValue("control", new BrsString("start"));
+
+        tap(list, "down");
+        now += 300;
+        sgRoot.processScenePass();
+
+        expect(seen).toBe(1);
+        vi.restoreAllMocks();
+    });
+
     test("focusPercent splits between the item being left and the next one", () => {
         const list = makeList("LabelList", "floatingFocus");
         const items = attachItems(list, 3);
