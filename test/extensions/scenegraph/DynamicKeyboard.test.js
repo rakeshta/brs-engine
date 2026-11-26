@@ -256,6 +256,22 @@ describe("Dynamic voice keyboards", () => {
         });
     });
 
+    describe("remote keys", () => {
+        for (const type of ["DynamicKeyboard", "DynamicCustomKeyboard", "Keyboard", "MiniKeyboard"]) {
+            test(`${type}: the remote's Backspace and Replay keys delete the character before the cursor`, () => {
+                const kbd = SGNodeFactory.createNode(type);
+                for (const key of ["Lit_i", "Lit_r", "Lit_l"]) {
+                    kbd.handleKey(key, true);
+                }
+                expect(kbd.textEditBox.getValueJS("text")).toBe("irl");
+                expect(kbd.handleKey("backspace", true)).toBe(true);
+                expect(kbd.textEditBox.getValueJS("text")).toBe("ir");
+                expect(kbd.handleKey("replay", true)).toBe(true);
+                expect(kbd.textEditBox.getValueJS("text")).toBe("i");
+            });
+        }
+    });
+
     describe("DynamicPinPad", () => {
         test("key grid matches the legacy keyboard_pinpad size (HD)", () => {
             const pad = SGNodeFactory.createNode("DynamicPinPad");

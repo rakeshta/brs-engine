@@ -195,7 +195,7 @@ export class TextEditBox extends Group {
                 this.lastCharInputTime = sgClock.now();
                 handled = true;
             }
-        } else if (key === "replay") {
+        } else if (key === "replay" || key === "backspace") {
             if (text.length && position > 0) {
                 text = text.slice(0, position - 1) + text.slice(position);
                 position--;

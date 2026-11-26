@@ -274,4 +274,28 @@ describe.sequential("ECP keypress", () => {
             "KEY down false",
         ]);
     }, 40000);
+
+    it("names the remote's Backspace and Enter keys as a device does", async () => {
+        const ecpPort = await reserveFreePort();
+        tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "brs-keypress-"));
+        const zipPath = path.join(tmpDir, "app.zip");
+        fs.writeFileSync(zipPath, zipFolder(path.join(__dirname, "resources", "ecp-keypress-app")));
+        server = spawnEcp([zipPath, "--ecp"], path.join(__dirname, "resources"), ecpPort);
+        let output = "";
+        server.stdout.on("data", (chunk) => (output += chunk.toString()));
+        await waitForStdout(server, "KEYS ready", 20000);
+
+        await httpPost(`http://127.0.0.1:${ecpPort}/keypress/Backspace`);
+        await httpPost(`http://127.0.0.1:${ecpPort}/keypress/Enter`);
+
+        const keyPresses = () =>
+            output
+                .split("\n")
+                .map((line) => line.trim())
+                .filter((line) => line.startsWith("KEY ") && line.endsWith(" true"));
+        for (let i = 0; i < 25 && keyPresses().length < 2; i++) {
+            await new Promise((resolve) => setTimeout(resolve, 200));
+        }
+        expect(keyPresses()).toEqual(["KEY backspace true", "KEY enter true"]);
+    }, 40000);
 });

@@ -307,7 +307,7 @@ export class DynamicKeyboardBase extends Group {
         if (!press) {
             return false;
         }
-        if (key.startsWith("Lit_") || key === "replay") {
+        if (key.startsWith("Lit_") || key === "replay" || key === "backspace") {
             return this.textEditBox.handleKey(key, press);
         }
         return this.keyGrid.handleKey(key, press);

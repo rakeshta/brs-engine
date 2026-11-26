@@ -49,7 +49,13 @@ const rokuKeys: Map<number, string> = new Map([
     [8, "rewind"],
     [9, "fastforward"],
     [10, "options"],
+    [11, "backspace"],
     [13, "play"],
+    [15, "enter"],
+    [17, "A"],
+    [18, "B"],
+    [22, "playonly"],
+    [23, "stop"],
 ]);
 
 /**

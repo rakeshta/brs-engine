@@ -149,7 +149,7 @@ export class Keyboard extends Group {
             handled = this.handleUpDown(key);
         } else if (key === "OK") {
             handled = this.handleOK();
-        } else if (key.startsWith("Lit_") || key === "replay") {
+        } else if (key.startsWith("Lit_") || key === "replay" || key === "backspace") {
             handled = this.textEditBox.handleKey(key, press);
         } else if (key === "options") {
             this.capsLock = !this.capsLock;

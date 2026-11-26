@@ -116,7 +116,7 @@ export class MiniKeyboard extends Group {
             handled = this.handleUpDown(key);
         } else if (key === "OK") {
             handled = this.handleOK();
-        } else if (key.startsWith("Lit_") || key === "replay") {
+        } else if (key.startsWith("Lit_") || key === "replay" || key === "backspace") {
             handled = this.textEditBox.handleKey(key, press);
         }
         return handled;

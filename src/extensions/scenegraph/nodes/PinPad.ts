@@ -153,7 +153,7 @@ export class PinPad extends Group {
             return this.handleUpDown(key);
         } else if (key === "OK") {
             return this.handleOK();
-        } else if (key === "replay") {
+        } else if (key === "replay" || key === "backspace") {
             return this.deleteLastDigit();
         } else if (key === "rewind") {
             if (this.keyFocus.row === 0) return false;
