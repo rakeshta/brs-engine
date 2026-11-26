@@ -318,3 +318,60 @@ describe("HLS MaxBandwidth and MinBandwidth", () => {
         expect(play({ minBandwidth: 9000 }).levels.map((level) => level.bitrate)).toEqual([7855000]);
     });
 });
+
+describe("a stall mid-playback", () => {
+    let video;
+    let shared;
+    let fake;
+    let listeners;
+
+    beforeEach(async () => {
+        vi.resetModules();
+        vi.useFakeTimers();
+        listeners = new Map();
+        fake = createFakePlayer();
+        fake.seeking = false;
+        fake.addEventListener = (name, handler) => listeners.set(name, handler);
+        globalThis.document = { getElementById: () => fake };
+        video = await import("../../src/api/video.ts");
+        shared = new Int32Array(new SharedArrayBuffer(4 * 64)).fill(-1);
+        video.initVideoModule(shared, { audioLanguage: "eng", locale: "en_US", minVideoBufferMs: 0 });
+        video.addVideoPlaylist([{ url: "http://example.com/a.mp4", streamFormat: "mp4" }]);
+        video.handleVideoEvent("video,play");
+        listeners.get("canplay")();
+        vi.runAllTimers();
+        listeners.get("playing")();
+        shared[DataType.VLP] = -1;
+        shared[DataType.VDO] = -1;
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        delete globalThis.document;
+    });
+
+    test("reports buffering, then playing once the data is back", () => {
+        listeners.get("waiting")();
+        expect(shared[DataType.VLP]).toBe(0);
+
+        listeners.get("canplay")();
+        listeners.get("playing")();
+        expect(shared[DataType.VLP]).toBe(1000);
+        expect(shared[DataType.VDO]).toBe(MediaEvent.StartStream);
+    });
+
+    test("a pause during the stall stays paused while the buffer refills", () => {
+        listeners.get("waiting")();
+        video.handleVideoEvent("video,pause");
+        shared[DataType.VLP] = -1;
+        listeners.get("canplay")();
+        expect(shared[DataType.VLP]).toBe(-1);
+        expect(shared[DataType.VDO]).toBe(MediaEvent.Paused);
+    });
+
+    test("a seek's wait is left to the seek", () => {
+        fake.seeking = true;
+        listeners.get("waiting")();
+        expect(shared[DataType.VLP]).toBe(-1);
+    });
+});

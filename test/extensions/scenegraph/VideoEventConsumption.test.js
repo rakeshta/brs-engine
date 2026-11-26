@@ -141,6 +141,26 @@ describe("SGRoot.processVideo exactly-once event consumption", () => {
         expect(video.getValueJS("bufferingStatus").percentage).toBe(100);
     });
 
+    test("a stall mid-playback (progress back to 0) reads buffering, then playing again", () => {
+        const video = SGNodeFactory.createNode("Video");
+        sgRoot.setVideo(video);
+        Atomics.store(sharedArray, DataType.VLP, 1000);
+        sgRoot.processVideo();
+        publishEvent(MediaEvent.StartStream);
+        sgRoot.processVideo();
+        expect(video.getValueJS("state")).toBe("playing");
+
+        Atomics.store(sharedArray, DataType.VLP, 0);
+        sgRoot.processVideo();
+        expect(video.getValueJS("state")).toBe("buffering");
+
+        Atomics.store(sharedArray, DataType.VLP, 1000);
+        sgRoot.processVideo();
+        publishEvent(MediaEvent.StartStream);
+        sgRoot.processVideo();
+        expect(video.getValueJS("state")).toBe("playing");
+    });
+
     test("distinct event transitions are consumed one per tick", () => {
         const video = SGNodeFactory.createNode("Video");
         sgRoot.setVideo(video);

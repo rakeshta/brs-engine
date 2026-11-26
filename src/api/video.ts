@@ -57,6 +57,7 @@ let notifyTime = false;
 let bufferOnly = false;
 let canPlay = false;
 let loadProgress = 0;
+let underrun = false; // the buffer ran dry mid-playback (see the "waiting" listener)
 let videoDuration = 0;
 let startPosition = 0;
 let videoMuted = false;
@@ -105,6 +106,7 @@ export function initVideoModule(array: Int32Array, deviceInfo: DeviceInfo, mute:
                 loadProgress = 1000;
                 Atomics.store(sharedArray, DataType.VLP, loadProgress);
             }
+            underrun = false;
             canPlay = true;
             // recoveringDecodeError (see the "error" listener below) catches a dash.js/hls.js
             // decode-error recovery: resetting the MediaSource detaches/reattaches player.src,
@@ -137,6 +139,16 @@ export function initVideoModule(array: Int32Array, deviceInfo: DeviceInfo, mute:
                 Atomics.store(sharedArray, DataType.VDO, MediaEvent.StartStream);
             }
             notifyAll("play");
+        });
+        player.addEventListener("waiting", (e: Event) => {
+            // The buffer ran dry mid-playback: a device's Video goes "buffering" (an underrun) until
+            // the data is back, and the next canplay/playing reports the recovery. A seek's wait is
+            // the seek's own buffering.
+            if (playerState === "play" && !priming && !player.seeking && loadProgress >= 1000) {
+                underrun = true;
+                loadProgress = 0;
+                Atomics.store(sharedArray, DataType.VLP, loadProgress);
+            }
         });
         player.addEventListener("timeupdate", (e: Event) => {
             if (notifyTime) {
@@ -791,6 +803,7 @@ export function getActiveSubtitleLines(): string[] {
 function clearVideoTracking() {
     Atomics.store(sharedArray, DataType.VLP, -1);
     loadProgress = 0;
+    underrun = false;
     currentFrame = 0;
     audioTracks.length = 0;
     textTracks.length = 0;
@@ -1105,6 +1118,11 @@ function pauseVideo() {
     if (player) {
         player.pause();
         notifyAll("pause");
+        if (underrun) {
+            // A device's paused Video stays "paused" while the buffer refills underneath it.
+            underrun = false;
+            loadProgress = 1000;
+        }
         Atomics.store(sharedArray, DataType.VDO, MediaEvent.Paused);
         clearPlayFloor(); // pausing during the buffering floor drops the deferred start
     }
