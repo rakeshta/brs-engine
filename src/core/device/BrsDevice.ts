@@ -30,6 +30,7 @@ import {
     ExtVolInitialSize,
     ExtVolMaxSize,
     BufferType,
+    ObjectCount,
     AppData,
     ChannelCredData,
     ChannelCredInitialSize,
@@ -571,9 +572,17 @@ export class BrsDevice {
         // Serve on-demand graphics/texture-memory debug requests (r2d2-bitmaps). The
         // request flag is set in the shared buffer by the ECP/API thread; collect the
         // current texture memory state and post it back as a data object.
-        if (Atomics.load(this.sharedArray, DataType.BUF) === BufferType.R2D2) {
+        const request = Atomics.load(this.sharedArray, DataType.BUF);
+        if (request === BufferType.R2D2) {
             Atomics.store(this.sharedArray, DataType.BUF, -1);
             postMessage({ graphics: collectGraphicsData("dev") });
+        } else if (
+            request === BufferType.OBJ_COUNTS &&
+            this.threadId === 0 &&
+            Atomics.compareExchange(this.sharedArray, DataType.BUF, request, -1) === request
+        ) {
+            // Each thread keeps its own counts; the render thread's stand for the app.
+            postMessage({ objectCounts: this.collectObjectCounts() });
         }
         let cmd = debugSession ? DebugCommand.BREAK : -1;
         if (!debugSession) {
@@ -979,6 +988,16 @@ export class BrsDevice {
         for (let left = ms; left > 0; left = end - performance.now()) {
             this.idle(left);
         }
+    }
+
+    /**
+     * Lists the live BrightScript component counts by type (empty unless tracking is on).
+     * @returns The types with at least one live instance, sorted by name
+     */
+    static collectObjectCounts(): ObjectCount[] {
+        return Array.from(this.bscs, ([type, count]) => ({ type, count }))
+            .filter(({ count }) => count > 0)
+            .sort((a, b) => a.type.localeCompare(b.type));
     }
 
     /**

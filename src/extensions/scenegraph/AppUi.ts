@@ -11,15 +11,15 @@ import { isSubtypeCheck } from "./factory/NodeFactory";
 
 const XML_ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" };
 
-function escapeXml(value: string) {
+export function escapeXml(value: string) {
     return value.replaceAll(/[&<>"']/g, (char) => XML_ESCAPES[char]);
 }
 
-function formatNumber(value: number) {
+export function formatNumber(value: number) {
     return Number.isInteger(value) ? value.toString() : Number.parseFloat(value.toFixed(3)).toString();
 }
 
-function formatColor(value: number) {
+export function formatColor(value: number) {
     return `#${(value >>> 0).toString(16).padStart(8, "0")}`;
 }
 

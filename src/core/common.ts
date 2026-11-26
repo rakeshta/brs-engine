@@ -427,6 +427,37 @@ export function isAppUiData(value: any): value is { appUi: string } {
     return value && typeof value === "object" && typeof value.appUi === "string";
 }
 
+/** SceneGraph nodes as ECP `query/sgnodes` lists them: the node elements and how many there are. */
+export type SgNodesData = { xml: string; count: number };
+
+/**
+ * Type guard to check if a value is a SceneGraph nodes message ({ sgNodes: SgNodesData }), which the
+ * render thread serializes for ECP `query/sgnodes`.
+ * @param value the value to check
+ * @returns true if the value wraps the node list, false otherwise
+ */
+export function isSgNodesData(value: any): value is { sgNodes: SgNodesData } {
+    return (
+        value &&
+        typeof value === "object" &&
+        typeof value.sgNodes === "object" &&
+        typeof value.sgNodes.xml === "string" &&
+        typeof value.sgNodes.count === "number"
+    );
+}
+
+/** Live BrightScript component counts by type, as ECP `query/app-object-counts` reports them. */
+export type ObjectCount = { type: string; count: number };
+
+/**
+ * Type guard to check if a value is an object counts message ({ objectCounts: ObjectCount[] }).
+ * @param value the value to check
+ * @returns true if the value wraps the object counts, false otherwise
+ */
+export function isObjectCountsData(value: any): value is { objectCounts: ObjectCount[] } {
+    return value && typeof value === "object" && Array.isArray(value.objectCounts);
+}
+
 /** Render-thread figures the worker reports once a second, for the performance overlay. */
 export interface PerfStats {
     /** Length of the period reported, in seconds. */
@@ -1023,6 +1054,8 @@ export enum BufferType {
     INPUT,
     R2D2, // Request flag for graphics/texture-memory debug data (r2d2-bitmaps)
     APP_UI, // Request flag for the SceneGraph UI tree (ECP query/app-ui)
+    SG_NODES, // Request for SceneGraph nodes (ECP query/sgnodes); the data buffer holds the scope
+    OBJ_COUNTS, // Request flag for BrightScript object counts (ECP query/app-object-counts)
 }
 
 // Default Roku Sounds

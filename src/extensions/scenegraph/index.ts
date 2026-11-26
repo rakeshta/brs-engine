@@ -39,12 +39,14 @@ import { initializeTask, createNode, updateTypeDefHierarchy, getNodeType } from 
 import { RoSGScreen, pollCurrentScreen } from "./components/RoSGScreen";
 import { getRenderThreadQueue } from "./components/RoRenderThreadQueue";
 import { serializeAppUi } from "./AppUi";
+import { serializeSgNodes } from "./SgNodes";
 import packageInfo from "../../../packages/scenegraph/package.json";
 
 export * from "./SGClock";
 export * from "./SGRoot";
 export * from "./SGUtil";
 export * from "./AppUi";
+export * from "./SgNodes";
 export * from "./components/RoSGNode";
 export * from "./components/RoSGScreen";
 export * from "./components/RoRenderThreadQueue";
@@ -197,11 +199,13 @@ export class BrightScriptExtension implements BrsExtension {
     onMessageLoop(_: Interpreter) {
         // Serve ECP `query/app-ui` requests. The flag is shared by every thread; only the render
         // thread owns the scene, so a Task thread must leave it for the render thread to claim.
-        if (
-            !sgRoot.inTaskThread() &&
-            Atomics.compareExchange(BrsDevice.sharedArray, DataType.BUF, BufferType.APP_UI, -1) === BufferType.APP_UI
-        ) {
-            postMessage({ appUi: serializeAppUi() });
+        if (!sgRoot.inTaskThread()) {
+            const shared = BrsDevice.sharedArray;
+            if (Atomics.compareExchange(shared, DataType.BUF, BufferType.APP_UI, -1) === BufferType.APP_UI) {
+                postMessage({ appUi: serializeAppUi() });
+            } else if (Atomics.compareExchange(shared, DataType.BUF, BufferType.SG_NODES, -1) === BufferType.SG_NODES) {
+                postMessage({ sgNodes: serializeSgNodes(BrsDevice.readDataBuffer()) });
+            }
         }
         // A Task blocked in wait() on a port that observes none of its fields still serves requests
         // from other threads (callFunc, field reads and writes), as on a device.

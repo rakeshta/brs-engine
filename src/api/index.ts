@@ -39,6 +39,10 @@ import {
     GraphicsData,
     isGraphicsData,
     isAppUiData,
+    isSgNodesData,
+    SgNodesData,
+    isObjectCountsData,
+    ObjectCount,
     isPerfStatsData,
     isRendezvousEvent,
     RendezvousEvent,
@@ -723,6 +727,63 @@ export async function requestAppUi(timeoutMs = 2000): Promise<string | undefined
     });
 }
 
+// Pending promises awaiting a SceneGraph node list or object counts from the worker.
+const pendingSgNodes: ((data: SgNodesData) => void)[] = [];
+const pendingObjectCounts: ((data: ObjectCount[]) => void)[] = [];
+
+/**
+ * Posts a request to the worker through the shared buffer and waits for the matching reply.
+ * @param pending Queue the worker's reply is delivered to
+ * @param post Writes the request into the shared buffer
+ * @param timeoutMs How long to wait for a response before resolving with undefined
+ * @returns A promise resolving with the reply, or undefined when no app runs or none arrived in time
+ */
+async function requestFromWorker<T>(pending: ((data: T) => void)[], post: () => void, timeoutMs: number) {
+    if (!currentApp.running) {
+        return undefined;
+    }
+    return new Promise<T | undefined>((resolve) => {
+        const entry = (data: T) => {
+            clearTimeout(timer);
+            resolve(data);
+        };
+        const timer = setTimeout(() => {
+            const index = pending.indexOf(entry);
+            if (index !== -1) {
+                pending.splice(index, 1);
+            }
+            resolve(undefined);
+        }, timeoutMs);
+        pending.push(entry);
+        post();
+    });
+}
+
+/**
+ * Requests the running app's SceneGraph nodes, as ECP `query/sgnodes` lists them on a device.
+ * @param scope `all` (the scene and everything under it), `roots` (nodes without a parent), or
+ *              `nodes:<id>` (every node whose id is `<id>`)
+ * @param timeoutMs How long to wait for a response before resolving with undefined
+ * @returns A promise resolving with the node elements and their count, or undefined
+ */
+export async function requestSgNodes(scope: string, timeoutMs = 2000): Promise<SgNodesData | undefined> {
+    return requestFromWorker(pendingSgNodes, () => saveDataBuffer(sharedArray, scope, BufferType.SG_NODES), timeoutMs);
+}
+
+/**
+ * Requests the running app's live BrightScript component counts (ECP `query/app-object-counts`).
+ * The engine only counts components while resource tracking (`debugOnCrash`) is on.
+ * @param timeoutMs How long to wait for a response before resolving with undefined
+ * @returns A promise resolving with the counts by type, or undefined
+ */
+export async function requestObjectCounts(timeoutMs = 2000): Promise<ObjectCount[] | undefined> {
+    return requestFromWorker(
+        pendingObjectCounts,
+        () => Atomics.store(sharedArray, DataType.BUF, BufferType.OBJ_COUNTS),
+        timeoutMs
+    );
+}
+
 /**
  * Terminates and resets the BrightScript interpreter worker.
  * Cleans up all resources including tasks, sounds, and video.
@@ -930,6 +991,14 @@ function mainCallback(event: MessageEvent) {
     } else if (isAppUiData(event.data)) {
         for (const resolve of pendingAppUi.splice(0)) {
             resolve(event.data.appUi);
+        }
+    } else if (isSgNodesData(event.data)) {
+        for (const resolve of pendingSgNodes.splice(0)) {
+            resolve(event.data.sgNodes);
+        }
+    } else if (isObjectCountsData(event.data)) {
+        for (const resolve of pendingObjectCounts.splice(0)) {
+            resolve(event.data.objectCounts);
         }
     } else if (isPerfStatsData(event.data)) {
         updatePerfStats(event.data.perfStats, taskCount());
