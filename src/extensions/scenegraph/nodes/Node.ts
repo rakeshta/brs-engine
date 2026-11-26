@@ -355,6 +355,17 @@ export class Node extends RoSGNode implements BrsValue {
     }
 
     /**
+     * Checks if the node's type defines a built-in field by the provided name, as opposed to one
+     * added by a component's interface or addField.
+     * @param fieldName Field name in any casing.
+     * @returns True when the field exists and is built in.
+     */
+    hasSystemField(fieldName: string): boolean {
+        const mapKey = fieldName.toLowerCase();
+        return this.fields.get(mapKey)?.isSystem() ?? this.hiddenFieldSpec?.has(mapKey) ?? false;
+    }
+
+    /**
      * Validates whether the specified field can accept the supplied value.
      * @param fieldName Field to validate against.
      * @param value BrightScript value candidate.

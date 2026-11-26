@@ -87,6 +87,23 @@ describe("ECP query/app-ui scene serialization", () => {
         expect(posters.map((line) => line.match(/loadStatus="(\d)"/)?.[1])).toEqual([undefined, "1", "2", "3"]);
     });
 
+    test("reports a built-in text field, not one a component added itself", () => {
+        // appui-poster-status-probe: a Poster-based component's own "text" field is not reported.
+        const scene = createNode("Scene");
+        const poster = createNode("Poster", "like");
+        poster.addNodeField("text", "string", false);
+        poster.setValue("text", new BrsString("like"), false);
+        const label = createNode("Label", "title");
+        label.setValue("text", new BrsString("Follow"), false);
+        scene.appendChildToParent(poster);
+        scene.appendChildToParent(label);
+        sgRoot.setScene(scene);
+
+        const lines = elementLines();
+        expect(lines.find((line) => line.includes('name="like"'))).not.toContain("text=");
+        expect(lines.find((line) => line.includes('name="title"'))).toContain('text="Follow"');
+    });
+
     test("numbers siblings per subtype, as a device does", () => {
         const scene = createNode("Scene");
         for (const type of ["Poster", "Rectangle", "Poster"]) {

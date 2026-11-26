@@ -127,7 +127,8 @@ function serializeNode(node: Node, state: SerializeState, children?: UiChild[]) 
     for (const [name, value] of Object.entries(node.getUiAttrs())) {
         attrs.push(`${name}="${escapeXml(value)}"`);
     }
-    if (node.hasNodeField("text")) {
+    // A component's own interface field named "text" is not reported by a device.
+    if (node.hasSystemField("text")) {
         attrs.push(`text="${escapeXml(String(node.getValueJS("text") ?? ""))}"`);
     }
     const uri = node.getValueJS("uri");

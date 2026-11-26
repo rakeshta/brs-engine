@@ -32,5 +32,4 @@ ROKU_IP=127.0.0.1 ROKU_PASS=rokudev OUT_DIR=out/desktop ./drive.sh
 ## Known engine differences
 
 - The engine gives up on `pLoading` after 5 s (`failed`, `2`). The device still reports it `loading` at 8 s.
-- The engine reports `text` for a component's own interface field named `text` (`pLike`). The device does not.
 - The device lists the scene's background Poster first and adds `rcid` attributes. The engine has neither.
