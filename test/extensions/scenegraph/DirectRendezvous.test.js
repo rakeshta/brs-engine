@@ -207,6 +207,28 @@ describe("Phase 3b direct fan-out", () => {
         expect(node.getOwner()).toBe(7); // unchanged on the render side
     });
 
+    test("render-side fan-out leaves the node's changed flag for its render-thread consumers", () => {
+        const task = renderSideTask();
+        attachFanout(task);
+        // A Video's content, edited (MaxBandwidth) and fanned out to a task observing the Video's
+        // content field: the Video's next "play" must still see it changed and reload.
+        const content = new Task([], "Inner");
+        content.changed = true;
+        task.syncRemoteField("content", content, "node", "ABC123");
+
+        expect(content.changed).toBe(true);
+    });
+
+    test("a task-thread sync of a node clears its changed flag", () => {
+        const task = renderSideTask();
+        task.inThread = true;
+        const node = new Task([], "Inner");
+        node.changed = true;
+        task.syncRemoteField("foo", node, "node", "ABC123");
+
+        expect(node.changed).toBe(false);
+    });
+
     test("a task-thread set on its OWN field DOES re-own the node to the render thread", () => {
         const task = renderSideTask();
         task.inThread = true; // simulate running on the task worker

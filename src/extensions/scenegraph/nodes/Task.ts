@@ -627,7 +627,9 @@ export class Task extends Node {
             fieldValue instanceof Node
                 ? fromSGNode(fieldValue, true, undefined, undefined, { scriptScope: this.inThread })
                 : jsValueOf(fieldValue);
-        if (fieldValue instanceof Node) {
+        // On the render thread `changed` also tells the node's consumers (a Video, a list) to re-read
+        // it: a fan-out to an observing task must leave it for them.
+        if (fieldValue instanceof Node && this.inThread) {
             fieldValue.changed = false;
         }
         const update: ThreadUpdate = {
