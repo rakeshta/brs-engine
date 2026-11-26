@@ -5,7 +5,7 @@
  *
  *  Licensed under the MIT License. See LICENSE in the repository root for license information.
  *--------------------------------------------------------------------------------------------*/
-import { SubscribeCallback, formatLocale, saveDataBuffer } from "./util";
+import { SubscribeCallback, formatLocale, saveDataBuffer, saveSegmentRecord } from "./util";
 import {
     BufferType,
     DataType,
@@ -16,7 +16,7 @@ import {
     DeviceInfo,
     DrmInfoEntry,
 } from "../core/common";
-import Hls from "hls.js";
+import Hls, { type Fragment } from "hls.js";
 import type { MediaPlayerClass, MediaInfo } from "dashjs";
 
 // dash.js touches `window` at module-load time (imsc/TTML dependency), which breaks a static
@@ -1245,20 +1245,92 @@ function createHlsInstance() {
         }
     });
 
+    // A device reports a video-only rendition's segments as "video" (2) once audio comes in segments
+    // of its own, and as "mux" (0) when the audio is in them.
+    let audioSegments = false;
+    let epochOffset = 0;
+    let playingFrag = "";
+    hls.on(Hls.Events.LEVEL_LOADED, (event, data) => {
+        const first = data.details.fragments[0];
+        if (!data.details.live || !first?.programDateTime) {
+            return;
+        }
+        const offset = first.programDateTime / 1000 - first.start;
+        if (Math.abs(offset - epochOffset) > 0.001) {
+            epochOffset = offset;
+            saveSegmentRecord(sharedArray, { kind: "offset", value: offset });
+        }
+    });
+
     hls.on(Hls.Events.FRAG_LOADED, (event, data) => {
         const bandwidth = hls?.bandwidthEstimate || Number.NaN;
         if (!Number.isNaN(bandwidth)) {
             notifyAll("bandwidth", Math.round(bandwidth / 1000));
         }
+        const frag = data.frag;
+        // A bitrate test loads the first segment once more before it is buffered; a device reports one download.
+        if (frag.sn === "initSegment" || frag.bitrateTest) {
+            return;
+        }
+        const segType = HlsSegmentTypes[frag.type];
+        audioSegments ||= segType === 1;
+        const size = data.payload.byteLength;
+        const loading = (data.part ?? frag).stats.loading;
+        const info = hlsSegmentInfo(frag, segType);
+        if (!info.bitrate && frag.duration > 0) {
+            info.bitrate = Math.round((size * 8) / frag.duration);
+        }
+        saveSegmentRecord(sharedArray, {
+            kind: "downloaded",
+            ...info,
+            status: 0,
+            durationMs: Math.round(frag.duration * 1000),
+            downloadMs: Math.max(Math.round(loading.end - loading.start), 0),
+            size,
+        });
     });
 
     hls.on(Hls.Events.FRAG_CHANGED, function (event, data) {
-        if (typeof data.frag.sn === "number") {
-            currentFrame = data.frag.sn;
+        const frag = data.frag;
+        if (typeof frag.sn !== "number") {
+            return;
         }
+        currentFrame = frag.sn;
+        if (`${frag.level}/${frag.sn}` === playingFrag) {
+            return;
+        }
+        playingFrag = `${frag.level}/${frag.sn}`;
+        const live = hls?.levels[frag.level]?.details?.live ?? false;
+        const latencyMs = live && frag.programDateTime ? Math.round(Date.now() - frag.programDateTime) : 2147483647;
+        saveSegmentRecord(sharedArray, {
+            kind: "streaming",
+            ...hlsSegmentInfo(frag, audioSegments ? 2 : 0),
+            latencyMs: Math.min(Math.max(latencyMs, 0), 2147483647),
+        });
     });
 
     hls.on(Hls.Events.MEDIA_ENDED, nextVideo);
+}
+
+const HlsSegmentTypes: Record<string, number> = { main: 0, audio: 1, subtitle: 3 };
+
+/**
+ * Describes an HLS fragment the way a device reports a segment, from its rendition.
+ * @param frag Fragment loaded or playing
+ * @param segType Segment type to report
+ */
+function hlsSegmentInfo(frag: Fragment, segType: number) {
+    const rendition = frag.type === "main" ? hls?.levels[frag.level] : undefined;
+    const bitrate = rendition?.bitrate ?? (frag.type === "audio" ? hls?.audioTracks[frag.level]?.bitrate : 0) ?? 0;
+    return {
+        url: frag.url,
+        segType,
+        sequence: typeof frag.sn === "number" ? frag.sn : 0,
+        start: frag.start,
+        bitrate,
+        width: rendition?.width ?? 0,
+        height: rendition?.height ?? 0,
+    };
 }
 
 /**

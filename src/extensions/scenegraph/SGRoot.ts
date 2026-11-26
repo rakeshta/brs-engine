@@ -15,6 +15,7 @@ import {
     Interpreter,
     MediaEvent,
     MediaTrack,
+    SegmentRecord,
 } from "brs-engine";
 import { ComponentDefinition } from "./parser/ComponentDefinition";
 import { Global } from "./nodes/Global";
@@ -1173,6 +1174,15 @@ export class SGRoot {
             this._video.setAudioTracks(audioTracks);
             this._video.setSubtitleTracks(textTracks);
             isDirty = true;
+        }
+
+        for (const record of BrsDevice.readSegmentRecords()) {
+            try {
+                this._video.applySegmentRecord(JSON.parse(record) as SegmentRecord);
+                isDirty = true;
+            } catch {
+                // A record the main thread overwrote while it was being read.
+            }
         }
 
         const audioTrack = Atomics.load(BrsDevice.sharedArray, DataType.VAT);

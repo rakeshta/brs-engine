@@ -26,6 +26,7 @@ import {
     MediaEvent,
     MediaTrack,
     parseCaptionMode,
+    SegmentRecord,
 } from "brs-engine";
 import { fromAssociativeArray, toAssociativeArray, jsValueOf } from "../factory/Serializer";
 import { sgRoot } from "../SGRoot";
@@ -38,6 +39,8 @@ import { Poster } from "./Poster";
 import { ScrollingLabel } from "./ScrollingLabel";
 import { TrickPlayBar } from "./TrickPlayBar";
 import { ProgressBar } from "./ProgressBar";
+
+const SegmentTypeNames = ["mux", "audio", "video", "captions"];
 
 export class Video extends Group {
     readonly defaultFields: FieldModel[] = [
@@ -89,7 +92,7 @@ export class Video extends Group {
         { name: "pauseBufferEnd", type: "time", value: "0" },
         { name: "pauseBufferPosition", type: "time", value: "0" },
         { name: "pauseBufferOverflow", type: "boolean", value: "false" },
-        { name: "pauseBufferEpochOffset", type: "double" },
+        { name: "pauseBufferEpochOffset", type: "double", value: "0" },
         { name: "streamingSegment", type: "assocarray" },
         { name: "downloadedSegment", type: "assocarray" },
         { name: "enableLiveAvailabilityWindow", type: "boolean", value: "false" },
@@ -414,6 +417,7 @@ export class Video extends Group {
             this.titleText.setValueSilent("text", new BrsString(""));
         }
         this.resetSeeking();
+        this.setValueSilent("pauseBufferEpochOffset", new Double(0));
         this.setValueSilent("currentAudioTrack", new BrsString(""));
         this.setValueSilent("availableAudioTracks", new RoArray([]));
         this.setValueSilent("currentSubtitleTrack", new BrsString(""));
@@ -443,6 +447,68 @@ export class Video extends Group {
             }
         }
         super.setValue("position", new Double(position));
+    }
+
+    /**
+     * Applies a segment record from the player: a segment that started playing, one that finished
+     * downloading, or the live playlist's wall-clock offset. Keys, types and order follow a device
+     * (video-segment-probe), which differ from the documented ones.
+     * @param record Segment record written by the player
+     */
+    applySegmentRecord(record: SegmentRecord) {
+        if (record.kind === "offset") {
+            super.setValue("pauseBufferEpochOffset", new Double(record.value));
+            return;
+        }
+        // A device boxes the integers and strings, but not the start time.
+        const int = (value: number) => new Int32(value).box();
+        const str = (value: string) => new BrsString(value).box();
+        const isVideo = record.segType !== 1 && record.segType !== 3;
+        const width = int(isVideo ? record.width : 0);
+        const height = int(isVideo ? record.height : 0);
+        const url = str(record.url);
+        const segType = int(record.segType);
+        const sequence = int(record.sequence);
+        const start = new Double(record.start);
+        const empty = str("");
+        let members: [string, BrsType][];
+        if (record.kind === "streaming") {
+            members = [
+                ["width", width],
+                ["hdrModeStr", str(isVideo ? "none" : "unknown")],
+                ["segUrl", url],
+                ["segType", segType],
+                ["latency", int(record.latencyMs)],
+                ["segSequence", sequence],
+                ["segBitrateBps", int(Math.round(record.bitrate / 1000) * 1000)],
+                ["segTypeStr", str(SegmentTypeNames[record.segType] ?? "mux")],
+                ["path", empty],
+                ["height", height],
+                ["segStartTime", start],
+                ["hdrMode", int(isVideo ? 1 : 0)],
+            ];
+        } else {
+            members = [
+                ["width", width],
+                ["segStreamBandwidth", int(Math.round(record.bitrate / 1000))],
+                ["status", int(record.status)],
+                ["segUrl", url],
+                ["bufferSize", int(0)],
+                ["bufferLevel", int(0)],
+                ["segType", segType],
+                ["segSequence", sequence],
+                ["segDuration", int(record.durationMs)],
+                ["path", empty],
+                ["height", height],
+                ["downloadDuration", int(record.downloadMs)],
+                ["segStartTime", start],
+                ["segSize", int(record.size)],
+                ["bitrateBps", int(record.bitrate)],
+                ["ipAddress", empty],
+            ];
+        }
+        const segment = new RoAssociativeArray(members.map(([name, value]) => ({ name: new BrsString(name), value })));
+        super.setValue(record.kind === "streaming" ? "streamingSegment" : "downloadedSegment", segment);
     }
 
     setCurrentAudioTrack(trackIdx: number) {

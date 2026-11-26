@@ -1,7 +1,47 @@
 // Exercises the main-thread video module (`src/api/video.ts`) against a fake <video> element:
 // it runs on the page side of the API and is never reached by the worker bundles the rest of the
 // suite imports.
-import { DataType, MediaEvent } from "../../src/core/common.ts";
+import {
+    DataType,
+    MediaEvent,
+    SegmentBufferIndex,
+    SegmentSlots,
+    SegmentSlotSize,
+    SharedArraySize,
+} from "../../src/core/common.ts";
+
+vi.mock("hls.js", () => {
+    class FakeHls {
+        static Events = {
+            ERROR: "hlsError",
+            MANIFEST_LOADED: "hlsManifestLoaded",
+            LEVEL_LOADED: "hlsLevelLoaded",
+            FRAG_LOADED: "hlsFragLoaded",
+            FRAG_CHANGED: "hlsFragChanged",
+            MEDIA_ENDED: "hlsMediaEnded",
+        };
+        static ErrorTypes = { MEDIA_ERROR: "mediaError", NETWORK_ERROR: "networkError" };
+        static isSupported = () => true;
+        handlers = new Map();
+        levels = [];
+        audioTracks = [];
+        bandwidthEstimate = Number.NaN;
+        constructor() {
+            globalThis.fakeHls = this;
+        }
+        on(event, handler) {
+            this.handlers.set(event, handler);
+        }
+        emit(event, data) {
+            this.handlers.get(event)?.(event, data);
+        }
+        loadSource() {}
+        attachMedia() {}
+        detachMedia() {}
+        destroy() {}
+    }
+    return { default: FakeHls };
+});
 
 function createFakePlayer() {
     const attrs = new Map();
@@ -24,6 +64,7 @@ function createFakePlayer() {
         load: vi.fn(),
         pause: vi.fn(),
         play: vi.fn(() => Promise.resolve()),
+        canPlayType: () => "",
     };
 }
 
@@ -72,5 +113,145 @@ describe("video stop while a load is in flight", () => {
         video.handleVideoEvent("video,stop");
 
         expect(shared[DataType.VDO]).toBe(-1);
+    });
+});
+
+describe("HLS segment records", () => {
+    let video;
+    let shared;
+    let hls;
+
+    function records() {
+        const count = Math.max(shared[SegmentBufferIndex], 0);
+        const result = [];
+        for (let i = Math.max(count - SegmentSlots, 0); i < count; i++) {
+            const slot = SegmentBufferIndex + 1 + (i % SegmentSlots) * SegmentSlotSize;
+            let text = "";
+            for (let j = slot; j < slot + SegmentSlotSize && shared[j] > 0; j++) {
+                text += String.fromCharCode(shared[j]);
+            }
+            result.push(JSON.parse(text));
+        }
+        return result;
+    }
+
+    function fragment(type, sn, start, extra = {}) {
+        const loading = { start: 1000, first: 1100, end: 1343 };
+        return {
+            type,
+            sn,
+            level: 0,
+            start,
+            duration: 2,
+            url: `http://cdn/${type}-${sn}.ts`,
+            stats: { loading },
+            ...extra,
+        };
+    }
+
+    beforeEach(async () => {
+        vi.resetModules();
+        const fake = createFakePlayer();
+        globalThis.document = { getElementById: () => fake };
+        video = await import("../../src/api/video.ts");
+        shared = new Int32Array(new SharedArrayBuffer(4 * SharedArraySize)).fill(-1);
+        video.initVideoModule(shared, { audioLanguage: "eng", locale: "en_US" });
+        video.addVideoPlaylist([{ url: "http://cdn/master.m3u8", streamFormat: "hls" }]);
+        video.handleVideoEvent("video,play");
+        hls = globalThis.fakeHls;
+        hls.levels = [{ bitrate: 2149280, width: 1280, height: 720, details: { live: false } }];
+        hls.audioTracks = [{ bitrate: 128000 }];
+    });
+
+    afterEach(() => {
+        delete globalThis.document;
+        delete globalThis.fakeHls;
+    });
+
+    test("a downloaded segment carries its rendition, size and download time", () => {
+        hls.emit("hlsFragLoaded", { frag: fragment("main", 5, 10), payload: new ArrayBuffer(1000) });
+
+        expect(records()).toEqual([
+            {
+                kind: "downloaded",
+                url: "http://cdn/main-5.ts",
+                segType: 0,
+                sequence: 5,
+                start: 10,
+                bitrate: 2149280,
+                width: 1280,
+                height: 720,
+                status: 0,
+                durationMs: 2000,
+                downloadMs: 343,
+                size: 1000,
+            },
+        ]);
+    });
+
+    test("a bitrate test's extra load of the first segment is not reported", () => {
+        hls.emit("hlsFragLoaded", {
+            frag: fragment("main", 0, 0, { bitrateTest: true }),
+            payload: new ArrayBuffer(10),
+        });
+        hls.emit("hlsFragLoaded", { frag: fragment("main", 0, 0), payload: new ArrayBuffer(10) });
+
+        expect(records().map((record) => record.sequence)).toEqual([0]);
+    });
+
+    test("a segment that starts playing again on the same rendition is reported once", () => {
+        hls.emit("hlsFragChanged", { frag: fragment("main", 0, 0) });
+        hls.emit("hlsFragChanged", { frag: fragment("main", 0, 0) });
+        hls.emit("hlsFragChanged", { frag: fragment("main", 1, 2) });
+
+        expect(records().map((record) => record.sequence)).toEqual([0, 1]);
+    });
+
+    test("a signed CDN URL too long for a slot is cut short, not dropped", () => {
+        const url = `http://cdn/segment.ts?token=${"x".repeat(SegmentSlotSize)}`;
+        hls.emit("hlsFragLoaded", { frag: fragment("main", 3, 6, { url }), payload: new ArrayBuffer(10) });
+
+        const [record] = records();
+        expect(record).toMatchObject({ kind: "downloaded", sequence: 3, size: 10 });
+        expect(url.startsWith(record.url)).toBe(true);
+        expect(JSON.stringify(record).length).toBeLessThanOrEqual(SegmentSlotSize);
+    });
+
+    test("init segments are not reported", () => {
+        hls.emit("hlsFragLoaded", { frag: fragment("main", "initSegment", 0), payload: new ArrayBuffer(10) });
+
+        expect(records()).toEqual([]);
+    });
+
+    test("a playing segment is 'mux' until audio comes in segments of its own, then 'video'", () => {
+        hls.emit("hlsFragChanged", { frag: fragment("main", 1, 0) });
+        hls.emit("hlsFragLoaded", { frag: fragment("audio", 1, 0), payload: new ArrayBuffer(10) });
+        hls.emit("hlsFragChanged", { frag: fragment("main", 2, 2) });
+
+        const [muxed, audio, playing] = records();
+        expect(muxed).toMatchObject({ kind: "streaming", segType: 0, latencyMs: 2147483647, height: 720 });
+        expect(audio).toMatchObject({ kind: "downloaded", segType: 1, bitrate: 128000, width: 0, height: 0 });
+        expect(playing).toMatchObject({ kind: "streaming", segType: 2, sequence: 2, start: 2 });
+    });
+
+    test("a live playlist with program date-times reports the wall-clock offset and latency", () => {
+        const programDateTime = Date.now() - 8000;
+        hls.levels[0].details.live = true;
+        hls.emit("hlsLevelLoaded", {
+            details: { live: true, fragments: [fragment("main", 100, 9.6, { programDateTime })] },
+        });
+        hls.emit("hlsLevelLoaded", {
+            details: {
+                live: true,
+                fragments: [fragment("main", 101, 11.6, { programDateTime: programDateTime + 2000 })],
+            },
+        });
+        hls.emit("hlsFragChanged", { frag: fragment("main", 100, 9.6, { programDateTime }) });
+
+        const [offset, streaming, ...rest] = records();
+        expect(offset).toEqual({ kind: "offset", value: programDateTime / 1000 - 9.6 });
+        expect(streaming.latencyMs).toBeGreaterThanOrEqual(8000);
+        expect(streaming.latencyMs).toBeLessThan(9000);
+        expect(rest).toEqual([]);
     });
 });

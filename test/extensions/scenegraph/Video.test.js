@@ -490,3 +490,164 @@ describe("Video seek from pause", () => {
         expect(video.getValueJS("state")).toBe("playing");
     });
 });
+
+describe("Video segment fields", () => {
+    const { SharedArraySize, SegmentBufferIndex, SegmentSlots, SegmentSlotSize } = core;
+    let originalPostMessage;
+    let originalSharedArray;
+    let sharedArray;
+    let video;
+
+    function writeRecord(record) {
+        const count = Math.max(sharedArray[SegmentBufferIndex], 0);
+        const slot = SegmentBufferIndex + 1 + (count % SegmentSlots) * SegmentSlotSize;
+        const text = JSON.stringify(record);
+        for (let i = 0; i < text.length; i++) sharedArray[slot + i] = text.charCodeAt(i);
+        sharedArray[slot + text.length] = 0;
+        sharedArray[SegmentBufferIndex] = count + 1;
+    }
+
+    // Keys and value types; the engine iterates an associative array's keys sorted, a device
+    // iterates these in the order the tests list them.
+    function describeAA(aa) {
+        return Object.fromEntries(
+            aa.getElements().map((key) => {
+                const value = aa.get(key);
+                return [key.getValue(), [value.constructor.name, value.getValue()]];
+            })
+        );
+    }
+
+    function entries(list) {
+        return Object.fromEntries(list.map(([key, type, value]) => [key, [type, value]]));
+    }
+
+    const segment = {
+        url: "http://cdn/v-7.ts",
+        segType: 0,
+        sequence: 7,
+        start: 10,
+        bitrate: 2149280,
+        width: 1280,
+        height: 720,
+    };
+
+    beforeAll(() => {
+        const commonZip = fs.readFileSync(path.join(__dirname, "../../../packages/scenegraph/assets/common.zip"));
+        BrsDevice.fileSystem.setup(commonZip.buffer, new ArrayBuffer(1024 * 1024), new ArrayBuffer(1024 * 1024));
+        originalSharedArray = BrsDevice.sharedArray;
+    });
+
+    beforeEach(() => {
+        originalPostMessage = global.postMessage;
+        global.postMessage = vi.fn();
+        sharedArray = new Int32Array(new SharedArrayBuffer(SharedArraySize * Int32Array.BYTES_PER_ELEMENT)).fill(-1);
+        BrsDevice.setSharedArray(sharedArray);
+        video = SGNodeFactory.createNode("Video");
+        sgRoot.setVideo(video);
+    });
+
+    afterEach(() => {
+        global.postMessage = originalPostMessage;
+        sgRoot.setVideo();
+        BrsDevice.setSharedArray(originalSharedArray);
+    });
+
+    test("start out as a device's: no segments, and an offset of 0", () => {
+        expect(video.getValue("streamingSegment").equalTo(core.BrsInvalid.Instance).toBoolean()).toBe(true);
+        expect(video.getValue("downloadedSegment").equalTo(core.BrsInvalid.Instance).toBoolean()).toBe(true);
+        expect(video.getValueJS("pauseBufferEpochOffset")).toBe(0);
+    });
+
+    test("a downloaded segment has the device's keys and types", () => {
+        writeRecord({ kind: "downloaded", ...segment, status: 0, durationMs: 2000, downloadMs: 343, size: 1915156 });
+        sgRoot.processVideo();
+
+        expect(describeAA(video.getValue("downloadedSegment"))).toEqual(
+            entries([
+                ["width", "RoInt", 1280],
+                ["segStreamBandwidth", "RoInt", 2149],
+                ["status", "RoInt", 0],
+                ["segUrl", "RoString", "http://cdn/v-7.ts"],
+                ["bufferSize", "RoInt", 0],
+                ["bufferLevel", "RoInt", 0],
+                ["segType", "RoInt", 0],
+                ["segSequence", "RoInt", 7],
+                ["segDuration", "RoInt", 2000],
+                ["path", "RoString", ""],
+                ["height", "RoInt", 720],
+                ["downloadDuration", "RoInt", 343],
+                ["segStartTime", "Double", 10],
+                ["segSize", "RoInt", 1915156],
+                ["bitrateBps", "RoInt", 2149280],
+                ["ipAddress", "RoString", ""],
+            ])
+        );
+    });
+
+    test("a streaming segment has the device's keys and types", () => {
+        writeRecord({ kind: "streaming", ...segment, segType: 2, latencyMs: 2147483647 });
+        sgRoot.processVideo();
+
+        expect(describeAA(video.getValue("streamingSegment"))).toEqual(
+            entries([
+                ["width", "RoInt", 1280],
+                ["hdrModeStr", "RoString", "none"],
+                ["segUrl", "RoString", "http://cdn/v-7.ts"],
+                ["segType", "RoInt", 2],
+                ["latency", "RoInt", 2147483647],
+                ["segSequence", "RoInt", 7],
+                ["segBitrateBps", "RoInt", 2149000],
+                ["segTypeStr", "RoString", "video"],
+                ["path", "RoString", ""],
+                ["height", "RoInt", 720],
+                ["segStartTime", "Double", 10],
+                ["hdrMode", "RoInt", 1],
+            ])
+        );
+    });
+
+    test("every record written between two ticks is applied, in order, and observers see each", () => {
+        const seen = [];
+        const observer = { observe: (record) => seen.push(record) };
+        writeRecord({
+            kind: "downloaded",
+            ...segment,
+            segType: 1,
+            status: 0,
+            durationMs: 2000,
+            downloadMs: 50,
+            size: 10,
+        });
+        writeRecord({
+            kind: "downloaded",
+            ...segment,
+            sequence: 8,
+            status: 0,
+            durationMs: 2000,
+            downloadMs: 300,
+            size: 20,
+        });
+        writeRecord({ kind: "offset", value: 1795687104.25 });
+        const apply = video.applySegmentRecord.bind(video);
+        video.applySegmentRecord = (record) => {
+            observer.observe(record.kind + (record.sequence ?? ""));
+            apply(record);
+        };
+        sgRoot.processVideo();
+
+        expect(seen).toEqual(["downloaded7", "downloaded8", "offset"]);
+        expect(video.getValue("downloadedSegment").get(new BrsString("segSize")).getValue()).toBe(20);
+        expect(video.getValue("pauseBufferEpochOffset").getValue()).toBe(1795687104.25);
+    });
+
+    test("new content resets the offset", () => {
+        writeRecord({ kind: "offset", value: 1795687104.25 });
+        sgRoot.processVideo();
+        const content = SGNodeFactory.createNode("ContentNode");
+        content.setValue("url", new BrsString("http://cdn/next.m3u8"));
+        video.setValue("content", content);
+
+        expect(video.getValue("pauseBufferEpochOffset").getValue()).toBe(0);
+    });
+});

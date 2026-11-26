@@ -12,6 +12,9 @@ import {
     DataBufferSize,
     InputBufferIndex,
     InputBufferSize,
+    SegmentBufferIndex,
+    SegmentSlots,
+    SegmentSlotSize,
     DataType,
     DebugCommand,
     KeyArraySpots,
@@ -440,6 +443,29 @@ export class BrsDevice {
      */
     static setSharedArray(sharedArray: Int32Array) {
         this.sharedArray = sharedArray;
+        this.segmentsRead = 0;
+    }
+
+    private static segmentsRead = 0;
+
+    /**
+     * Takes the video segment records written since the last call, oldest first. Records the
+     * main thread wrote past the ring's capacity in the meantime are lost.
+     * @returns Serialized segment records
+     */
+    static readSegmentRecords(): string[] {
+        const count = Math.max(Atomics.load(this.sharedArray, SegmentBufferIndex), 0);
+        if (count < this.segmentsRead) {
+            this.segmentsRead = 0;
+        }
+        const records: string[] = [];
+        for (let i = Math.max(this.segmentsRead, count - SegmentSlots); i < count; i++) {
+            records.push(
+                this.readString(SegmentBufferIndex + 1 + (i % SegmentSlots) * SegmentSlotSize, SegmentSlotSize)
+            );
+        }
+        this.segmentsRead = count;
+        return records;
     }
 
     /**

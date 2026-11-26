@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ProbeScene" extends="Scene">
+    <interface>
+        <field id="done" type="boolean" alwaysNotify="true" />
+    </interface>
+    <children>
+        <Video id="video" width="960" height="540" translation="[480,270]" />
+        <Timer id="sampler" repeat="true" duration="1" />
+    </children>
+    <script type="text/brightscript">
+<![CDATA[
+sub init()
+    m.streams = [
+        { name: "mux-vod-ts", url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8", live: false }
+        { name: "usp-live", url: "https://demo.unified-streaming.com/k8s/live/stable/scte35.isml/.m3u8", live: true }
+        { name: "apple-vod-fmp4", url: "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8", live: false }
+    ]
+    m.index = -1
+    m.video = m.top.findNode("video")
+    m.sampler = m.top.findNode("sampler")
+    out("init", "types", "streamingSegment=" + describe(m.video.streamingSegment) + " downloadedSegment=" + describe(m.video.downloadedSegment) + " pauseBufferEpochOffset=" + describe(m.video.pauseBufferEpochOffset))
+    m.video.observeField("state", "onState")
+    m.video.observeField("streamingSegment", "onStreaming")
+    m.video.observeField("downloadedSegment", "onDownloaded")
+    m.sampler.observeField("fire", "onSample")
+    nextStream()
+end sub
+
+sub nextStream()
+    m.index = m.index + 1
+    m.video.control = "stop"
+    if m.index >= m.streams.count() then
+        m.sampler.control = "stop"
+        m.top.done = true
+        return
+    end if
+    stream = m.streams[m.index]
+    m.streamingCount = 0
+    m.downloadedCount = 0
+    m.samples = 0
+    content = CreateObject("roSGNode", "ContentNode")
+    content.url = stream.url
+    content.streamFormat = "hls"
+    content.live = stream.live
+    out("stream", stream.name, stream.url)
+    m.video.content = content
+    m.video.control = "play"
+    m.sampler.control = "start"
+end sub
+
+sub onState()
+    out("state", m.video.state, "position=" + m.video.position.toStr())
+end sub
+
+sub onStreaming()
+    m.streamingCount = m.streamingCount + 1
+    if m.streamingCount <= 8 then out("streaming", m.streamingCount.toStr(), describe(m.video.streamingSegment) + " position=" + m.video.position.toStr())
+end sub
+
+sub onDownloaded()
+    m.downloadedCount = m.downloadedCount + 1
+    if m.downloadedCount <= 10 then out("downloaded", m.downloadedCount.toStr(), describe(m.video.downloadedSegment) + " position=" + m.video.position.toStr())
+end sub
+
+sub onSample()
+    m.samples = m.samples + 1
+    now = CreateObject("roDateTime")
+    nowSeconds# = now.AsSeconds() + now.GetMilliseconds() / 1000#
+    offset = m.video.pauseBufferEpochOffset
+    detail = "position=" + m.video.position.toStr() + " offsetType=" + type(offset)
+    if offset <> invalid then
+        whole = Int(offset)
+        detail = detail + " offsetInt=" + whole.toStr() + " offsetFrac=" + (offset - whole).toStr() + " nowMinusOffsetMinusPosition=" + (nowSeconds# - offset - m.video.position).toStr()
+    end if
+    detail = detail + " nowInt=" + Int(nowSeconds#).toStr() + " duration=" + m.video.duration.toStr()
+    out("sample", m.samples.toStr(), detail)
+    if m.samples >= 20 then nextStream()
+end sub
+
+function describe(value as dynamic) as string
+    kind = type(value)
+    if kind = "roAssociativeArray" then
+        parts = []
+        for each key in value
+            parts.push(key + ":" + describe(value[key]))
+        end for
+        return "{" + parts.join(",") + "}"
+    else if kind = "roArray" then
+        parts = []
+        for each item in value
+            parts.push(describe(item))
+        end for
+        return "[" + parts.join(",") + "]"
+    else if kind = "<uninitialized>" or kind = "Invalid" or kind = "roInvalid" then
+        return kind
+    else if kind = "roString" or kind = "String" then
+        return kind + "=" + chr(34) + value + chr(34)
+    else if kind = "roBoolean" or kind = "Boolean" then
+        if value then return kind + "=true" else return kind + "=false"
+    end if
+    return kind + "=" + value.toStr()
+end function
+
+sub out(section as string, name as string, detail as string)
+    print "PROBE|" + section + "|" + name + "|" + detail
+end sub
+]]>
+    </script>
+</component>

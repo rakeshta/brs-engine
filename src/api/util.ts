@@ -13,6 +13,10 @@ import {
     InputBufferIndex,
     InputBufferSize,
     Platform,
+    SegmentBufferIndex,
+    SegmentSlots,
+    SegmentSlotSize,
+    SegmentRecord,
 } from "../core/common";
 import packageInfo from "../../packages/browser/package.json";
 import { Unzipped, Zippable } from "fflate";
@@ -144,6 +148,23 @@ export function saveDataBuffer(sharedArray: Int32Array, data: string, type: Buff
 export function saveInputBuffer(sharedArray: Int32Array, data: string) {
     storeString(sharedArray, InputBufferIndex, InputBufferSize, data);
     Atomics.add(sharedArray, DataType.INS, 1);
+}
+
+/**
+ * Appends a video segment record to the shared segment ring, for the render thread to apply.
+ * @param sharedArray The shared Int32Array buffer
+ * @param record Record to serialize; a URL too long for a slot is cut short
+ */
+export function saveSegmentRecord(sharedArray: Int32Array, record: SegmentRecord) {
+    let data = JSON.stringify(record);
+    const excess = data.length - SegmentSlotSize;
+    if (excess > 0 && record.kind !== "offset") {
+        data = JSON.stringify({ ...record, url: record.url.slice(0, Math.max(record.url.length - excess, 0)) });
+    }
+    const count = Math.max(Atomics.load(sharedArray, SegmentBufferIndex), 0);
+    const slot = SegmentBufferIndex + 1 + (count % SegmentSlots) * SegmentSlotSize;
+    storeString(sharedArray, slot, SegmentSlotSize, data);
+    Atomics.store(sharedArray, SegmentBufferIndex, count + 1);
 }
 
 function storeString(sharedArray: Int32Array, index: number, size: number, data: string) {

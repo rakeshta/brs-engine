@@ -946,8 +946,16 @@ export const DataBufferSize = 1024;
 export const InputBufferIndex = DataBufferIndex + DataBufferSize;
 export const InputBufferSize = 1024;
 
+// Video segment records (`streamingSegment`, `downloadedSegment`, `pauseBufferEpochOffset`), a ring of
+// JSON strings: the first slot counts the records written, then `SegmentSlots` slots of
+// `SegmentSlotSize`. Players download audio and video segments in parallel, so several can land
+// between two render thread ticks. Signed CDN segment URLs run to a couple of thousand characters.
+export const SegmentBufferIndex = InputBufferIndex + InputBufferSize;
+export const SegmentSlots = 8;
+export const SegmentSlotSize = 4096;
+
 // Length of the shared control array.
-export const SharedArraySize = InputBufferIndex + InputBufferSize;
+export const SharedArraySize = SegmentBufferIndex + 1 + SegmentSlots * SegmentSlotSize;
 
 // Remote control type
 export enum RemoteType {
@@ -1053,6 +1061,28 @@ export interface MediaTrack {
     lang: string;
     codec?: string;
 }
+
+/** A segment of a streaming video, as the player saw it. `segType`: 0 mux, 1 audio, 2 video, 3 captions. */
+interface SegmentInfo {
+    url: string;
+    segType: number;
+    sequence: number;
+    /** Seconds from the start of the video (of the playlist window, on live). */
+    start: number;
+    bitrate: number;
+    width: number;
+    height: number;
+}
+
+/**
+ * Video segment record, passed from the player to the render thread through the segment ring:
+ * a segment started playing, a segment finished downloading, or the live playlist's wall-clock
+ * offset (`pauseBufferEpochOffset`) changed.
+ */
+export type SegmentRecord =
+    | (SegmentInfo & { kind: "streaming"; latencyMs: number })
+    | (SegmentInfo & { kind: "downloaded"; status: number; durationMs: number; downloadMs: number; size: number })
+    | { kind: "offset"; value: number };
 
 /**
  * Type guard to check if a value is a MediaTrack object.
