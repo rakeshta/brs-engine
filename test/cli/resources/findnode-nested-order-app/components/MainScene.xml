@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- The render-thread cases of test/simulator/probes/findnode-nested-order-probe. -->
+<component name="MainScene" extends="Scene">
+    <children>
+        <Outlet id="outlet" />
+    </children>
+    <script type="text/brightscript">
+    <![CDATA[
+    sub init()
+        outlet = m.top.findNode("outlet")
+        for each name in ["appended", "inserted-first", "declared-in-xml"]
+            if name = "declared-in-xml"
+                screen = CreateObject("roSGNode", "ScreenWithDialog")
+                outlet.appendChild(screen)
+            else
+                screen = CreateObject("roSGNode", "Screen")
+                outlet.appendChild(screen)
+                dialog = CreateObject("roSGNode", "Dialog")
+                dialog.visible = false
+                if name = "appended" then screen.appendChild(dialog) else screen.insertChild(dialog, 0)
+            end if
+            print name + ": scene=" + m.top.findNode("buttonRow").getChild(0).text + " screen=" + screen.findNode("buttonRow").getChild(0).text
+            outlet.removeChild(screen)
+        end for
+    end sub
+    ]]>
+    </script>
+</component>

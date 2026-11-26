@@ -154,6 +154,27 @@ describe.concurrent("cli scenegraph", () => {
         ]);
     }, 30000);
 
+    it("Searches other components' internals depth-first in child order", async () => {
+        // Device-confirmed (test/simulator/probes/findnode-nested-order-probe): a deep match in the
+        // internals of an earlier component wins over a shallow one in a later sibling's internals.
+        let command = ["node", brsCliPath, "-r findnode-nested-order-app", "source/main.brs", "-c 0"].join(" ");
+
+        let { stdout, stderr } = await exec(command, {
+            cwd: path.join(__dirname, "resources"),
+        });
+        expect(stderr).toEqual("");
+        expect(
+            stdout
+                .split("\n")
+                .slice(0, 3)
+                .map((line) => line.trimEnd())
+        ).toEqual([
+            "appended: scene=hud screen=hud",
+            "inserted-first: scene=dialog screen=dialog",
+            "declared-in-xml: scene=hud screen=hud",
+        ]);
+    }, 30000);
+
     it("Resolves aliases and findNode to the scope's own node before another component's internals", async () => {
         // Device-confirmed (test/simulator/probes/alias-component-scope-probe): a same-id node inside a
         // sibling component's XML children never shadows the scope's own node, at any depth, but an id

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="Dialog" extends="Group">
+    <children>
+        <Group id="buttonRow"><Label id="tag" text="dialog" /></Group>
+    </children>
+</component>

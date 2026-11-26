@@ -1708,12 +1708,12 @@ export class Node extends RoSGNode implements BrsValue {
     /**
      * Searches the subtree rooted at the provided node for a matching `id`.
      *
-     * Per Roku's ifSGNodeDict spec, findNode is a BREADTH-FIRST search: every node at one depth
-     * is tested before any deeper node. Matching a device, it also searches in two passes: the
-     * search scope's own nodes come first, at any depth, and only then the internal (XML
-     * `<children>`) nodes of the other custom components inside it. A shallow internal node of a
-     * sibling component therefore never shadows a deeper node of the scope's own, while an id that
-     * exists only inside a component's internals is still found.
+     * Matching a device, findNode searches in two passes. The search scope's own nodes come first,
+     * breadth-first (Roku's ifSGNodeDict spec), at any depth; only then the internal (XML
+     * `<children>`) nodes of the other custom components inside it, depth-first in child order. A
+     * shallow internal node of a sibling component therefore never shadows a deeper node of the
+     * scope's own, and a component's internals are searched through before those of the components
+     * after it, however deep (probes: alias-component-scope-probe, findnode-nested-order-probe).
      * @param node Root to inspect.
      * @param id Identifier to seek (case-insensitive).
      * @param ignoreRoot Whether to ignore the root node in the search.
@@ -1739,11 +1739,39 @@ export class Node extends RoSGNode implements BrsValue {
         } else {
             queue.push(node);
         }
-        return (
-            Node.scanForId(queue, target, scope, visited, deferred) ??
-            Node.scanForId(deferred, target, scope, visited) ??
-            BrsInvalid.Instance
-        );
+        const ownMatch = Node.scanForId(queue, target, scope, visited, deferred);
+        if (ownMatch) {
+            return ownMatch;
+        }
+        if (deferred.length === 0) {
+            return BrsInvalid.Instance;
+        }
+        return Node.searchDepthFirst(node, target, !!ignoreRoot, new WeakSet()) ?? BrsInvalid.Instance;
+    }
+
+    /** Depth-first, child-order search of the subtree under `node` for a node whose id matches `target`. */
+    private static searchDepthFirst(
+        node: Node,
+        target: string,
+        skipSelf: boolean,
+        visited: WeakSet<Node>
+    ): Node | undefined {
+        if (visited.has(node)) {
+            return undefined;
+        }
+        visited.add(node);
+        if (!skipSelf && node.getValue("id")?.toString().toLowerCase() === target) {
+            return node;
+        }
+        for (const child of node.children) {
+            if (child instanceof Node) {
+                const match = Node.searchDepthFirst(child, target, false, visited);
+                if (match) {
+                    return match;
+                }
+            }
+        }
+        return undefined;
     }
 
     /**
