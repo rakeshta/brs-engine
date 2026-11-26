@@ -595,7 +595,7 @@ export class Video extends Group {
         super.setValue("state", new BrsString("buffering"));
         const status = {
             percentage: percent,
-            isUnderrun: false,
+            isUnderrun: this.hasPresented,
             prebufferDone: percent > 33,
             actualStart: 0,
         };

@@ -146,6 +146,7 @@ describe("SGRoot.processVideo exactly-once event consumption", () => {
         sgRoot.setVideo(video);
         Atomics.store(sharedArray, DataType.VLP, 1000);
         sgRoot.processVideo();
+        expect(video.getValueJS("bufferingStatus").isUnderrun).toBe(false);
         publishEvent(MediaEvent.StartStream);
         sgRoot.processVideo();
         expect(video.getValueJS("state")).toBe("playing");
@@ -153,6 +154,7 @@ describe("SGRoot.processVideo exactly-once event consumption", () => {
         Atomics.store(sharedArray, DataType.VLP, 0);
         sgRoot.processVideo();
         expect(video.getValueJS("state")).toBe("buffering");
+        expect(video.getValueJS("bufferingStatus").isUnderrun).toBe(true);
 
         Atomics.store(sharedArray, DataType.VLP, 1000);
         sgRoot.processVideo();
