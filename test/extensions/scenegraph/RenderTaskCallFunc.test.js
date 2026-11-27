@@ -479,4 +479,17 @@ describe("a Task thread's own thread table", () => {
         expect(launched.map((data) => data.id)).toEqual([childTask.threadId]);
         childTask.setValue("control", new BrsString("stop"));
     });
+
+    test("leaves a Task owned by another thread to its owner, even when it runs it", () => {
+        sgRoot.setCurrentThread(91);
+        const foreignTask = new Task([], "RenderOwnedTask");
+        foreignTask.setOwner(0);
+        foreignTask.setValue("functionName", new BrsString("go"));
+        const foreignRun = vi.spyOn(foreignTask, "checkTaskRun");
+        foreignTask.setValue("control", new BrsString("run"));
+
+        expect(sgRoot.processStartedTasks()).toBe(false);
+        expect(foreignRun).not.toHaveBeenCalled();
+        foreignTask.setValue("control", new BrsString("stop"));
+    });
 });

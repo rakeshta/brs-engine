@@ -806,11 +806,22 @@ export class SGRoot {
      */
     processStartedTasks(): boolean {
         for (const thread of this._threads.values()) {
-            if (thread.task && !thread.task.inThread) {
+            if (thread.task && this.servesTask(thread.task)) {
                 return this.processTaskUpdates();
             }
         }
         return false;
+    }
+
+    /**
+     * Whether this thread launches and feeds a Task. A Task thread's own Task is served by its tick,
+     * and must never launch itself again; a Task node owned by another thread (reached through
+     * `m.global`, say) is run by its owner, which this thread's control writes already reach.
+     * @param task Task in this thread's table
+     * @returns True if this thread serves the Task
+     */
+    private servesTask(task: Task) {
+        return !task.inThread && (!this.inTaskThread() || task.getOwner() === this.threadId);
     }
 
     /**
@@ -823,8 +834,7 @@ export class SGRoot {
         // the loop.
         for (const thread of Array.from(this._threads.values())) {
             const task = thread.task;
-            // A Task thread's own Task is served by its tick, and must never launch itself again.
-            if (!task || task.inThread) {
+            if (!task || !this.servesTask(task)) {
                 continue;
             }
             try {
