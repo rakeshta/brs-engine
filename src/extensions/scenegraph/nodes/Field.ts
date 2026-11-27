@@ -6,7 +6,6 @@ import {
     BrsString,
     BrsType,
     Double,
-    FlexObject,
     Float,
     Int32,
     Int64,
@@ -16,6 +15,7 @@ import {
     isBrsBoolean,
     isBrsString,
     isInvalid,
+    Rect,
     RoArray,
     RoAssociativeArray,
     RoMessagePort,
@@ -35,7 +35,7 @@ import { RoSGNodeEvent } from "../events/RoSGNodeEvent";
 import { getValueKindFromFieldType } from "../factory/NodeFactory";
 import { fromAssociativeArray, toAssociativeArray, jsValueOf } from "../factory/Serializer";
 import { BrsCallback, FieldKind, isContentNode, isFont } from "../SGTypes";
-import { convertHexColor } from "../SGUtil";
+import { convertHexColor, rectToFloatAA } from "../SGUtil";
 
 /**
  * Whether a port observer can still receive events (see `detachLaunchedPorts`). Optional-called so
@@ -679,6 +679,11 @@ export class Field {
             value = this.convertVector2DArray(value);
         } else if (this.type === FieldKind.ColorArray && value instanceof RoArray) {
             value = this.convertColorArray(value);
+        } else if (
+            value instanceof RoArray &&
+            [FieldKind.FloatArray, FieldKind.IntArray, FieldKind.TimeArray].includes(this.type)
+        ) {
+            value = this.convertNumberArray(value);
         } else if (this.type === FieldKind.String && isStringComp(value)) {
             value = new BrsString(value.getValue());
         } else if (this.type === FieldKind.Font && value instanceof Node && !isFont(value)) {
@@ -714,7 +719,7 @@ export class Field {
     }
 
     private convertRect2D(value: BrsType): RoAssociativeArray {
-        const rectObject: FlexObject = { x: 0, y: 0, width: 0, height: 0 };
+        const rectObject: Rect = { x: 0, y: 0, width: 0, height: 0 };
         if (value instanceof RoArray) {
             const rectArray = jsValueOf(value);
             if (
@@ -741,7 +746,20 @@ export class Field {
                 rectObject.height = rectValue.height;
             }
         }
-        return toAssociativeArray(rectObject);
+        return rectToFloatAA(rectObject);
+    }
+
+    /** Stores each number in an int/float/time array as that array's element type, as a device does. */
+    private convertNumberArray(value: RoArray): RoArray {
+        return new RoArray(
+            value.elements.map((item) => {
+                const num = isBoxedNumber(item) ? item.unbox() : item;
+                if (!isAnyNumber(num)) {
+                    return item;
+                }
+                return (this.convertNumber(num as BrsNumber) as RoArray).elements[0];
+            })
+        );
     }
 
     private convertVector2D(value: BrsType): RoArray {

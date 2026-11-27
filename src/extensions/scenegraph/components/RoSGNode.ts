@@ -24,6 +24,7 @@ import {
 import { sgRoot } from "../SGRoot";
 import { createNode, getNodeType, isSubtypeCheck, subtypeHierarchy } from "../factory/NodeFactory";
 import { toAssociativeArray } from "../factory/Serializer";
+import { rectToFloatAA } from "../SGUtil";
 import { FieldKind, ObserverScope } from "../SGTypes";
 import type { Scene, SGNodeType } from "../nodes";
 
@@ -1578,7 +1579,7 @@ export abstract class RoSGNode extends BrsComponent implements BrsValue, ISGNode
                 if (remote !== undefined) {
                     return remote;
                 }
-                return toAssociativeArray(this.getBoundingRect("toParent", interpreter));
+                return rectToFloatAA(this.getBoundingRect("toParent", interpreter));
             },
         });
     }
@@ -1595,7 +1596,7 @@ export abstract class RoSGNode extends BrsComponent implements BrsValue, ISGNode
                 if (remote !== undefined) {
                     return remote;
                 }
-                return toAssociativeArray(this.getBoundingRect("local", interpreter));
+                return rectToFloatAA(this.getBoundingRect("local", interpreter));
             },
         });
     }
@@ -1612,7 +1613,7 @@ export abstract class RoSGNode extends BrsComponent implements BrsValue, ISGNode
                 if (remote !== undefined) {
                     return remote;
                 }
-                return toAssociativeArray(this.getBoundingRect("toScene", interpreter));
+                return rectToFloatAA(this.getBoundingRect("toScene", interpreter));
             },
         });
     }
@@ -1629,7 +1630,7 @@ export abstract class RoSGNode extends BrsComponent implements BrsValue, ISGNode
                 if (remote !== undefined) {
                     return remote;
                 }
-                return toAssociativeArray(this.getSubBoundingRect("toParent", itemNumber.getValue(), interpreter));
+                return rectToFloatAA(this.getSubBoundingRect("toParent", itemNumber.getValue(), interpreter));
             },
         });
     }
@@ -1646,7 +1647,7 @@ export abstract class RoSGNode extends BrsComponent implements BrsValue, ISGNode
                 if (remote !== undefined) {
                     return remote;
                 }
-                return toAssociativeArray(this.getSubBoundingRect("local", itemNumber.getValue(), interpreter));
+                return rectToFloatAA(this.getSubBoundingRect("local", itemNumber.getValue(), interpreter));
             },
         });
     }
@@ -1663,7 +1664,7 @@ export abstract class RoSGNode extends BrsComponent implements BrsValue, ISGNode
                 if (remote !== undefined) {
                     return remote;
                 }
-                return toAssociativeArray(this.getSubBoundingRect("toScene", itemNumber.getValue(), interpreter));
+                return rectToFloatAA(this.getSubBoundingRect("toScene", itemNumber.getValue(), interpreter));
             },
         });
     }
@@ -1681,7 +1682,7 @@ export abstract class RoSGNode extends BrsComponent implements BrsValue, ISGNode
                     return remote;
                 }
                 const boundingRect = this.getBoundingRect("toParent", interpreter);
-                return toAssociativeArray(this.rectInAncestor(boundingRect, ancestor) ?? boundingRect);
+                return rectToFloatAA(this.rectInAncestor(boundingRect, ancestor) ?? boundingRect);
             },
         });
     }
@@ -1703,7 +1704,7 @@ export abstract class RoSGNode extends BrsComponent implements BrsValue, ISGNode
                 }
                 const inParent = this.getSubBoundingRect("ancestor", itemNumber.getValue(), interpreter);
                 const inAncestor = this.rectInAncestor(inParent, ancestor);
-                return toAssociativeArray(inAncestor ?? this.getSubBoundingRect("toParent", itemNumber.getValue()));
+                return rectToFloatAA(inAncestor ?? this.getSubBoundingRect("toParent", itemNumber.getValue()));
             },
         });
     }

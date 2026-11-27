@@ -1,4 +1,4 @@
-import { Rect } from "brs-engine";
+import { BrsString, Float, Rect, RoAssociativeArray } from "brs-engine";
 import Long from "long";
 import { easeOutCubic, easeOutQuint } from "./SGTransition";
 
@@ -295,6 +295,21 @@ export function convertLong(strNumber: string): Long | undefined {
         }
     }
     return valueLong;
+}
+
+/**
+ * Converts a rect to the associative array BrightScript reads (bounding rects, `rect2D` fields): a
+ * device stores every member as a Float, even a whole number.
+ * @param rect Rect to convert
+ * @returns Associative array with Float `x`, `y`, `width` and `height`
+ */
+export function rectToFloatAA(rect: Rect): RoAssociativeArray {
+    return new RoAssociativeArray(
+        (["x", "y", "width", "height"] as const).map((name) => ({
+            name: new BrsString(name),
+            value: new Float(rect[name]),
+        }))
+    );
 }
 
 /**
