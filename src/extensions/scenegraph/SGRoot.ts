@@ -805,9 +805,21 @@ export class SGRoot {
      * @returns True if any of them were updated, false otherwise
      */
     processStartedTasks(): boolean {
+        return this.servesStartedTasks() && this.processTaskUpdates();
+    }
+
+    /**
+     * Whether this is a Task thread serving Tasks it started. Their updates and requests reach it
+     * through buffers its idle wait does not watch, so that wait must keep waking to read them.
+     * @returns True if a Task thread serves any Task it started
+     */
+    servesStartedTasks(): boolean {
+        if (!this.inTaskThread()) {
+            return false;
+        }
         for (const thread of this._threads.values()) {
             if (thread.task && this.servesTask(thread.task)) {
-                return this.processTaskUpdates();
+                return true;
             }
         }
         return false;

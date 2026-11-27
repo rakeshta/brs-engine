@@ -28,7 +28,7 @@ import {
     RoMessagePort,
 } from "brs-engine";
 import { createFlatNode } from "./NodeFactory";
-import { ContentNode, Node, SGNodeType } from "../nodes";
+import { ContentNode, Node, SGNodeType, Task } from "../nodes";
 import { FieldKind, ObservedField } from "../SGTypes";
 import { sgRoot } from "../SGRoot";
 import { RoSGNodeEvent } from "../events/RoSGNodeEvent";
@@ -559,6 +559,9 @@ export function toSGNode(obj: any, type: string, subtype: string, child?: boolea
     // Use the address from serialized data if available, otherwise use the new node's address
     newNode.setAddress(obj["_address_"] || newNode.getAddress());
     newNode.setOwner(obj["_owner_"] ?? 0);
+    if (newNode instanceof Task) {
+        newNode.servedBy = obj["_server_"] ?? newNode.servedBy;
+    }
     // A bare reference carries no fields, so mark the rebuilt node as incomplete: a read of a field
     // it has not mirrored must rendezvous to the owner rather than answer invalid (see Node.get).
     if (obj["_proxy_"]) {
@@ -732,6 +735,9 @@ export function updateSGNode(obj: any, targetNode: Node, nodeMap?: Map<string, N
         nodeMap.delete(previousAddress);
     }
     targetNode.setOwner(obj["_owner_"] ?? targetNode.getOwner());
+    if (targetNode instanceof Task) {
+        targetNode.servedBy = obj["_server_"] ?? targetNode.servedBy;
+    }
     // A previously address-only stub (`_circular_` proxy, or an earlier `_proxy_` payload) that is
     // now receiving a full payload is no longer incomplete — clear the flag so field reads stop
     // forcing a rendezvous they no longer need. Never set the flag here: a `live` match is by
@@ -958,6 +964,10 @@ export function fromSGNode(
     result["_node_"] = `${node.nodeType}:${node.nodeSubtype}`;
     result["_address_"] = node.getAddress();
     result["_owner_"] = node.getOwner();
+    const server = node instanceof Task ? node.getServerThread() : undefined;
+    if (server !== undefined) {
+        result["_server_"] = server;
+    }
 
     for (const [name, field] of fields) {
         if (!field.isHidden()) {

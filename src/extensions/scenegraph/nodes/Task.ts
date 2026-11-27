@@ -272,6 +272,8 @@ export class Task extends Node {
     stoppedAt?: number;
     /** True when this instance is a copy of a Task node from another thread, not one created here. */
     readonly copied: boolean = sgRoot.deserializing;
+    /** On a copy, the thread that launched the Task, which feeds the Task's own thread its fields. */
+    servedBy?: number;
     /** Incrementing identifier for rendezvous acknowledgements. */
     private syncRequestId: number = 1;
     /** Tracks acknowledgements completed by the main thread. */
@@ -343,15 +345,16 @@ export class Task extends Node {
         // Notify other threads of field changes
         if (synced && sync && this.changed) {
             const ownTask = sgRoot.getCurrentThreadTask();
+            const value = synced.getValue(false);
             if (ownTask && ownTask !== this && this.shouldRendezvous()) {
                 // A *foreign* Task node — another task's node, typically reached through `m.global`.
                 // This copy was never activated on this thread, so it has no thread of its own
                 // (`threadId < 0`) and its own `syncRemoteField` would drop the write silently. Send
                 // it out through the current thread's channel, addressed at the target node, exactly
                 // as `Node.rendezvousSet` does for non-Task nodes.
-                ownTask.syncRemoteField(mapKey, synced.getValue(false), this.syncType, this.address);
-            } else {
-                this.syncRemoteField(mapKey, synced.getValue(false));
+                ownTask.syncRemoteField(mapKey, value, this.syncType, this.address);
+            } else if (!this.forwardToServer(mapKey, value)) {
+                this.syncRemoteField(mapKey, value);
             }
             this.changed = false;
         }
@@ -364,6 +367,39 @@ export class Task extends Node {
      */
     shouldRendezvous(): boolean {
         return super.shouldRendezvous() && !sgRoot.servesTask(this);
+    }
+
+    /**
+     * The thread that launched this Task and feeds the Task's own thread its field changes.
+     * @returns The thread id, or undefined while the Task has not been launched.
+     */
+    getServerThread(): number | undefined {
+        if (this.copied) {
+            return this.servedBy;
+        }
+        return this.threadId > 0 && !this.inThread ? sgRoot.threadId : undefined;
+    }
+
+    /**
+     * Sends a field change made on a copy of this Task to the thread that launched it. A hand-off
+     * (`m.top.writer = m.writer`) leaves render a copy of a Task an agent thread runs, and render
+     * reaches that thread only through the agent's channel.
+     * @param key Field name that changed.
+     * @param value The field's new value.
+     * @param from Thread the change came from, which already has it.
+     * @returns True if the change was forwarded.
+     */
+    forwardToServer(key: string, value: BrsType, from?: number): boolean {
+        const server = this.copied ? this.servedBy : undefined;
+        if (server === undefined || server === sgRoot.threadId || server === from || sgRoot.inTaskThread()) {
+            return false;
+        }
+        const via = sgRoot.getThreadTask(server);
+        if (!via?.active) {
+            return false;
+        }
+        via.syncRemoteField(key, value, this.syncType, this.address);
+        return true;
     }
 
     /**
@@ -1037,8 +1073,9 @@ export class Task extends Node {
             if (wait !== PORT_NO_WAIT && this.pendingFanoutHead >= this.pendingFanout.length) {
                 let timeout = wait === 0 ? undefined : wait;
                 // Background jobs (async transfers, textures) settle through the port's other
-                // callbacks, which only run once this wait returns, so wake up to let them poll.
-                if (backgroundJobsPending()) {
+                // callbacks, and the Tasks this thread started are served by its message loop hooks;
+                // both only run once this wait returns, so wake up to let them poll.
+                if (backgroundJobsPending() || sgRoot.servesStartedTasks()) {
                     timeout = Math.min(timeout ?? BackgroundPollMs, BackgroundPollMs);
                 }
                 this.taskBuffer.waitVersion(0, timeout);
@@ -1458,7 +1495,9 @@ export class Task extends Node {
                 // 1. The node's own thread, when the write came from somewhere else (a worker-pool
                 //    dispatch: one task writing another task's field).
                 const target = node !== this && node instanceof Task ? node : undefined;
-                target?.syncRemoteField(update.key, value);
+                if (!target?.forwardToServer(update.key, value, update.id)) {
+                    target?.syncRemoteField(update.key, value);
+                }
                 // 2. Any *other* task port-observing the field — e.g. a coordinator watching its
                 //    pool slots' `response`. `observeField(field, port)` from a task rendezvouses
                 //    here and registers on the render copy, so `isPortObserved` sees it; without
@@ -1467,6 +1506,9 @@ export class Task extends Node {
             } else {
                 node.fanOutFieldToObservingTasks(update.key, update.id);
             }
+        } else if (this.inThread && node !== this && node instanceof Task && sgRoot.servesTask(node)) {
+            // A change forwarded from the launcher for a Task this thread started.
+            node.syncRemoteField(update.key, value);
         }
         return update;
     }

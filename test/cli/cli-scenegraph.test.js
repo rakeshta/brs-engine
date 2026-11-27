@@ -1406,6 +1406,10 @@ describe.concurrent("cli scenegraph", () => {
         expect(lines).toContain("AGENT: writer launched");
         expect(lines).toContain("SCOPE: handle 7 on Render");
         expect(lines).toContain("AGENT: scope returned 70");
+        // Both hand-offs re-own their node to render, yet the writer still hears the agent's own
+        // write and the one the scope makes on render, through the agent's thread that launched it.
+        expect(lines).toContain("WRITER: trackType rum");
+        expect(lines).toContain("WRITER: writeEvent event 7");
         expect(lines).toContain("SCENE: ping returned 42");
         expect(lines).toContain("=== Task Nested Launch CallFunc Repro Complete ===");
         expect(stdout).not.toContain("Rendezvous timeout");

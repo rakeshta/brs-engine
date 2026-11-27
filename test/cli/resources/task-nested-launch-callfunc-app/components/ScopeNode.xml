@@ -4,8 +4,10 @@
         <function name="handle" />
     </interface>
     <script type="text/brightscript"><![CDATA[
-    function handle(value as Integer) as Integer
+    function handle(value as Integer, writer as Object) as Integer
         print "SCOPE: handle " + value.toStr() + " on " + m.top.threadInfo().currentThread.type
+        ' The RUM view scope's write: on render, to the writer the agent's thread launched.
+        writer.writeEvent = "event " + value.toStr()
         return value * 10
     end function
     ]]></script>
