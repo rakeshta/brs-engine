@@ -695,8 +695,10 @@ export class Video extends Group {
             this.lastPressHandled = "";
             return true;
         }
+        // enableTrickPlay only applies while enableUI is true; otherwise the app owns the trickplay keys.
+        const trickPlay = this.enableUI && this.enableTrickPlay;
         let handled = false;
-        if (key === "play" && this.enableTrickPlay) {
+        if (key === "play" && trickPlay) {
             const state = this.getValueJS("state") as string;
             if (state === "paused") {
                 if (this.trickPlayPos >= 0) {
@@ -713,7 +715,7 @@ export class Video extends Group {
                 postMessage("video,pause");
                 handled = true;
             }
-        } else if (key === "OK" && this.enableTrickPlay) {
+        } else if (key === "OK" && trickPlay) {
             const now = sgClock.now();
             if (this.showHeader < now) {
                 this.showHeader = now + 5000;
@@ -727,7 +729,7 @@ export class Video extends Group {
                 this.seeking = true;
                 handled = true;
             }
-        } else if (key === "replay" && this.enableTrickPlay) {
+        } else if (key === "replay" && trickPlay) {
             const state = this.getValueJS("state") as string;
             if (state === "playing") {
                 const position = this.getValueJS("position") as number;
@@ -740,9 +742,9 @@ export class Video extends Group {
                     handled = true;
                 }
             }
-        } else if ((key === "left" || key === "right") && this.enableTrickPlay) {
+        } else if ((key === "left" || key === "right") && trickPlay) {
             handled = this.handleLeftRight(key);
-        } else if ((key === "rewind" || key === "fastforward") && this.enableTrickPlay) {
+        } else if ((key === "rewind" || key === "fastforward") && trickPlay) {
             handled = this.handleRewFastForward(key);
         }
         this.lastPressHandled = handled ? key : "";
