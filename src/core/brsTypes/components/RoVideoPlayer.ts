@@ -112,16 +112,21 @@ export class RoVideoPlayer extends BrsComponent implements BrsValue, BrsHttpAgen
                 url = stream instanceof RoAssociativeArray ? stream.get(new BrsString("url")) : url;
             }
             const format = aa.get(new BrsString("streamFormat"));
-            const streamFormat = isBrsString(format) ? format.getValue().toLowerCase() : "";
+            const streamFormat = BrsDevice.streamFormatOf(
+                isBrsString(url) ? url.getValue() : "",
+                isBrsString(format) ? format.getValue() : ""
+            );
             const source = isBrsString(url) ? BrsDevice.getMediaSource(url.getValue(), streamFormat) : { url: "" };
             const maxBandwidth = aa.get(new BrsString("maxBandwidth"));
             const minBandwidth = aa.get(new BrsString("minBandwidth"));
+            const playStart = aa.get(new BrsString("playStart"));
             contents.push({
                 ...source,
                 streamFormat,
                 audioTrack: -1,
                 maxBandwidth: isBrsNumber(maxBandwidth) ? Number(jsValueOf(maxBandwidth)) : 0,
                 minBandwidth: isBrsNumber(minBandwidth) ? Number(jsValueOf(minBandwidth)) : 0,
+                playStart: isBrsNumber(playStart) ? Number(jsValueOf(playStart)) : 0,
             });
         }
         return contents;

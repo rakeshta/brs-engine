@@ -35,6 +35,7 @@ describe("RoVideoPlayer", () => {
                     audioTrack: -1,
                     maxBandwidth: 0,
                     minBandwidth: 0,
+                    playStart: 0,
                 },
             ]);
         });
@@ -55,6 +56,7 @@ describe("RoVideoPlayer", () => {
                     audioTrack: -1,
                     maxBandwidth: 0,
                     minBandwidth: 0,
+                    playStart: 0,
                 },
             ]);
         });
@@ -75,6 +77,7 @@ describe("RoVideoPlayer", () => {
                     audioTrack: -1,
                     maxBandwidth: 0,
                     minBandwidth: 0,
+                    playStart: 0,
                 },
             ]);
         });
@@ -95,6 +98,7 @@ describe("RoVideoPlayer", () => {
                     audioTrack: -1,
                     maxBandwidth: 0,
                     minBandwidth: 0,
+                    playStart: 0,
                 },
             ]);
         });
@@ -111,6 +115,20 @@ describe("RoVideoPlayer", () => {
             expect(player.getContent()[0].streamFormat).toEqual("mp4");
         });
 
+        it("detects HLS from the url and carries PlayStart", () => {
+            let player = new RoVideoPlayer();
+            player.contentList = [
+                contentItem({
+                    url: new BrsString("https://example.com/master.m3u8?token=abc"),
+                    PlayStart: new Int32(125),
+                }),
+            ];
+
+            const [item] = player.getContent();
+            expect(item.streamFormat).toEqual("hls");
+            expect(item.playStart).toEqual(125);
+        });
+
         it("ignores non-string url values", () => {
             let player = new RoVideoPlayer();
             player.contentList = [
@@ -121,7 +139,7 @@ describe("RoVideoPlayer", () => {
             ];
 
             expect(player.getContent()).toEqual([
-                { url: "", streamFormat: "mp4", audioTrack: -1, maxBandwidth: 0, minBandwidth: 0 },
+                { url: "", streamFormat: "mp4", audioTrack: -1, maxBandwidth: 0, minBandwidth: 0, playStart: 0 },
             ]);
         });
 
@@ -149,6 +167,7 @@ describe("RoVideoPlayer", () => {
                 audioTrack: -1,
                 maxBandwidth: 0,
                 minBandwidth: 0,
+                playStart: 0,
             });
         });
     });

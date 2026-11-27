@@ -409,17 +409,23 @@ export function videoFormats() {
                 codecs.push(codec);
             }
         }
+        // Devices also answer CanDecodeVideo() for "h264", the name apps send servers in device profiles.
+        if (codecs.includes("mpeg4 avc")) {
+            codecs.push("h264");
+        }
         // All Browsers Support mp4, m4v and mov, only Chromium supports mkv natively
         // https://stackoverflow.com/questions/57060193/browser-support-for-mov-video
         containers.push.apply(containers, ["mp4", "m4v", "mov"]);
-        if (player.canPlayType("application/vnd.apple.mpegurl") || Hls.isSupported()) {
+        const hlsSupported = Hls.isSupported();
+        if (player.canPlayType("application/vnd.apple.mpegurl") || hlsSupported) {
             containers.push("hls");
         }
         if (typeof MediaSource !== "undefined") {
             // Equivalent to dash.js's supportsMediaSource(), checked natively to avoid loading it here.
             containers.push("dash");
         }
-        if (player.canPlayType("video/mp2t") !== "") {
+        // hls.js transmuxes MPEG-TS segments, which is how apps stream TS (as HLS) to a device.
+        if (hlsSupported || player.canPlayType("video/mp2t") !== "") {
             containers.push("ts");
         }
         if (Platform.inChromium) {
@@ -842,6 +848,10 @@ function loadVideo(buffer = false) {
     const video = playList[playIndex];
     if (video && player) {
         notifyAll("load");
+        // The content's PlayStart applies unless a seek before play already set the start.
+        if (startPosition === 0 && video.playStart > 0) {
+            startPosition = video.playStart;
+        }
         // Start the buffering floor now and cancel any deferred play from the previous content,
         // so a rapid navigation can never fire a stale play onto the wrong item.
         bufferFloorStart = Date.now();

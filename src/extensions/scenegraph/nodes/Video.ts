@@ -925,13 +925,14 @@ export class Video extends Group {
         for (const item of items) {
             const url = item.getValueJS("url") as string;
             if (url?.length) {
-                const streamFormat = String(item.getValueJS("streamFormat") ?? "").toLowerCase();
+                const streamFormat = BrsDevice.streamFormatOf(url, String(item.getValueJS("streamFormat") ?? ""));
                 content.push({
                     ...BrsDevice.getMediaSource(url, streamFormat),
                     streamFormat,
                     audioTrack: -1,
                     maxBandwidth: Number(item.getValueJS("maxBandwidth") ?? 0),
                     minBandwidth: Number(item.getValueJS("minBandwidth") ?? 0),
+                    playStart: Number(item.getValueJS("playStart") ?? 0),
                 });
                 this.contentTitles.push(item.getValueJS("title") ?? "");
             }

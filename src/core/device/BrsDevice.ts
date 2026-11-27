@@ -616,6 +616,26 @@ export class BrsDevice {
     }
 
     /**
+     * Resolves a content item's stream format. With none set, a device still plays an HLS or DASH
+     * manifest, so the format is taken from the url's extension.
+     * @param url Content url
+     * @param streamFormat The `streamFormat` the app set, if any
+     * @returns The lowercase stream format, or an empty string when neither names one
+     */
+    static streamFormatOf(url: string, streamFormat?: string): string {
+        if (streamFormat) {
+            return streamFormat.toLowerCase();
+        }
+        const path = url.split(/[?#]/, 1)[0].toLowerCase();
+        if (path.endsWith(".m3u8")) {
+            return "hls";
+        } else if (path.endsWith(".mpd")) {
+            return "dash";
+        }
+        return "";
+    }
+
+    /**
      * Resolves a media content url for the player on the main thread. An http url goes through
      * the CORS proxy; an HLS or DASH manifest on a local volume (e.g. one the app wrote to `tmp:`)
      * carries the file's bytes, as the main thread can't read this thread's file system.
