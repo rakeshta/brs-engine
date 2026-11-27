@@ -1335,6 +1335,7 @@ export class Interpreter implements Expr.Visitor<BrsType>, Stmt.Visitor<BrsType>
         }
         let source = this.evaluate(expression.obj);
         let boxedSource = isBoxable(source) ? source.box() : source;
+        let ifFilter = "";
 
         if (boxedSource instanceof BrsComponent) {
             if (boxedSource.hasInterface(expression.name.text)) {
@@ -1342,7 +1343,6 @@ export class Interpreter implements Expr.Visitor<BrsType>, Stmt.Visitor<BrsType>
                     ? boxedSource
                     : this.addError(new RuntimeError(RuntimeErrorDetail.BadSyntax, expression.name.location));
             }
-            let ifFilter = "";
             if (expression.obj instanceof Expr.DottedGet) {
                 const ifName = expression.obj.name.text;
                 ifFilter = boxedSource.hasInterface(ifName) ? ifName : "";
@@ -1365,7 +1365,8 @@ export class Interpreter implements Expr.Visitor<BrsType>, Stmt.Visitor<BrsType>
         }
         this._dotLevel = 0;
 
-        if (isCollection(source)) {
+        // `aa.ifAssociativeArray.Count()` names the interface method, so a stored `count` key must not shadow it.
+        if (isCollection(source) && ifFilter === "") {
             try {
                 const target = source.get(new BrsString(expression.name.text));
                 if (isBrsCallable(target) && source instanceof RoAssociativeArray) {

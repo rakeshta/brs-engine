@@ -80,6 +80,9 @@ describe("end to end brightscript functions", () => {
             "key bracket call still works: passed",
             "methods in bracket returns invalid: invalid",
             "methods in bracket raise error: Function Call Operator ( ) attempted on non-function.",
+            "shadowed count field:  7",
+            "interface Count():  3",
+            "interface Keys(): count,cursor,keys",
         ]);
     });
 

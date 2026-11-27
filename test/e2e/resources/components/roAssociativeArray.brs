@@ -54,4 +54,10 @@ sub main()
     catch e
         print "methods in bracket raise error: " e.message
     end try
+
+    ' Naming the interface calls its method even when a stored key shadows it (Rooibos relies on this).
+    page = {cursor: "c1", count: 7, keys: "k"}
+    print "shadowed count field: " page.count                      ' => 7
+    print "interface Count(): " page.ifAssociativeArray.Count()    ' => 3
+    print "interface Keys(): " page.ifAssociativeArray.Keys().join(",") ' => count,cursor,keys
 end sub
