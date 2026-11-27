@@ -109,7 +109,8 @@ describe("MultiStyleLabel node", () => {
         const styles = label.getValueJS("drawingStyles");
         // AA literals from the interpreter preserve original key case.
         expect(styles.red.fontSize).toBe(36);
-        expect(styles.red.color).toBe("#FF0000FF");
+        // A device stores the "#rrggbbaa" color string as the matching integer.
+        expect(styles.red.color).toBe(0xff0000ff | 0);
     });
 
     test("resolves each markup span to its style's font and color (case-insensitive keys)", () => {

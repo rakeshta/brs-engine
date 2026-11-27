@@ -5,8 +5,11 @@ import {
     BrsString,
     BrsType,
     IfDraw2D,
+    Int32,
+    isBrsString,
     MeasuredText,
     Rect,
+    RoAssociativeArray,
     RoFont,
 } from "brs-engine";
 import { Group } from "./Group";
@@ -57,6 +60,24 @@ function ciGet(obj: Record<string, unknown>, key: string): unknown {
         }
     }
     return undefined;
+}
+
+const hexColor = /^(#|0x|&h)?([0-9a-f]{6}|[0-9a-f]{8})$/i;
+
+/** A device stores each style's `"#rrggbbaa"` color string as the matching integer, so a read returns that. */
+function withIntegerColors(styles: RoAssociativeArray): RoAssociativeArray {
+    const copy = styles.deepCopy();
+    for (const style of copy.getValue().values()) {
+        if (!(style instanceof RoAssociativeArray)) {
+            continue;
+        }
+        for (const [key, color] of style.getValue()) {
+            if (key.toLowerCase() === "color" && isBrsString(color) && hexColor.test(color.getValue().trim())) {
+                style.getValue().set(key, new Int32(convertHexColor(color.getValue())));
+            }
+        }
+    }
+    return copy;
 }
 
 /**
@@ -122,6 +143,9 @@ export class MultiStyleLabel extends Group {
             "ellipsistext",
             "displaypartiallines",
         ];
+        if (fieldName === "drawingstyles" && value instanceof RoAssociativeArray) {
+            value = withIntegerColors(value);
+        }
         super.setValue(index, value, alwaysNotify, kind);
         if (fieldName === "drawingstyles" || fieldName === "color") {
             this.buildStyles();
@@ -332,7 +356,12 @@ export class MultiStyleLabel extends Group {
                 font.setSize(size);
             }
             const colorValue = ciGet(style, "color");
-            const color = typeof colorValue === "string" && colorValue.length ? convertHexColor(colorValue) : nodeColor;
+            let color = nodeColor;
+            if (typeof colorValue === "number") {
+                color = colorValue;
+            } else if (typeof colorValue === "string" && colorValue.length) {
+                color = convertHexColor(colorValue);
+            }
             // Markup tag matching is case-insensitive, so key the styles map by lowercase name.
             this.styles.set(styleName.toLowerCase(), { font, color });
         }
