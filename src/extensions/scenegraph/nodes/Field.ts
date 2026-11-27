@@ -748,7 +748,9 @@ export class Field {
         const vectorArray: number[] = [];
         if (value instanceof RoArray) {
             if (value.elements.length === 2 && value.elements.every((item: any) => isAnyNumber(item))) {
-                return value;
+                for (const item of value.elements) {
+                    vectorArray.push(jsValueOf(isBoxedNumber(item) ? item.unbox() : item));
+                }
             }
         } else if (value instanceof RoAssociativeArray) {
             const vecValue = fromAssociativeArray(value);
