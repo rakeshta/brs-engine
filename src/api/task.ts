@@ -61,6 +61,8 @@ const backgroundThreads: Map<number, number | undefined> = new Map();
 const pendingTasks: { taskData: TaskData; payload: AppPayload }[] = [];
 const threadSyncToTask: Map<number, SharedObject> = new Map();
 const threadSyncToMain: Map<number, SharedObject> = new Map();
+/** The running app's payload, for the Tasks a Task thread starts. */
+let appPayload: AppPayload | undefined;
 let sharedBuffer: ArrayBufferLike;
 let brsWrkLib: string;
 // Phase 3b: when a task is started with a dedicated fan-out buffer, the render thread delivers
@@ -132,6 +134,7 @@ function createSharedObject(label: string = ""): SharedObject {
  * @param currentPayload Current application payload with manifest and packages
  */
 export function handleTaskData(taskData: TaskData, currentPayload: AppPayload) {
+    appPayload = currentPayload;
     if (taskData.state === TaskState.RUN) {
         if (taskData.buffer instanceof SharedArrayBuffer) {
             const taskBuffer = createSharedObject(`toMain[${taskData.id}]`);
@@ -297,6 +300,7 @@ function startPendingTasks() {
  * Resets all tasks by terminating workers and clearing state.
  */
 export function resetTasks() {
+    appPayload = undefined;
     discardSpareWorkers();
     for (const [id, worker] of tasks) {
         worker?.removeEventListener("message", taskCallback);
@@ -355,6 +359,9 @@ function taskCallback(event: MessageEvent) {
         );
         if (event.data.state === TaskState.STOP) {
             endTask(event.data.id);
+        } else if (event.data.state === TaskState.RUN && appPayload) {
+            // A Task started by a Task thread, which owns it and reads its updates.
+            handleTaskData(event.data, appPayload);
         }
     } else if (isThreadUpdate(event.data)) {
         notifyAll(

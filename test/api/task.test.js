@@ -5,8 +5,18 @@ import { setStreamSocketProvider, handleStreamSocketCommand } from "../../src/ap
 import { SharedEventQueue } from "../../src/core/SharedEventQueue.ts";
 import { TaskState } from "../../src/core/common.ts";
 
+let workers = [];
+
 class StubWorker {
-    addEventListener() {}
+    constructor() {
+        this.listeners = [];
+        workers.push(this);
+    }
+    addEventListener(type, listener) {
+        if (type === "message") {
+            this.listeners.push(listener);
+        }
+    }
     removeEventListener() {}
     postMessage() {}
     terminate() {}
@@ -17,6 +27,7 @@ describe("browser Task host", () => {
 
     beforeEach(() => {
         commands = [];
+        workers = [];
         globalThis.Worker = StubWorker;
         globalThis.crossOriginIsolated = false;
         setStreamSocketProvider((command) => commands.push(command));
@@ -46,5 +57,18 @@ describe("browser Task host", () => {
         resetTasks();
 
         expect(commands).toContainEqual({ streamSocketCommand: "close", id: "listener-1" });
+    });
+
+    it("starts a Task that a Task thread runs, on a worker of its own", () => {
+        const run = (id, name) => ({ id, name, state: TaskState.RUN, m: { top: { functionname: "run" } } });
+        handleTaskData(run(4, "AgentTask"), { device: {}, manifest: new Map() });
+        const agentWorker = workers.at(-1);
+        const started = workers.length;
+
+        for (const listener of agentWorker.listeners) {
+            listener({ data: run(5, "WriterTask") });
+        }
+
+        expect(workers.length).toBe(started + 1);
     });
 });

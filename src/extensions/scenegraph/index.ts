@@ -185,6 +185,7 @@ export class BrightScriptExtension implements BrsExtension {
         if (sgRoot.inTaskThread()) {
             const task = sgRoot.getCurrentThreadTask();
             task?.processThreadUpdate();
+            sgRoot.processStartedTasks();
         } else {
             // Deliver focus notifications deferred during a component's init() from the message loop
             // (once init has fully unwound), matching Roku dispatching them after init returns rather
@@ -212,6 +213,7 @@ export class BrightScriptExtension implements BrsExtension {
         // from other threads (callFunc, field reads and writes), as on a device.
         if (sgRoot.inTaskThread()) {
             sgRoot.getCurrentThreadTask()?.processThreadUpdate(undefined, true);
+            sgRoot.processStartedTasks();
         }
         // Work deferred until the current handler returns (e.g. a list's content-reset itemFocused).
         // A handler dispatched from the message loop returns HERE: while Main blocks in wait(), no

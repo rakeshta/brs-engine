@@ -53,3 +53,29 @@ describe("task worker teardown does not drop an in-flight print", () => {
         expect(printed).toBe(true);
     });
 });
+
+describe("a Task started by a Task thread", () => {
+    afterEach(async () => {
+        await resetTasks();
+    });
+
+    it("gets its own worker, and its starting thread can stop it", async () => {
+        const events = [];
+        initTaskModule(
+            new SharedArrayBuffer(4),
+            path.join(__dirname, "resources", "nested-launch-worker.js"),
+            (event, data) => events.push({ event, data })
+        );
+        handleTaskData(
+            { id: 1, name: "AgentTask", state: TaskState.RUN, m: { top: { functionname: "run" } } },
+            makeAppPayload()
+        );
+        const stopped = () => events.some((e) => String(e.data).includes("Task worker stopped: 2"));
+        for (let waited = 0; !stopped() && waited < 5000; waited += 50) {
+            await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+
+        expect(events.some((e) => e.event === "message" && String(e.data).includes("CHILD_TASK_STARTED"))).toBe(true);
+        expect(stopped()).toBe(true);
+    });
+});

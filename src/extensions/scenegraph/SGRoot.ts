@@ -800,6 +800,20 @@ export class SGRoot {
     }
 
     /**
+     * On a Task thread, serves the Tasks it started, as the render thread serves its own: as on a
+     * device, a Task can create and run another Task, which it then owns.
+     * @returns True if any of them were updated, false otherwise
+     */
+    processStartedTasks(): boolean {
+        for (const thread of this._threads.values()) {
+            if (thread.task && !thread.task.inThread) {
+                return this.processTaskUpdates();
+            }
+        }
+        return false;
+    }
+
+    /**
      * Processes one pending update from each task, and launches or feeds the active ones.
      * @returns True if any tasks were updated, false otherwise
      */
@@ -809,7 +823,8 @@ export class SGRoot {
         // the loop.
         for (const thread of Array.from(this._threads.values())) {
             const task = thread.task;
-            if (!task) {
+            // A Task thread's own Task is served by its tick, and must never launch itself again.
+            if (!task || task.inThread) {
                 continue;
             }
             try {
@@ -817,7 +832,7 @@ export class SGRoot {
                 updates ||= updated;
                 if (task.active) {
                     task.checkTaskRun();
-                } else if (!updated && !this.inTaskThread() && this.stoppedLongAgo(task)) {
+                } else if (!updated && this.stoppedLongAgo(task)) {
                     this.releaseTask(task);
                     continue;
                 }

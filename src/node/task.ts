@@ -66,6 +66,10 @@ const onlineWorkers: WeakSet<Worker> = new WeakSet();
 const pendingTasks: { taskData: TaskData; payload: AppPayload }[] = [];
 const threadSyncToTask: Map<number, SharedObject> = new Map();
 const threadSyncToMain: Map<number, SharedObject> = new Map();
+/** The worker of the Task thread that started a task, when it wasn't the app's. */
+const launchers: Map<number, Worker> = new Map();
+/** The running app's payload, for the Tasks a Task thread starts. */
+let appPayload: AppPayload | undefined;
 let sharedBuffer: ArrayBufferLike;
 let workerEntry: string;
 // Phase 3b: when a task is started with a dedicated fan-out buffer, the render thread delivers
@@ -110,6 +114,7 @@ function createSharedObject(label: string = ""): SharedObject {
  * @param currentPayload Current application payload with manifest and packages
  */
 export function handleTaskData(taskData: TaskData, currentPayload: AppPayload) {
+    appPayload = currentPayload;
     if (taskData.state === TaskState.RUN) {
         // instanceof is realm-sensitive (fails for worker messages under a VM-sandboxed test runner pool).
         if (taskData.buffer && isTypeOf(taskData.buffer, "SharedArrayBuffer")) {
@@ -269,6 +274,7 @@ async function endTask(taskId: number) {
     const queued = pendingTasks.findIndex((pending) => pending.taskData.id === taskId);
     if (queued >= 0) {
         pendingTasks.splice(queued, 1);
+        launchers.delete(taskId);
     }
     const thread = detachTask(taskId);
     if (thread) {
@@ -296,6 +302,7 @@ function detachTask(taskId: number): TaskThread | undefined {
         toMain: threadSyncToMain.get(taskId),
     };
     tasks.delete(taskId);
+    launchers.delete(taskId);
     backgroundThreads.delete(taskId);
     threadSyncToTask.delete(taskId);
     threadSyncToMain.delete(taskId);
@@ -351,6 +358,7 @@ export async function resetTasks() {
     // Queued launches belong to the app being torn down; starting them against the next one would
     // spawn workers with a stale payload.
     pendingTasks.length = 0;
+    appPayload = undefined;
     // Tear every task down concurrently, real "message" listener still attached while it drains:
     // sequential draining would multiply the (usually negligible) quiet-window wait by the number of
     // still-running tasks. Repeat until none is left, since the app can still launch a task while
@@ -402,8 +410,14 @@ function taskCallback(data: any, worker: Worker) {
     } else if (isTaskData(data)) {
         notifyHost("debug", `[task:host] Task data received from Task Thread: ${data.name}, ${TaskState[data.state]}`);
         // A stopped run's worker, still draining, must not stop a new run of the same task
-        if (data.state === TaskState.STOP && tasks.get(data.id) === worker) {
-            endTask(data.id);
+        if (data.state === TaskState.STOP) {
+            if (tasks.get(data.id) === worker || launchers.get(data.id) === worker) {
+                endTask(data.id);
+            }
+        } else if (data.state === TaskState.RUN && appPayload && !resetting) {
+            // A Task started by a Task thread, which owns it and reads its updates.
+            launchers.set(data.id, worker);
+            handleTaskData(data, appPayload);
         }
     } else if (isThreadUpdate(data)) {
         if (tasks.get(data.id) !== worker) {

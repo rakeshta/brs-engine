@@ -441,3 +441,42 @@ describe("the render thread's thread table", () => {
         task.setValue("control", new BrsString("stop"));
     });
 });
+
+describe("a Task thread's own thread table", () => {
+    let originalPostMessage;
+
+    beforeEach(() => {
+        originalPostMessage = global.postMessage;
+        global.postMessage = vi.fn();
+    });
+
+    afterEach(() => {
+        global.postMessage = originalPostMessage;
+        sgRoot.setCurrentThread(0);
+    });
+
+    test("launches the Tasks the thread started, but never its own Task again", () => {
+        const ownTask = new Task([], "AgentTask");
+        ownTask.setValue("functionName", new BrsString("agentLoop"));
+        sgRoot.setCurrentThread(90);
+        ownTask.threadId = 90;
+        ownTask.inThread = true;
+        sgRoot.addTask(ownTask, 90);
+        ownTask.setValue("control", new BrsString("run"));
+        const ownRun = vi.spyOn(ownTask, "checkTaskRun");
+        const launches = () =>
+            global.postMessage.mock.calls.map(([data]) => data).filter((data) => data?.state === 1 && data.m);
+        expect(sgRoot.processStartedTasks()).toBe(false);
+        expect(launches()).toEqual([]);
+
+        const childTask = new Task([], "WriterTask");
+        childTask.setValue("functionName", new BrsString("loop"));
+        childTask.setValue("control", new BrsString("run"));
+        sgRoot.processStartedTasks();
+
+        expect(ownRun).not.toHaveBeenCalled();
+        const launched = launches();
+        expect(launched.map((data) => data.id)).toEqual([childTask.threadId]);
+        childTask.setValue("control", new BrsString("stop"));
+    });
+});
