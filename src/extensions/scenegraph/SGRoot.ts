@@ -43,6 +43,11 @@ const TASK_BURST_MAX_MS = 50;
  * node comes back with all its fields); a longer gap ends the burst.
  */
 const TASK_BURST_IDLE_MS = 5;
+/**
+ * A stopped Task's last field syncs can reach this thread after its stop does; its updates keep
+ * being drained this long before the thread table lets go of it.
+ */
+const TASK_RELEASE_MS = 2000;
 
 /**
  * A singleton object that holds the Node that represents the m.global, the root Scene,
@@ -700,6 +705,25 @@ export class SGRoot {
         this._threads.set(threadId, { info: threadInfo, task });
     }
 
+    /** Whether a Task stopped long enough ago for its thread's last updates to have been drained. */
+    private stoppedLongAgo(task: Task): boolean {
+        return task.stoppedAt !== undefined && performance.now() - task.stoppedAt >= TASK_RELEASE_MS;
+    }
+
+    /**
+     * Lets go of a stopped Task, so the thread table no longer keeps a node the app has dropped
+     * alive. The thread's info stays: nodes the Task created may still name it as their owner.
+     * A rerun registers the Task again.
+     * @param task The Task that stopped
+     */
+    private releaseTask(task: Task) {
+        const thread = this._threads.get(task.threadId);
+        if (thread?.task === task) {
+            thread.info.name = task.name;
+            thread.task = undefined;
+        }
+    }
+
     /**
      * Sets the current thread ID and updates related properties.
      * @param threadId The ID of the thread to set as current
@@ -789,9 +813,13 @@ export class SGRoot {
                 continue;
             }
             try {
-                updates = task.processThreadUpdate() !== undefined || updates;
+                const updated = task.processThreadUpdate() !== undefined;
+                updates ||= updated;
                 if (task.active) {
                     task.checkTaskRun();
+                } else if (!updated && !this.inTaskThread() && this.stoppedLongAgo(task)) {
+                    this.releaseTask(task);
+                    continue;
                 }
                 // Phase 3b: drain any queued direct fan-out into the task's buffer (render thread only).
                 task.flushFanout();
@@ -1328,8 +1356,8 @@ export class SGRoot {
         const thread = this._threads.get(threadId)!;
         if (threadId === 0 && this._threadId === 0) {
             thread.info.name = this.scene?.nodeSubtype;
-        } else if (threadId > 0) {
-            thread.info.name = thread.task?.name;
+        } else if (threadId > 0 && thread.task) {
+            thread.info.name = thread.task.name;
         }
         return thread.info;
     }

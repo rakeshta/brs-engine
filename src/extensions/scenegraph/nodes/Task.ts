@@ -268,6 +268,8 @@ export class Task extends Node {
     started: boolean;
     /** True when this instance runs on a dedicated worker thread. */
     inThread: boolean;
+    /** When the task last stopped (performance.now()), or undefined while it has not. */
+    stoppedAt?: number;
     /** Incrementing identifier for rendezvous acknowledgements. */
     private syncRequestId: number = 1;
     /** Tracks acknowledgements completed by the main thread. */
@@ -534,6 +536,7 @@ export class Task extends Node {
         this.fanoutQueue.length = 0;
         this.launchedPorts = undefined;
         this.active = false;
+        this.stoppedAt = performance.now();
     }
 
     /**

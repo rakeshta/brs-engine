@@ -405,3 +405,39 @@ describe("consumeCallFuncMOverride", () => {
         expect(node.consumeCallFuncMOverride()).toBeUndefined();
     });
 });
+
+describe("the render thread's thread table", () => {
+    let originalPostMessage;
+
+    beforeEach(() => {
+        sgRoot.setCurrentThread(0);
+        originalPostMessage = global.postMessage;
+        global.postMessage = vi.fn();
+    });
+
+    afterEach(() => {
+        global.postMessage = originalPostMessage;
+    });
+
+    test("lets go of a stopped Task once its last updates are drained, keeps its thread's name, and takes it back on a rerun", () => {
+        const task = new Task([], "ReleasedTask");
+        task.setValue("control", new BrsString("run"));
+        const threadId = task.threadId;
+        expect(sgRoot.getThreadTask(threadId)).toBe(task);
+
+        task.setValue("control", new BrsString("stop"));
+        sgRoot.processTasks();
+        expect(sgRoot.getThreadTask(threadId)).toBe(task);
+
+        task.stoppedAt -= 2000;
+        sgRoot.processTasks();
+        expect(sgRoot.getThreadTask(threadId)).toBeUndefined();
+        expect(sgRoot.threadTasks).not.toContain(task);
+        expect(sgRoot.getThreadInfo(threadId).name).toBe("ReleasedTask");
+
+        task.setValue("control", new BrsString("run"));
+        expect(task.threadId).toBe(threadId);
+        expect(sgRoot.getThreadTask(threadId)).toBe(task);
+        task.setValue("control", new BrsString("stop"));
+    });
+});
