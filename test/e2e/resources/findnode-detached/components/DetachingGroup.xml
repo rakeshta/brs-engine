@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Detaches one of its XML-declared nodes and one it created at runtime (see ../source/main.brs). -->
+<component name="DetachingGroup" extends="Group">
+    <children>
+        <Group id="row">
+            <Label id="declared" text="from xml" />
+        </Group>
+    </children>
+    <script type="text/brightscript"><![CDATA[
+        sub init()
+            row = m.top.findNode("row")
+            runtime = row.createChild("Label")
+            runtime.id = "runtime"
+            row.removeChild(m.top.findNode("declared"))
+            row.removeChild(runtime)
+        end sub
+    ]]></script>
+</component>

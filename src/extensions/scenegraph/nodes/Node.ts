@@ -127,6 +127,8 @@ export class Node extends RoSGNode implements BrsValue {
     protected readonly funcNames: Set<string> = new Set();
     /** Custom component whose XML `<children>` created this node, if any (see `findNodeById`). */
     componentOwner?: Node;
+    /** Nodes this component's XML `<children>` created, in creation order, attached or not (see `findNodeById`). */
+    xmlNodes?: Node[];
     /** Ordered list of child nodes retained as BrightScript values. */
     protected readonly children: (Node | BrsInvalid)[];
     /** Guards initial focus hand-off so it only runs once. */
@@ -720,6 +722,9 @@ export class Node extends RoSGNode implements BrsValue {
             // Owners are cloned before their internals, so a deep-cloned component keeps owning its copies.
             const owner = visitedNodes.get(this.componentOwner);
             clonedNode.componentOwner = owner instanceof Node ? owner : this.componentOwner;
+            if (owner instanceof Node) {
+                (owner.xmlNodes ??= []).push(clonedNode);
+            }
         }
         // Clone fields
         for (const [key, field] of this.fields) {
@@ -1740,6 +1745,8 @@ export class Node extends RoSGNode implements BrsValue {
      * shallow internal node of a sibling component therefore never shadows a deeper node of the
      * scope's own, and a component's internals are searched through before those of the components
      * after it, however deep (probes: alias-component-scope-probe, findnode-nested-order-probe).
+     * A device also keeps a dictionary of the nodes a component's XML created (dev-doc
+     * performance-guide/sgnode-access.md), so a component still finds one the app detached from its tree.
      * @param node Root to inspect.
      * @param id Identifier to seek (case-insensitive).
      * @param ignoreRoot Whether to ignore the root node in the search.
@@ -1769,10 +1776,17 @@ export class Node extends RoSGNode implements BrsValue {
         if (ownMatch) {
             return ownMatch;
         }
-        if (deferred.length === 0) {
-            return BrsInvalid.Instance;
+        const match =
+            deferred.length > 0 ? Node.searchDepthFirst(node, target, !!ignoreRoot, new WeakSet()) : undefined;
+        return match ?? Node.findXmlNode(node, target) ?? BrsInvalid.Instance;
+    }
+
+    /** The node with id `target` that `component`'s XML created, even when it is no longer in the tree. */
+    private static findXmlNode(component: Node, target: string): Node | undefined {
+        if (!component.componentDef || !component.xmlNodes) {
+            return undefined;
         }
-        return Node.searchDepthFirst(node, target, !!ignoreRoot, new WeakSet()) ?? BrsInvalid.Instance;
+        return component.xmlNodes.find((xmlNode) => xmlNode.getValue("id")?.toString().toLowerCase() === target);
     }
 
     /** Depth-first, child-order search of the subtree under `node` for a node whose id matches `target`. */

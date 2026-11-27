@@ -1022,6 +1022,7 @@ function addChildren(
         if (newChild instanceof Node) {
             newChild.location = interpreter.formatLocation();
             newChild.componentOwner = owner;
+            (owner.xmlNodes ??= []).push(newChild);
             for (let [key, value] of Object.entries(child.fields)) {
                 // resolveField materializes a hidden metadata default (e.g. a ContentNode child
                 // declared with title="…" in XML) so its value is applied like any other field.

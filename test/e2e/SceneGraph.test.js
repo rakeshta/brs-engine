@@ -32,6 +32,23 @@ describe("SceneGraph node tests", () => {
         expect(output).toEqual(["reached: before return", "still running"]);
     });
 
+    test("findNode still finds a node the component's XML created after it is detached", async () => {
+        const root = outputStreams.root;
+        outputStreams.root = path.join(__dirname, "resources", "findnode-detached");
+        try {
+            await execute([resourceFile("findnode-detached", "source", "main.brs")], outputStreams);
+        } finally {
+            outputStreams.root = root;
+        }
+
+        const output = allArgs(outputStreams.stdout.write)
+            .join("")
+            .split("\n")
+            .map((line) => line.trimEnd())
+            .filter((line) => line !== "" && !line.startsWith("[sg]"));
+        expect(output).toEqual(["declared: roSGNode from xml parent Invalid", "runtime: Invalid", "row:  0"]);
+    });
+
     test("callFunc copies its arguments and return value", async () => {
         const root = outputStreams.root;
         outputStreams.root = path.join(__dirname, "resources", "callfunc-copy");
