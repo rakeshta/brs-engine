@@ -126,10 +126,30 @@ A node's authoritative copy lives on its owner thread, so reading/writing a node
     registration, so `getCurrentThreadTask()` returned the nested Task and the agent's own field
     writes were queued as render-side fan-out that nothing drained. Hosts fill the control array
     with `-1`, so `nextThreadId` turns that into `0` first; otherwise the first Task gets id 0 and
-    runs as the render thread. A Task created on a task thread is still **never launched**
-    (`processTasks`, which calls `checkTaskRun`, runs only on render, and the host routes a task's
-    updates to render, not to the thread that created it). Supporting that is open work.
-    Regression: `task-nested-launch-callfunc-app` in `test/cli/`.
+    runs as the render thread. Regression: `task-nested-launch-callfunc-app` in `test/cli/`.
+-   **A Task thread launches and feeds the Tasks it creates, as on a device.** The thread acts as
+    their launcher: `sgRoot.processStartedTasks()` (from the `tick` and `onMessageLoop` hooks) runs
+    `checkTaskRun` and their fan-out, and the hosts (`src/api/task.ts`, `src/node/task.ts`) start a
+    worker for a `RUN` posted by a task thread and route the child's updates back to it. It serves
+    only Tasks it **created** (`sgRoot.servesTask`, keyed on `Task.copied`, set while
+    `sgRoot.deserializing`), never a copy of another thread's Task reached through `m.global`: that
+    copy has no thread id, and running it would start a second instance. Ownership is the wrong key,
+    because the hand-off rule re-owns the Datadog writer to render (`m.top.writer = m.writer`) while
+    the agent still runs it; `Task.shouldRendezvous` likewise stays local for a served Task.
+    Its idle `wait(0)` caps the slot wait (`getNewEvents`) while it serves any, since the children's
+    updates and its queued fan-out arrive through buffers that wait does not watch. The child
+    inherits the app's shared `tmp:`/`cachefs:` volumes (`BrsDevice.adoptTaskVolumes`), and memory
+    volumes allocate inode ids past every thread's (`MemoryVolumeFS.allocNew`), or two threads'
+    writes overwrote each other's directory entries.
+-   **A copy of a handed-over Task forwards its writes to the thread that runs it.** After both
+    Datadog hand-offs (`m.top.writer`, `m.top.rumScope`), the agent's `rumScope.callFunc("handleEvent",
+    event, writer)` runs on render, and the view scope sets `writer.writeEvent` on render's copy. A
+    serialized Task carries `_server_` (`Task.getServerThread()`: the thread that launched it), the
+    copy keeps it as `servedBy`, and `Task.forwardToServer` sends the change to that thread's
+    channel, whose `handleSetFieldRequest` relays it to the Task's own thread. Without it every RUM
+    event was dropped and `_last_view_*` writes failed with ENOENT, since the writer creates the
+    folder on its first event. Forwarding reaches only a server render launched directly.
+    Regression: `task-nested-launch-callfunc-app` (`WRITER: writeEvent event 7`).
 -   **A `callFunc` argument is never re-owned, on either the render→Task or task→render routing
     branch** — `Node.buildMethodCallPayload`'s `reownToRender` boolean, threaded through from both
     `rendezvousCallFunc` call sites (`rendezvousCall(..., false)` for the fallback branch,
