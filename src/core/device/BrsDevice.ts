@@ -42,6 +42,11 @@ import {
     ChannelCredInitialSize,
     ChannelCredMaxSize,
     PerfStats,
+    NodeCall,
+    SgPerfBufferIndex,
+    SgPerfSlots,
+    SgPerfSlotSize,
+    SgPerfOtherThreads,
 } from "../common";
 import { collectGraphicsData } from "./Graphics";
 import SharedObject from "../SharedObject";
@@ -100,6 +105,10 @@ export class BrsDevice {
         readMs: 0,
         idleMs: 0,
     };
+    /** This thread's `sgperf` slot in the shared array, the tag it held when claimed, and the claiming thread. */
+    private static sgPerfSlot = -1;
+    private static sgPerfTag = 0;
+    private static sgPerfThread = -1;
     /** Debug instrumentation / resource tracking enabled (false in production mode).
      * Mirrors `debugOnCrash`: when off, the engine skips counting components/nodes,
      * lexeme stats, the texture registry, and the crash/`bt` backtrace output. */
@@ -640,8 +649,12 @@ export class BrsDevice {
         // request flag is set in the shared buffer by the ECP/API thread; collect the
         // current texture memory state and post it back as a data object.
         const request = Atomics.load(this.sharedArray, DataType.BUF);
-        if (request === BufferType.R2D2) {
-            Atomics.store(this.sharedArray, DataType.BUF, -1);
+        if (
+            request === BufferType.R2D2 &&
+            this.threadId === 0 &&
+            Atomics.compareExchange(this.sharedArray, DataType.BUF, request, -1) === request
+        ) {
+            // The render thread holds the app's textures, and a Task thread's reply is never delivered.
             postMessage({ graphics: collectGraphicsData("dev") });
         } else if (
             request === BufferType.OBJ_COUNTS &&
@@ -844,6 +857,43 @@ export class BrsDevice {
     static recordPaint(paintMs: number, readMs: number) {
         this.perf.paintMs += paintMs;
         this.perf.readMs += readMs;
+    }
+
+    /**
+     * Counts a SceneGraph node call for the `sgperf` debug command, while it is counting.
+     * @param kind Whether the call created a node, operated on one, or (also) rendezvoused
+     */
+    static countNodeCall(kind: NodeCall) {
+        const shared = this.sharedArray;
+        if (shared.length <= SgPerfBufferIndex || Atomics.load(shared, SgPerfBufferIndex) !== 1) {
+            return;
+        }
+        if (
+            this.sgPerfThread !== this.threadId ||
+            this.sgPerfSlot < 0 ||
+            Atomics.load(shared, this.sgPerfSlot) !== this.sgPerfTag
+        ) {
+            this.claimSgPerfSlot(shared);
+        }
+        Atomics.add(shared, this.sgPerfSlot + kind, 1);
+    }
+
+    /** Takes this thread's `sgperf` slot, or the shared last one when every slot is held by another thread. */
+    private static claimSgPerfSlot(shared: Int32Array) {
+        const tag = this.threadId + 1;
+        this.sgPerfThread = this.threadId;
+        let slot = SgPerfBufferIndex + 1;
+        for (let index = 0; index < SgPerfSlots; index++, slot += SgPerfSlotSize) {
+            const held = Atomics.compareExchange(shared, slot, 0, tag);
+            if (held === 0 || held === tag) {
+                this.sgPerfSlot = slot;
+                this.sgPerfTag = tag;
+                return;
+            }
+        }
+        this.sgPerfSlot = slot - SgPerfSlotSize;
+        this.sgPerfTag = SgPerfOtherThreads;
+        Atomics.store(shared, this.sgPerfSlot, SgPerfOtherThreads);
     }
 
     /** Sends the render thread's figures to the display once a period, for the performance overlay. */

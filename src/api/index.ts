@@ -68,6 +68,7 @@ import {
     initDisplayModule,
     updateBuffer,
     updatePerfStats,
+    getAppFrameRate,
     showDisplay,
     redrawDisplay,
     clearDisplay,
@@ -80,6 +81,7 @@ import {
     setTrickPlayBar,
     setSupportCaptions,
 } from "./display";
+import { runSgPerf } from "./sgperf";
 import {
     initSoundModule,
     addSound,
@@ -795,6 +797,27 @@ export async function requestObjectCounts(timeoutMs = 2000): Promise<ObjectCount
         () => Atomics.store(sharedArray, DataType.BUF, BufferType.OBJ_COUNTS),
         timeoutMs
     );
+}
+
+/**
+ * Returns the running app's rendering frame rate (ECP `query/graphics-frame-rate`), measured over
+ * the engine's last one-second performance report. An app that is not drawing reports 0.
+ * @returns Frames per second, or 0 when no app is running
+ */
+export function getFrameRate(): number {
+    return currentApp.running ? getAppFrameRate() : 0;
+}
+
+/**
+ * Runs the `sgperf` debug command: counts the SceneGraph node calls each thread makes (nodes created,
+ * operations on existing nodes, and how many of those rendezvoused with another thread).
+ * @param command `start` enables counting, `stop` disables it, `clear` resets the counters and
+ *   `report` returns them
+ * @returns The report's lines for `report`, an empty string for the other commands, or a usage
+ *   line for an unknown one
+ */
+export function sgPerf(command: string): string {
+    return runSgPerf(sharedArray, command);
 }
 
 /**

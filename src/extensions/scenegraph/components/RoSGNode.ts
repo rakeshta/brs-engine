@@ -20,6 +20,7 @@ import {
     Interpreter,
     BrsDevice,
     Rect,
+    NodeCall,
 } from "brs-engine";
 import { sgRoot } from "../SGRoot";
 import { createNode, getNodeType, isSubtypeCheck, subtypeHierarchy } from "../factory/NodeFactory";
@@ -198,6 +199,7 @@ export abstract class RoSGNode extends BrsComponent implements BrsValue, ISGNode
         if (!isBrsString(index)) {
             throw new Error("RoSGNode indexes must be strings");
         }
+        BrsDevice.countNodeCall(NodeCall.Operation);
         // delegates to setValue
         this.setValue(index.getValue(), value);
         return BrsInvalid.Instance;

@@ -954,8 +954,24 @@ export const SegmentBufferIndex = InputBufferIndex + InputBufferSize;
 export const SegmentSlots = 8;
 export const SegmentSlotSize = 4096;
 
+// SceneGraph node call counters for the `sgperf` debug command: a flag (1 while counting), then one
+// slot per thread, claimed on its first count: [thread id + 1, nodes created, node operations,
+// operations that rendezvoused]. Thread ids only grow, so slots are claimed rather than indexed by id;
+// once every slot is taken, later threads share the last one, re-tagged `SgPerfOtherThreads`.
+export const SgPerfBufferIndex = SegmentBufferIndex + 1 + SegmentSlots * SegmentSlotSize;
+export const SgPerfSlots = 64;
+export const SgPerfSlotSize = 4;
+export const SgPerfOtherThreads = 0x7fffffff;
+
+/** The kinds of node call `sgperf` counts, as offsets into a thread's slot. */
+export enum NodeCall {
+    Create = 1,
+    Operation = 2,
+    Rendezvous = 3,
+}
+
 // Length of the shared control array.
-export const SharedArraySize = SegmentBufferIndex + 1 + SegmentSlots * SegmentSlotSize;
+export const SharedArraySize = SgPerfBufferIndex + 1 + SgPerfSlots * SgPerfSlotSize;
 
 // Remote control type
 export enum RemoteType {

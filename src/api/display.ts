@@ -47,6 +47,8 @@ let perfPanel: HTMLDivElement | null = null;
 /** Display repaints since the last engine report. */
 let repaints = 0;
 let repaintsSince = 0;
+/** Frames per second the app rendered in the engine's last report. */
+let appFrameRate = 0;
 let firstFrame = true;
 let videoState = "stop";
 let videoRect = { x: 0, y: 0, w: 0, h: 0 };
@@ -724,16 +726,26 @@ export function updatePerfStats(stats: PerfStats, tasks: number) {
     const displayFps = repaintsSince > 0 ? (repaints * 1000) / (now - repaintsSince) : 0;
     repaints = 0;
     repaintsSince = now;
+    appFrameRate = stats.seconds > 0 ? stats.frames / stats.seconds : 0;
     if (!showStats || !perfPanel) {
         return;
     }
     const perFrame = (ms: number) => (stats.frames > 0 ? (ms / stats.frames).toFixed(1) : "-");
     perfPanel.textContent = [
-        `app ${Math.round(stats.frames / stats.seconds)} fps  display ${Math.round(displayFps)} fps`,
+        `app ${Math.round(appFrameRate)} fps  display ${Math.round(displayFps)} fps`,
         `paint ${perFrame(stats.paintMs)} ms  read ${perFrame(stats.readMs)} ms`,
         `render thread ${Math.round(stats.busy * 100)}% busy`,
         `dropped ${stats.dropped}  tasks ${tasks}`,
     ].join("\n");
+}
+
+/**
+ * Returns the frame rate the app rendered at in the engine's last performance report, as ECP
+ * `query/graphics-frame-rate` reports it.
+ * @returns Frames per second
+ */
+export function getAppFrameRate(): number {
+    return appFrameRate;
 }
 
 /**

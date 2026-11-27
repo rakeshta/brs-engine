@@ -20,6 +20,7 @@ import {
     ValueKind,
     RuntimeError,
     Stmt,
+    NodeCall,
 } from "brs-engine";
 import {
     AnimatedImage,
@@ -428,6 +429,7 @@ export function createNode(type: string, interpreter?: Interpreter, parent?: Nod
             node.setNodeParent(task);
         }
     }
+    BrsDevice.countNodeCall(NodeCall.Create);
     return node;
 }
 

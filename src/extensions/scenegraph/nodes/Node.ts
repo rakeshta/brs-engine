@@ -29,6 +29,7 @@ import {
     RuntimeError,
     BrsError,
     SyncType,
+    NodeCall,
 } from "brs-engine";
 import {
     FieldAlias,
@@ -450,6 +451,7 @@ export class Node extends RoSGNode implements BrsValue {
         if (!isBrsString(index)) {
             throw new Error("Node indexes must be strings");
         }
+        BrsDevice.countNodeCall(NodeCall.Operation);
         const key = index.toString().toLowerCase();
         if (this.shouldRendezvous()) {
             // An address-only proxy knows none of the owner's fields, so an unknown key there means

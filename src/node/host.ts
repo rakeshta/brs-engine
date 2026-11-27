@@ -12,6 +12,7 @@ import {
     AppExitReason,
     AppPayload,
     SharedArraySize,
+    SgPerfBufferIndex,
     DataType,
     DebugCommand,
     getCacheVolume,
@@ -120,7 +121,7 @@ export async function executeApp(payload: AppPayload, options?: ExecuteAppOption
     if (!sharedBuffer) {
         const arrayLength = SharedArraySize;
         sharedBuffer = new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT * arrayLength);
-        new Int32Array(sharedBuffer).fill(-1);
+        new Int32Array(sharedBuffer).fill(-1).fill(0, SgPerfBufferIndex);
     }
     controlArray = new Int32Array(sharedBuffer);
     // Share the registry and the channel credential store across all threads (render + tasks),

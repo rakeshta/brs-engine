@@ -27,6 +27,7 @@ import {
     PORT_NO_WAIT,
     RoMessagePort,
     backgroundJobsPending,
+    NodeCall,
 } from "brs-engine";
 import { sgClock } from "../SGClock";
 import { sgRoot } from "../SGRoot";
@@ -1228,6 +1229,7 @@ export class Task extends Node {
      * @returns Context to pass to {@link endRendezvous}, or `undefined` if tracing/tracking are off.
      */
     private beginRendezvous(action: string, type: SyncType, key: string): RendezvousCtx | undefined {
+        BrsDevice.countNodeCall(NodeCall.Rendezvous);
         const tracking = sgRoot.rendezvousTracking && BrsDevice.tracking;
         if (!sgRoot.logRendezvous && !tracking) {
             return undefined;
