@@ -480,10 +480,11 @@ describe("a Task thread's own thread table", () => {
         childTask.setValue("control", new BrsString("stop"));
     });
 
-    test("leaves a Task owned by another thread to its owner, even when it runs it", () => {
+    test("never launches a copy of another thread's Task, even when it runs it", () => {
         sgRoot.setCurrentThread(91);
+        sgRoot.deserializing = true;
         const foreignTask = new Task([], "RenderOwnedTask");
-        foreignTask.setOwner(0);
+        sgRoot.deserializing = false;
         foreignTask.setValue("functionName", new BrsString("go"));
         const foreignRun = vi.spyOn(foreignTask, "checkTaskRun");
         foreignTask.setValue("control", new BrsString("run"));
@@ -491,5 +492,21 @@ describe("a Task thread's own thread table", () => {
         expect(sgRoot.processStartedTasks()).toBe(false);
         expect(foreignRun).not.toHaveBeenCalled();
         foreignTask.setValue("control", new BrsString("stop"));
+    });
+
+    test("still launches a Task it created once that Task is handed over through a field", () => {
+        // The Datadog agents' shape: `m.top.writer = m.writer` moves the writer node to render.
+        sgRoot.setCurrentThread(92);
+        const writerTask = new Task([], "WriterTask");
+        writerTask.setValue("functionName", new BrsString("writerLoop"));
+        writerTask.setValue("control", new BrsString("run"));
+        writerTask.setOwner(0);
+        const writerRun = vi.spyOn(writerTask, "checkTaskRun");
+
+        sgRoot.processStartedTasks();
+
+        expect(writerRun).toHaveBeenCalled();
+        expect(writerTask.shouldRendezvous()).toBe(false);
+        writerTask.setValue("control", new BrsString("stop"));
     });
 });

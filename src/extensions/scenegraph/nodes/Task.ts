@@ -270,6 +270,8 @@ export class Task extends Node {
     inThread: boolean;
     /** When the task last stopped (performance.now()), or undefined while it has not. */
     stoppedAt?: number;
+    /** True when this instance is a copy of a Task node from another thread, not one created here. */
+    readonly copied: boolean = sgRoot.deserializing;
     /** Incrementing identifier for rendezvous acknowledgements. */
     private syncRequestId: number = 1;
     /** Tracks acknowledgements completed by the main thread. */
@@ -353,6 +355,15 @@ export class Task extends Node {
             }
             this.changed = false;
         }
+    }
+
+    /**
+     * A Task a Task thread started keeps its fields on that thread, which feeds the Task's own, even
+     * once a hand-off through a field (`m.top.writer = m.writer`) re-owned the node to render.
+     * @returns True if the node is owned by another thread and we are in a task thread.
+     */
+    shouldRendezvous(): boolean {
+        return super.shouldRendezvous() && !sgRoot.servesTask(this);
     }
 
     /**

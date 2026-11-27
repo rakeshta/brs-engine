@@ -815,13 +815,15 @@ export class SGRoot {
 
     /**
      * Whether this thread launches and feeds a Task. A Task thread's own Task is served by its tick,
-     * and must never launch itself again; a Task node owned by another thread (reached through
-     * `m.global`, say) is run by its owner, which this thread's control writes already reach.
+     * and must never launch itself again; it serves only the Tasks it created, which stay its own
+     * even once handed over through a field (the Datadog agents keep their writer in `m.top.writer`).
+     * A copy of another thread's Task node (reached through `m.global`, say) carries no thread id, so
+     * running it from here would launch a second instance beside its own.
      * @param task Task in this thread's table
      * @returns True if this thread serves the Task
      */
-    private servesTask(task: Task) {
-        return !task.inThread && (!this.inTaskThread() || task.getOwner() === this.threadId);
+    servesTask(task: Task) {
+        return !task.inThread && (!this.inTaskThread() || !task.copied);
     }
 
     /**
