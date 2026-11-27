@@ -780,6 +780,31 @@ describe("Dynamic voice keyboards", () => {
             });
         }
 
+        // jellyfin-roku swaps DynamicMiniKeyboard's layout for its own 374x409 KDF; the 6x7 keyboard_mini
+        // art then sat under keys laid out on a different grid.
+        test("an app KDF on a built-in keyboard draws key cells instead of the bundled background", () => {
+            const uri = "pkg:/resources/keyboards/mini-custom.json";
+            BrsDevice.fileSystem.setSourceOverlay({
+                [uri]: JSON.stringify({
+                    keyboardWidthFHD: 120,
+                    keyboardHeightFHD: 40,
+                    keyboardWidthHD: 120,
+                    keyboardHeightHD: 40,
+                    sections: [{ grids: [{ rows: [{ keys: [{ label: "a" }, { label: "b" }, { label: "c" }] }] }] }],
+                }),
+            });
+            try {
+                const kbd = SGNodeFactory.createNode("DynamicMiniKeyboard");
+                kbd.keyGrid.setValue("keyDefinitionUri", new BrsString(uri));
+                const names = drawnImageNames(kbd);
+                expect(names.some((n) => n.includes("keyboard_mini"))).toBe(false);
+                expect(names.some((n) => n.includes("keyboard_key.9.png"))).toBe(true);
+                expect(kbd.keyGrid.renderedKeys[0].x).toBe(0);
+            } finally {
+                BrsDevice.fileSystem.clearSourceOverlay();
+            }
+        });
+
         test("an app-set textEditBox.visible=false survives rendering (layout unchanged)", () => {
             const kbd = SGNodeFactory.createNode("DynamicCustomKeyboard");
             sgRoot.setFocused(kbd);

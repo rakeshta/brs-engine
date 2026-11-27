@@ -288,6 +288,9 @@ export class DynamicKeyGrid extends Group {
         try {
             const contents = BrsDevice.fileSystem.readFileSync(uri, "utf-8") as string;
             this.layout = JSON.parse(contents) as KeyLayout;
+            // The keyboard's bundled background art (and its cell inset) only fits its built-in layout.
+            this.bmpBackground = undefined;
+            this.inset = undefined;
             this.focusIndex = -1;
             this.rebuild();
         } catch (err: any) {
