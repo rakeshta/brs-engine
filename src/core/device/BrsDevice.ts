@@ -189,7 +189,9 @@ export class BrsDevice {
         if (payload.device.cacheFSBuffer) {
             this.cacheFS = payload.device.cacheFSBuffer;
         }
-        if (!taskData && !prepared) {
+        if (taskData) {
+            this.adoptTaskVolumes(taskData);
+        } else if (!prepared) {
             // App launch: no other thread has the volume mounted yet.
             this.fileSystem.compactCacheFS(this.getCacheFS());
         }
@@ -210,10 +212,25 @@ export class BrsDevice {
     }
 
     /**
+     * Makes a Task thread's volumes the ones it hands to the Tasks it starts: tmp: and cachefs:
+     * are shared by every thread of an app.
+     * @param taskData The task's data, holding the volumes' buffers
+     */
+    private static adoptTaskVolumes(taskData: TaskData) {
+        if (taskData.tmp) {
+            this.tmpVolume = taskData.tmp;
+        }
+        if (taskData.cacheFS) {
+            this.cacheFS = taskData.cacheFS;
+        }
+    }
+
+    /**
      * Mounts the tmp: and cachefs: volumes of the thread that started a prepared Task.
      * @param taskData The task's data, holding the volumes' buffers
      */
     static mountTaskVolumes(taskData: TaskData) {
+        this.adoptTaskVolumes(taskData);
         try {
             this.fileSystem.mountMemoryVolumes(
                 taskData.tmp ?? this.getTmpVolume(),
