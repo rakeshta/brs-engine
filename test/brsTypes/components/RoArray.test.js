@@ -568,9 +568,39 @@ describe("RoArray", () => {
                 expect(sort.call(interpreter, new BrsString("ari"))).toBe(BrsInvalid.Instance);
                 expect(src.elements).toEqual(members([a, b, c, i3, i1, i2]));
             });
+
+            it("keeps equal elements in their original order", () => {
+                let upper = new BrsString("A");
+                let lower = new BrsString("a");
+                let b = new BrsString("b");
+                let float = new Float(1);
+                let int = new Int32(1);
+                let src = new RoArray([b, upper, float, lower, int]);
+
+                let sort = src.getMethod("sort");
+                expect(sort.call(interpreter, new BrsString("i"))).toBe(BrsInvalid.Instance);
+                expect(src.elements).toEqual(members([float, int, upper, lower, b]));
+            });
         });
 
         describe("sortBy", () => {
+            it("keeps elements with equal fields in their original order", () => {
+                const row = (active, age) =>
+                    new RoAssociativeArray([
+                        { name: new BrsString("active"), value: BrsBoolean.from(active) },
+                        { name: new BrsString("age"), value: new Int32(age) },
+                    ]);
+                let active20 = row(true, 20);
+                let inactive10 = row(false, 10);
+                let active10 = row(true, 10);
+                let src = new RoArray([active20, inactive10, active10]);
+
+                let sortBy = src.getMethod("sortBy");
+                sortBy.call(interpreter, new BrsString("active"));
+                sortBy.call(interpreter, new BrsString("age"));
+                expect(src.elements).toEqual([inactive10, active10, active20]);
+            });
+
             it("sorts the array based on AA case matching valid string field with no flags", () => {
                 let a1 = new RoAssociativeArray([
                     { name: new BrsString("id"), value: new Int32(1) },

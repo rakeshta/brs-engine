@@ -524,7 +524,11 @@ function sortCompare(
             compare = 1;
         } else if (sortInsideTypes && isBrsNumber(a)) {
             // two numbers are in numeric order
-            compare = (a as Comparable).greaterThan(b).toBoolean() ? 1 : -1;
+            if ((a as Comparable).greaterThan(b).toBoolean()) {
+                compare = 1;
+            } else if ((a as Comparable).lessThan(b).toBoolean()) {
+                compare = -1;
+            }
         } else if (sortInsideTypes && isBrsString(a)) {
             // two strings are in alphabetical order
             let aStr = a.toString();
@@ -534,7 +538,11 @@ function sortCompare(
                 bStr = bStr.toLowerCase();
             }
             // roku does not use locale for sorting strings
-            compare = aStr > bStr ? 1 : -1;
+            if (aStr > bStr) {
+                compare = 1;
+            } else if (aStr < bStr) {
+                compare = -1;
+            }
         } else {
             // everything else is in the same order as the original
             const aOriginalIndex = originalArray.indexOf(a);
