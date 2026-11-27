@@ -312,6 +312,30 @@ describe("FileSystem Reliability Tests - tmp: volume", () => {
         });
     });
 
+    describe("Volume shared with another thread", () => {
+        afterEach(() => {
+            if (zenFS.mounts.has("/other")) zenFS.umount("/other");
+        });
+
+        test("a file created into another thread's new directories leaves them intact", () => {
+            // This mount allocates ids first; another thread's mount then creates directories.
+            fs.writeFileSync("tmp:/first.txt", "1");
+            zenFS.mount(
+                "/other",
+                zenFS.resolveMountConfigSync({ backend: zenFS.SingleBuffer, buffer: BrsDevice.getTmpVolume() })
+            );
+            zenFS.fs.mkdirSync("/other/datadog");
+            zenFS.fs.mkdirSync("/other/datadog/rum");
+
+            fs.writeFileSync("tmp:/datadog/rum/view.txt", "2");
+
+            expect(fs.readFileSync("tmp:/first.txt", "utf8")).toBe("1");
+            expect(fs.readFileSync("tmp:/datadog/rum/view.txt", "utf8")).toBe("2");
+            expect(zenFS.fs.readdirSync("/other/datadog")).toEqual(["rum"]);
+            expect(zenFS.fs.readFileSync("/other/datadog/rum/view.txt", "utf8")).toBe("2");
+        });
+    });
+
     describe("Metadata Debugging Utilities", () => {
         test("inspect metadata blocks after operations", async () => {
             // Write files of different sizes

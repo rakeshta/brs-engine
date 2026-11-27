@@ -803,6 +803,22 @@ class MemoryVolumeStore extends zenFS.SingleBufferStore {
  */
 class MemoryVolumeFS extends zenFS.StoreFS<MemoryVolumeStore> {
     /**
+     * Allocates the ids of a new entry past every id in the buffer. zenFS counts from the ids it saw
+     * on its first allocation, so the mounts of other threads would reuse ids allocated since, and a
+     * new file would overwrite another thread's directory listing.
+     * @param fsPath Path of the new entry
+     * @returns The entry's inode id (its data takes the next one)
+     */
+    protected allocNew(fsPath: string): number {
+        let last = 0;
+        for (const id of this.store.keys()) {
+            last = Math.max(last, id);
+        }
+        (this as unknown as { _lastID?: number })._lastID = last;
+        return super.allocNew(fsPath);
+    }
+
+    /**
      * Resolves a path to the case of its stored entries; segments not found keep the given case.
      * @param fsPath Path in the volume
      * @returns The path as stored
