@@ -2403,17 +2403,23 @@ export class Node extends RoSGNode implements BrsValue {
                             signature: satisfiedSignature.signature,
                         });
                         addedToStack = true;
+                        // A device copies callFunc's arguments and its return value the way it copies an
+                        // `array` field (dev-doc performance-guide/sgnode-access.md), so neither side can
+                        // mutate the other's containers.
                         const boxedArgs = args.map((arg) => {
                             if (arg instanceof RoArray || arg instanceof RoAssociativeArray) {
-                                arg.boxLiterals();
+                                return arg.deepCopy(true);
                             } else if (isBoxable(arg)) {
                                 return arg.box();
                             }
                             return arg;
                         });
-                        const returnValue = functionToCall.call(subInterpreter, ...boxedArgs);
+                        let returnValue = functionToCall.call(subInterpreter, ...boxedArgs);
                         interpreter.popFromStack();
                         interpreter.location = originalLocation;
+                        if (returnValue instanceof RoArray || returnValue instanceof RoAssociativeArray) {
+                            returnValue = returnValue.deepCopy(true);
+                        }
                         return returnValue;
                     } else {
                         return interpreter.addError(
@@ -2436,7 +2442,10 @@ export class Node extends RoSGNode implements BrsValue {
                         // re-throw interpreter errors
                         throw reason;
                     }
-                    return reason.value ?? BrsInvalid.Instance;
+                    const value = reason.value ?? BrsInvalid.Instance;
+                    return value instanceof RoArray || value instanceof RoAssociativeArray
+                        ? value.deepCopy(true)
+                        : value;
                 }
             }, this.componentDef.environment);
         }

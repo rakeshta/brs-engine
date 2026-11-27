@@ -32,6 +32,29 @@ describe("SceneGraph node tests", () => {
         expect(output).toEqual(["reached: before return", "still running"]);
     });
 
+    test("callFunc copies its arguments and return value", async () => {
+        const root = outputStreams.root;
+        outputStreams.root = path.join(__dirname, "resources", "callfunc-copy");
+        try {
+            await execute([resourceFile("callfunc-copy", "source", "main.brs")], outputStreams);
+        } finally {
+            outputStreams.root = root;
+        }
+
+        const output = allArgs(outputStreams.stdout.write)
+            .join("")
+            .split("\n")
+            .map((line) => line.trimEnd())
+            .filter((line) => line !== "" && !line.startsWith("[sg]"));
+        expect(output).toEqual([
+            "returned array:  3",
+            "returned assocarray:  3",
+            "component:  2",
+            "component after caller push:  2",
+            "caller argument:  1",
+        ]);
+    });
+
     test("an observer that crashes during a field set keeps its error and backtrace", async () => {
         const root = outputStreams.root;
         outputStreams.root = path.join(__dirname, "resources", "observer-error");

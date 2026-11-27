@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Hands its own array out through callFunc and mutates the arrays it is given (see ../source/main.brs). -->
+<component name="CallFuncCopy" extends="Node">
+    <interface>
+        <function name="getItems" />
+        <function name="getState" />
+        <function name="removeFirst" />
+        <function name="itemCount" />
+        <function name="mutate" />
+    </interface>
+    <script type="text/brightscript"><![CDATA[
+        sub init()
+            m.items = [1, 2, 3]
+            m.state = { items: m.items }
+        end sub
+        function getItems() as object
+            return m.items
+        end function
+        function getState() as object
+            return m.state
+        end function
+        sub removeFirst()
+            m.items.shift()
+        end sub
+        function itemCount() as integer
+            return m.items.count()
+        end function
+        sub mutate(arr as object)
+            arr.push("added")
+        end sub
+    ]]></script>
+</component>
