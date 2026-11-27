@@ -2,7 +2,7 @@ const scenegraph = require("../../../packages/scenegraph/lib/brs-sg.node.js");
 const core = require("../../../packages/node/bin/brs.node.js");
 
 const { Task } = scenegraph;
-const { SharedObject, BrsString } = core;
+const { SharedObject, BrsString, TaskState } = core;
 
 /**
  * Builds a render-side Task (inThread = false) that is active on a thread id, the role that serves
@@ -313,5 +313,48 @@ describe("Task-side fan-out batch application", () => {
         expect(writer.getVersion()).toBe(0);
         task.processThreadUpdate();
         expect(applied).toEqual(["a", "b", "c", "d"]);
+    });
+});
+
+describe("Task re-run buffers", () => {
+    let originalPostMessage;
+    beforeEach(() => {
+        originalPostMessage = global.postMessage;
+        global.postMessage = vi.fn();
+    });
+    afterEach(() => {
+        global.postMessage = originalPostMessage;
+    });
+
+    const buffersOf = (task) => [task.taskBuffer, task.directBuffer, task.fanoutBuffer, task.callBackBuffer];
+
+    test("a stop after launch detaches the run's buffers, and the next run gets fresh ones", () => {
+        const task = new Task([], "MyTask");
+        task.threadId = 1;
+        task.setValue("functionName", new BrsString("run"));
+        task.setValue("control", new BrsString("run"));
+        task.checkTaskRun();
+        const firstRun = buffersOf(task).map((buffer) => buffer.getBuffer());
+        expect(firstRun.every((sab) => sab instanceof SharedArrayBuffer)).toBe(true);
+
+        task.setValue("control", new BrsString("stop"));
+        expect(buffersOf(task)).toEqual([undefined, undefined, undefined, undefined]);
+
+        task.setValue("control", new BrsString("run"));
+        task.checkTaskRun();
+        const secondRun = buffersOf(task).map((buffer) => buffer.getBuffer());
+        secondRun.forEach((sab, index) => expect(sab).not.toBe(firstRun[index]));
+        const launches = global.postMessage.mock.calls.filter(([data]) => data.state === TaskState.RUN);
+        expect(launches.map(([data]) => data.directToTask)).toEqual([firstRun[1], secondRun[1]]);
+    });
+
+    test("a stop before launch keeps the buffers for the run that follows", () => {
+        const task = new Task([], "MyTask");
+        task.threadId = 1;
+        task.setValue("control", new BrsString("run"));
+        const direct = task.directBuffer;
+        task.setValue("control", new BrsString("stop"));
+        task.setValue("control", new BrsString("run"));
+        expect(task.directBuffer).toBe(direct);
     });
 });

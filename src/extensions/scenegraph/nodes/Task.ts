@@ -578,6 +578,13 @@ export class Task extends Node {
             };
             postMessage(taskData);
             this.started = false;
+            // A terminated worker runs on briefly, and request ids restart in each worker: shared
+            // with the next run, it would take that run's replies, and its own last requests would
+            // be answered into them. The next activation allocates fresh buffers.
+            this.taskBuffer = undefined;
+            this.directBuffer = undefined;
+            this.fanoutBuffer = undefined;
+            this.callBackBuffer = undefined;
         }
         // Fan-out not handed over yet belongs to the run that just ended (or never launched), and
         // `flushFanout` would otherwise deliver it to the next launch.
