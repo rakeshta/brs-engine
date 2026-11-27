@@ -177,6 +177,17 @@ Renderable/complex nodes (Poster, Label, ArrayGrid, …) keep the hard skip so h
 textures or creates item components. Regression:
 `test/extensions/scenegraph/HiddenMeasure.test.js`.
 
+**A RowList creates and binds item components only on a paint pass.** A layout pass (an app's
+`boundingRect()` query, which lays out from the tree's root) skips slots with no item component yet and
+leaves `itemContent` unbound until the next frame. Otherwise a query on any node in the tree ran item
+`init()`s and `itemContent` observers synchronously inside app code. That is something a device never
+does, because it creates item components when it draws the list. A real app's tests crashed on content
+that a device's item components never saw. The RowList's own rects come from its layout
+(`layoutSubpartRect`, `updateRect`), so nothing it reports depends on its items. Row title components
+are still created on layout passes, because their measured height sizes the label band. Flat grids and
+ZoomRowList still create items on layout passes, because their rects read their item components.
+Regression: `list-item-index-app` in `test/cli/cli-scenegraph.test.js`.
+
 **A fully transparent subtree is DEGRADED to a layout traversal on paint, not returned from**
 (in the `renderNode` template right after `prepareRender`: it sets `draw2D = undefined` and falls
 through). Apps commonly hide UI with `opacity = 0` rather than

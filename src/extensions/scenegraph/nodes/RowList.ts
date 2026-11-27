@@ -1854,7 +1854,14 @@ export class RowList extends ArrayGrid {
             focused = this.focusIndex === rowIndex && this.rowFocus[rowIndex] === colIndex;
         }
 
+        // A device creates and binds item components only when it draws the list, so a layout pass (an
+        // app's bounding-rect query) must not run their init() or itemContent observers. The list's own
+        // rects come from its layout, not from its item components.
+        const layoutOnly = !this.isPaintPass(draw2D);
         if (!this.rowItemComps[rowIndex]?.[colIndex]) {
+            if (layoutOnly) {
+                return;
+            }
             const itemComp = this.createItemComponent(interpreter, itemRect, content, { index: colIndex, rowIndex });
             this.rowItemComps[rowIndex] ??= [];
             if (itemComp instanceof Group) {
@@ -1897,7 +1904,7 @@ export class RowList extends ArrayGrid {
         // in ArrayGrid.renderItemComponent. A reorder only dirties the container ContentNode, so
         // content.changed alone misses "this cell now holds a different object".
         const currentContent = itemComp.getValue("itemContent");
-        if (content.changed || currentContent !== content) {
+        if (!layoutOnly && (content.changed || currentContent !== content)) {
             itemComp.setValue("itemContent", content, true);
             content.changed = false;
         }

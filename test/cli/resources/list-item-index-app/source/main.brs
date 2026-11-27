@@ -27,6 +27,9 @@ sub Main()
     zoom.boundingRect()
     grid.boundingRect()
     list.boundingRect()
+    ' A RowList creates its item components only when it draws, so let a frame render.
+    print "--- first frame"
+    wait(50, port)
 
     print "=== List Item Index Repro Complete ==="
 end sub

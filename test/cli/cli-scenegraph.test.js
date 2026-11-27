@@ -1774,16 +1774,11 @@ describe.concurrent("cli scenegraph", () => {
         // arrives (a ZoomRowList's empty row still counts, zoomrowlist-empty-row-probe), a MarkupGrid's index
         // counts across sections, and a RowList creates one
         // rowTitleComponentName instance per row whose content field holds the row's ContentNode.
+        // A RowList's bounding-rect query lays out its titles but leaves its items to the first frame.
         expect(stdout.split("\n").map((line) => line.trimEnd())).toEqual([
             "=== List Item Index Repro ===",
             "title Lrow0",
-            "item LR0C0 rowIndex=0 index=0",
-            "item LR0C1 rowIndex=0 index=1",
-            "item LR0C2 rowIndex=0 index=2",
             "title Lrow1",
-            "item LR1C0 rowIndex=1 index=0",
-            "item LR1C1 rowIndex=1 index=1",
-            "item LR1C2 rowIndex=1 index=2",
             "item ZR0C0 rowIndex=0 index=0",
             "item ZR0C1 rowIndex=0 index=1",
             "item ZR0C2 rowIndex=0 index=2",
@@ -1797,6 +1792,13 @@ describe.concurrent("cli scenegraph", () => {
             "item M0 rowIndex=-1 index=0",
             "item M1 rowIndex=-1 index=1",
             "item M2 rowIndex=-1 index=2",
+            "--- first frame",
+            "item LR0C0 rowIndex=0 index=0",
+            "item LR0C1 rowIndex=0 index=1",
+            "item LR0C2 rowIndex=0 index=2",
+            "item LR1C0 rowIndex=1 index=0",
+            "item LR1C1 rowIndex=1 index=1",
+            "item LR1C2 rowIndex=1 index=2",
             "=== List Item Index Repro Complete ===",
             "------ Finished 'main.brs' execution [EXIT_USER_NAV] ------",
             "",
