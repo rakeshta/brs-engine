@@ -436,6 +436,17 @@ describe("SceneGraph node tests", () => {
         ]);
     });
 
+    test("observed-field-name.brs", async () => {
+        await execute([resourceFile("scenegraph", "observed-field-name.brs")], outputStreams);
+
+        const output = allArgs(outputStreams.stdout.write)
+            .join("")
+            .split("\n")
+            .map((line) => line.trim())
+            .filter(Boolean);
+        expect(output).toEqual(["jumpTo true", "camelCase false"]);
+    });
+
     test("box-array-content-on-field.brs", async () => {
         await execute([resourceFile("scenegraph", "box-array-content-on-field.brs")], outputStreams);
 

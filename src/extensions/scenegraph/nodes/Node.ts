@@ -1359,8 +1359,9 @@ export class Node extends RoSGNode implements BrsValue {
         const field = this.resolveField(name.toLowerCase());
         if (field instanceof Field) {
             const host = interpreter.environment.hostNode;
-            const alias = this.aliases.get(name.toLowerCase());
-            const obsFieldName = new BrsString(alias?.aliasName ?? field.getName());
+            // getField() reports the name the app observed: a field added from an AA literal key
+            // (`addFields({ jumpTo: {} })`) is stored lowercased, but apps compare against "jumpTo".
+            const obsFieldName = new BrsString(name);
             const infoArray = infoFields instanceof RoArray ? infoFields : undefined;
             let observer: Callable | RoMessagePort | BrsInvalid = BrsInvalid.Instance;
             if (isBrsString(funcOrPort)) {

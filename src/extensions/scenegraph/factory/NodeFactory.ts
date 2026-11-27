@@ -877,7 +877,8 @@ function restoreNodeObservers(interpreter: Interpreter, source: any, node: Node,
         const observed = observedFields.find((field: ObservedField) => field.name === key);
         if (observed) {
             const infoFields = observed.info ? brsValueOf(observed.info) : undefined;
-            node.addObserver(interpreter, "unscoped", new BrsString(key), port, infoFields);
+            const name = node.getNodeFields().get(key)?.getName() || key;
+            node.addObserver(interpreter, "unscoped", new BrsString(name), port, infoFields);
         }
     }
 }
