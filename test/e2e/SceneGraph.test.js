@@ -32,6 +32,34 @@ describe("SceneGraph node tests", () => {
         expect(output).toEqual(["reached: before return", "still running"]);
     });
 
+    test("an observer that crashes during a field set keeps its error and backtrace", async () => {
+        const root = outputStreams.root;
+        outputStreams.root = path.join(__dirname, "resources", "observer-error");
+        try {
+            await execute([resourceFile("observer-error", "source", "main.brs")], outputStreams);
+        } finally {
+            outputStreams.root = root;
+        }
+
+        const output = allArgs(outputStreams.stdout.write)
+            .join("")
+            .split("\n")
+            .map((line) => line.trimEnd())
+            .filter((line) => line !== "" && !line.startsWith("[sg]"));
+        const message = `Type Mismatch. Operator ">" can't be applied to "Invalid" and "Integer".`;
+        const frames = (setLine) => [
+            `  main() As Void line ${setLine}`,
+            "  onState() As Void line 12",
+            "  helper(v As Dynamic) As Void line 15",
+        ];
+        expect(output).toEqual([
+            `dotted set:  24 ${message}`,
+            ...frames(4),
+            `indexed set:  24 ${message}`,
+            ...frames(10),
+        ]);
+    });
+
     test("update-children-test.brs", async () => {
         await execute([resourceFile("scenegraph", "update-children-test.brs")], outputStreams);
 

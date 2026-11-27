@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- An observer that crashes while main() sets the field it observes (see ../source/main.brs). -->
+<component name="ObserverError" extends="Node">
+    <interface>
+        <field id="state" type="assocarray" />
+    </interface>
+    <script type="text/brightscript"><![CDATA[
+        sub init()
+            m.top.observeField("state", "onState")
+        end sub
+        sub onState()
+            helper(m.top.state.missing)
+        end sub
+        sub helper(v)
+            if v > 0 then print "positive"
+        end sub
+    ]]></script>
+</component>

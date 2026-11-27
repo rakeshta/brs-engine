@@ -481,8 +481,9 @@ function getScripts(node: XmlDocument, nodeDef: ComponentDefinition): ComponentS
                 uri: absoluteUri,
             });
         } else if (scriptContent) {
-            // pad with new lines to match original XML line numbers
-            const padLines = script.line > 0 ? "\n".repeat(script.line) : "";
+            // pad with new lines to match original XML line numbers, including those trimmed off the start
+            const leading = script.val.slice(0, script.val.length - script.val.trimStart().length);
+            const padLines = "\n".repeat(Math.max(script.line, 0) + leading.split("\n").length - 1);
             componentScripts.push({
                 type: script.attr.type,
                 content: `${padLines}${scriptContent}`,

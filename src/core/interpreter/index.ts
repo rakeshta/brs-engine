@@ -1728,10 +1728,21 @@ export class Interpreter implements Expr.Visitor<BrsType>, Stmt.Visitor<BrsType>
             }
             source.set(new BrsString(statement.name.text), value, false, "add");
         } catch (err: any) {
-            this.addError(new BrsError(err.message, statement.name.location));
+            this.rethrowSetError(err, statement.name.location);
         }
 
         return BrsInvalid.Instance;
+    }
+
+    /**
+     * Reports an error raised while setting a member at `location`, unless the interpreter already
+     * recorded it: a field observer that crashes during the set keeps its own location and backtrace.
+     */
+    private rethrowSetError(err: any, location: Location): never {
+        if (err instanceof Stmt.BlockEnd || (err instanceof BrsError && err.backTrace)) {
+            throw err;
+        }
+        this.addError(new BrsError(err.message, location));
     }
 
     visitIndexedSet(statement: Stmt.IndexedSet) {
@@ -1766,7 +1777,7 @@ export class Interpreter implements Expr.Visitor<BrsType>, Stmt.Visitor<BrsType>
                 }
                 source.set(index, value, true, "add");
             } catch (err: any) {
-                this.addError(new BrsError(err.message, statement.closingSquare.location));
+                this.rethrowSetError(err, statement.closingSquare.location);
             }
             return BrsInvalid.Instance;
         }
