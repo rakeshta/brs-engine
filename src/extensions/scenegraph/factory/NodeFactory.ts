@@ -890,6 +890,18 @@ function restoreNodeObservers(interpreter: Interpreter, source: any, node: Node,
  * @param node Node to add fields to
  * @param typeDef Component definition containing field specifications
  */
+/**
+ * Translates a string field value set in XML markup, as a device does for `<children>` and
+ * `<interface>` values that have an entry in the app's translation file.
+ * @param interpreter Interpreter holding the app's translations
+ * @param kind The field's type; only string fields are translated
+ * @param value The value as written in the markup
+ * @returns The translation, or the value itself when there is none
+ */
+function translateMarkup(interpreter: Interpreter, kind: FieldKind | undefined, value: string): string {
+    return (kind === FieldKind.String && interpreter.translations.get(value)) || value;
+}
+
 function addFields(interpreter: Interpreter, node: Node, typeDef: ComponentDefinition) {
     const fields = typeDef.fields;
     for (const [fieldName, fieldValue] of Object.entries(fields)) {
@@ -908,7 +920,9 @@ function addFields(interpreter: Interpreter, node: Node, typeDef: ComponentDefin
             // target field — so coerce the value using the resolved field's type, not fieldValue.type.
             const aliasField = node.resolveField(fieldName.toLowerCase());
             if (fieldValue.value && aliasField) {
-                node.setValueSilent(fieldName, getBrsValueFromFieldType(aliasField.getType(), fieldValue.value));
+                const kind = aliasField.getType();
+                const value = translateMarkup(interpreter, kind, fieldValue.value);
+                node.setValueSilent(fieldName, getBrsValueFromFieldType(kind, value));
             }
         } else {
             // resolveField materializes a ContentNode hidden metadata default so a component that
@@ -930,7 +944,8 @@ function addFields(interpreter: Interpreter, node: Node, typeDef: ComponentDefin
             node.addNodeField(fieldName, fieldValue.type, fieldValue.alwaysNotify === "true", false);
             // set default value if it was specified in xml
             if (fieldValue.value) {
-                node.setValueSilent(fieldName, getBrsValueFromFieldType(fieldValue.type, fieldValue.value));
+                const value = translateMarkup(interpreter, FieldKind.fromString(fieldValue.type), fieldValue.value);
+                node.setValueSilent(fieldName, getBrsValueFromFieldType(fieldValue.type, value));
             }
         }
         // Add the onChange callback if it exists.
@@ -1030,7 +1045,8 @@ function addChildren(
                 // declared with title="…" in XML) so its value is applied like any other field.
                 const field = newChild.resolveField(key.toLowerCase());
                 if (field) {
-                    newChild.setValue(key, getBrsValueFromFieldType(field.getType(), value));
+                    const kind = field.getType();
+                    newChild.setValue(key, getBrsValueFromFieldType(kind, translateMarkup(interpreter, kind, value)));
                 }
             }
             if (child.fields?.role) {

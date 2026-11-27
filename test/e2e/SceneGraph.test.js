@@ -100,6 +100,23 @@ describe("SceneGraph node tests", () => {
         ]);
     });
 
+    test("string fields set in XML markup are translated", async () => {
+        const root = outputStreams.root;
+        outputStreams.root = path.join(__dirname, "resources", "translate-markup");
+        try {
+            await execute([resourceFile("translate-markup", "source", "main.brs")], outputStreams);
+        } finally {
+            outputStreams.root = root;
+        }
+
+        const output = allArgs(outputStreams.stdout.write)
+            .join("")
+            .split("\n")
+            .map((line) => line.trimEnd())
+            .filter((line) => line !== "" && !line.startsWith("[sg]"));
+        expect(output).toEqual(["Filter", "Not in the file", "forty-two  42", "Hello", " 42"]);
+    });
+
     test("update-children-test.brs", async () => {
         await execute([resourceFile("scenegraph", "update-children-test.brs")], outputStreams);
 

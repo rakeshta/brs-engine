@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="TranslatedLabels" extends="Group">
+    <interface>
+        <field id="greeting" type="string" value="GREETING" />
+        <field id="count" type="integer" value="42" />
+    </interface>
+    <children>
+        <Label id="filterLabel" text="TAB_FILTER" />
+        <Label id="plainLabel" text="Not in the file" />
+        <Label id="widthLabel" text="42" width="42" />
+    </children>
+</component>
