@@ -13,6 +13,14 @@ import { v4 as uuidv4 } from "uuid";
 import * as crypto from "crypto";
 import { BrsDevice } from "../../device/BrsDevice";
 
+/**
+ * Whether a CanDecodeVideo() codec is in the decodable list. Devices also accept "h264", the name
+ * apps send servers in device profiles, though the list they report names it only "mpeg4 avc".
+ */
+function canDecodeCodec(codecs: string[], codec: string) {
+    return codecs.includes(codec) || (codec === "h264" && codecs.includes("mpeg4 avc"));
+}
+
 export class RoDeviceInfo extends BrsComponent implements BrsValue {
     readonly kind = ValueKind.Object;
     private readonly deviceModel: string;
@@ -826,7 +834,7 @@ export class RoDeviceInfo extends BrsComponent implements BrsValue {
                 const decode: FlexObject = {};
                 let canDecode = true;
                 let updated = "";
-                if (codec instanceof BrsString && !codecs.includes(codec.value.toLowerCase())) {
+                if (codec instanceof BrsString && !canDecodeCodec(codecs, codec.value.toLowerCase())) {
                     canDecode = false;
                     updated = "codec";
                 }

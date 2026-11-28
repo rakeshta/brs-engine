@@ -20,6 +20,7 @@ import {
     RemoteType,
     TaskState,
     DataBufferIndex,
+    SegmentBufferIndex,
     SharedArraySize,
     getExitReason,
     isAppData,
@@ -811,6 +812,8 @@ function resetArray() {
         Atomics.store(sharedArray, index, -1);
         return index === DataBufferIndex - 1;
     });
+    // The new app's worker reads segment records from 0, so the previous app's must not count.
+    Atomics.store(sharedArray, SegmentBufferIndex, 0);
     // Rendezvous tracing is a host setting, not app state: it survives the worker
     // reset that starts each app, rather than silently turning itself off.
     Atomics.store(sharedArray, DataType.RDZ, deviceData.logRendezvous ? 1 : 0);

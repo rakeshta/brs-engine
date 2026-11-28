@@ -410,6 +410,7 @@ export class Video extends Group {
     private resetContent(content: ContentNode) {
         if (sgRoot.inTaskThread()) return;
         this.hasPresented = false;
+        BrsDevice.skipSegmentRecords();
         postMessage({ videoPlaylist: this.formatContent(content) });
         if (this.contentTitles.length > 0) {
             this.setContentIndex(0);

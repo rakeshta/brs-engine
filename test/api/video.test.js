@@ -3,6 +3,7 @@
 // suite imports.
 import {
     DataType,
+    MediaErrorCode,
     MediaEvent,
     SegmentBufferIndex,
     SegmentSlots,
@@ -373,5 +374,64 @@ describe("a stall mid-playback", () => {
         fake.seeking = true;
         listeners.get("waiting")();
         expect(shared[DataType.VLP]).toBe(-1);
+    });
+});
+
+describe("the start position and failed playback", () => {
+    let video;
+    let shared;
+    let fake;
+    let listeners;
+
+    async function load(item) {
+        vi.resetModules();
+        listeners = new Map();
+        fake = createFakePlayer();
+        fake.addEventListener = (name, handler) => listeners.set(name, handler);
+        globalThis.document = { getElementById: () => fake };
+        globalThis.MediaError = { MEDIA_ERR_DECODE: 3, MEDIA_ERR_SRC_NOT_SUPPORTED: 4 };
+        video = await import("../../src/api/video.ts");
+        shared = new Int32Array(new SharedArrayBuffer(4 * 64)).fill(-1);
+        video.initVideoModule(shared, { audioLanguage: "eng", locale: "en_US" });
+        video.addVideoPlaylist([item]);
+    }
+
+    afterEach(() => {
+        delete globalThis.document;
+        delete globalThis.MediaError;
+    });
+
+    test("the content's PlayStart sets the start", async () => {
+        await load({ url: "http://example.com/a.mp4", streamFormat: "mp4", playStart: 600 });
+        video.handleVideoEvent("video,play");
+        listeners.get("loadedmetadata")({ type: "loadedmetadata" });
+        expect(fake.currentTime).toBe(600);
+    });
+
+    test("a seek to the start before play wins over the content's PlayStart", async () => {
+        await load({ url: "http://example.com/a.mp4", streamFormat: "mp4", playStart: 600 });
+        video.handleVideoEvent("video,seek,0");
+        video.handleVideoEvent("video,play");
+        listeners.get("loadedmetadata")({ type: "loadedmetadata" });
+        expect(fake.currentTime).toBe(0);
+    });
+
+    test("a player error ends a load that never started, for query/media-player", async () => {
+        await load({ url: "http://example.com/missing.mp4", streamFormat: "mp4" });
+        video.handleVideoEvent("video,play");
+        expect(video.getMediaPlayerInfo()).toMatchObject({ state: "buffering", error: false });
+        fake.error = { code: 4, message: "not found" };
+        listeners.get("error")({});
+        expect(shared[DataType.VDO]).toBe(MediaEvent.Failed);
+        expect(video.getMediaPlayerInfo()).toMatchObject({ state: "close", error: true });
+    });
+
+    test("progressive MPEG-TS fails as unsupported instead of loading", async () => {
+        await load({ url: "http://example.com/a.ts", streamFormat: "ts" });
+        video.handleVideoEvent("video,play");
+        expect(shared[DataType.VDO]).toBe(MediaEvent.Failed);
+        expect(shared[DataType.VDX]).toBe(MediaErrorCode.Unsupported);
+        expect(fake.src).toBe("");
+        expect(video.getMediaPlayerInfo()).toMatchObject({ state: "close", error: true });
     });
 });

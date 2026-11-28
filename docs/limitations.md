@@ -43,6 +43,7 @@ The **BrightScript Engine** implements the BrightScript language specification u
   * If the instance of `roVideoPlayer` or `Video` is destroyed the video keeps playing, make sure to `stop` before discarding the object.
   * The following `roVideoPlayer` methods are not supported, implemented as mock: `setCGMS`, `setMaxVideoDecodeResolution`, `setTimedMetadataForKeys`, `getCaptionRenderer`
   * Check what formats (container and codec) can be used on each browser, using `roDeviceInfo.canDecodeVideo()`, to make sure your video can be played.
+  * The `ts` container plays as HLS segments only. Chromium can't play a progressive MPEG-TS file, so content with `streamFormat` set to `ts` fails with an unsupported-format error.
   * Under **Node.js/CLI** there is no audio or video output: `autoPlayEnabled` is forced off and media events are only simulated, so apps behave as if playback never starts.
   * Subtitles are only supported for HLS and DASH streams and only in `Video` node, the `roVideoPlayer` does not support subtitles until `roCaptionRenderer` is implemented.
   * BIF (Base Index Frames) thumbnails are not yet supported.

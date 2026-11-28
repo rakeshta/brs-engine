@@ -1219,6 +1219,7 @@ export class SGRoot {
         Atomics.store(BrsDevice.sharedArray, DataType.VPS, -1);
         Atomics.store(BrsDevice.sharedArray, DataType.VAT, -1);
         Atomics.store(BrsDevice.sharedArray, DataType.VTT, -1);
+        BrsDevice.skipSegmentRecords();
     }
 
     /**

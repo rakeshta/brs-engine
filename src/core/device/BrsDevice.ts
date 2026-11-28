@@ -494,6 +494,11 @@ export class BrsDevice {
         return records;
     }
 
+    /** Drops the video segment records written so far, which belong to a previous video or content. */
+    static skipSegmentRecords() {
+        this.segmentsRead = Math.max(Atomics.load(this.sharedArray, SegmentBufferIndex), 0);
+    }
+
     /**
      * Sends a rendered frame to the display.
      * @param image The frame to show.

@@ -60,6 +60,8 @@ let loadProgress = 0;
 let underrun = false; // the buffer ran dry mid-playback (see the "waiting" listener)
 let videoDuration = 0;
 let startPosition = 0;
+// Whether a seek before play set `startPosition`, which then wins over the content's PlayStart.
+let startSet = false;
 let videoMuted = false;
 let uiMuted = false;
 let previousBuffered = 0;
@@ -174,6 +176,7 @@ export function initVideoModule(array: Int32Array, deviceInfo: DeviceInfo, mute:
                 return;
             }
             canPlay = false;
+            endWithError();
             const errorCode = isDecodeError ? MediaErrorCode.Unsupported : MediaErrorCode.Http;
             Atomics.store(sharedArray, DataType.VDX, errorCode);
             Atomics.store(sharedArray, DataType.VDO, MediaEvent.Failed);
@@ -409,10 +412,6 @@ export function videoFormats() {
                 codecs.push(codec);
             }
         }
-        // Devices also answer CanDecodeVideo() for "h264", the name apps send servers in device profiles.
-        if (codecs.includes("mpeg4 avc")) {
-            codecs.push("h264");
-        }
         // All Browsers Support mp4, m4v and mov, only Chromium supports mkv natively
         // https://stackoverflow.com/questions/57060193/browser-support-for-mov-video
         containers.push.apply(containers, ["mp4", "m4v", "mov"]);
@@ -459,6 +458,7 @@ export function addVideoPlaylist(newList: any[]) {
     playIndex = 0;
     playNext = -1;
     startPosition = 0;
+    startSet = false;
     if (newList.some((item) => item.streamFormat === "dash")) {
         // Warm the dash.js import ahead of the play/prebuffer command that triggers loadDash(),
         // shortening the delay before it attaches to the video element. Failure is reported later
@@ -494,6 +494,7 @@ export function resetVideo() {
     playLoop = false;
     playNext = -1;
     startPosition = 0;
+    startSet = false;
     playerState = "stop";
     videosState = false;
     bufferOnly = false;
@@ -830,9 +831,19 @@ function clearVideoTracking() {
  * @param message Warning message logged via notifyAll
  */
 function reportMediaFailure(code: MediaErrorCode, message: string) {
+    endWithError();
     Atomics.store(sharedArray, DataType.VDX, code);
     Atomics.store(sharedArray, DataType.VDO, MediaEvent.Failed);
     notifyAll("warning", message);
+}
+
+/**
+ * Marks playback as ended by an error for `query/media-player`. The SceneGraph Video node also
+ * stops the player on the failure, but a roVideoPlayer app never does.
+ */
+function endWithError() {
+    starting = false;
+    playbackEnd = "error";
 }
 
 /**
@@ -849,9 +860,10 @@ function loadVideo(buffer = false) {
     if (video && player) {
         notifyAll("load");
         // The content's PlayStart applies unless a seek before play already set the start.
-        if (startPosition === 0 && video.playStart > 0) {
+        if (!startSet && video.playStart > 0) {
             startPosition = video.playStart;
         }
+        startSet = false;
         // Start the buffering floor now and cancel any deferred play from the previous content,
         // so a rapid navigation can never fire a stale play onto the wrong item.
         bufferFloorStart = Date.now();
@@ -872,6 +884,10 @@ function loadVideo(buffer = false) {
         } else if (video.streamFormat === "dash") {
             loadDash(videoSrc, video);
             return; // dash.js owns the media source; never fall through to player.src = videoSrc
+        } else if (video.streamFormat === "ts" && player.canPlayType("video/mp2t") === "") {
+            // hls.js plays MPEG-TS only as HLS segments, which is what the "ts" container reports.
+            reportMediaFailure(MediaErrorCode.Unsupported, `[video] Progressive MPEG-TS can't play: ${videoSrc}`);
+            return;
         } else {
             player.removeAttribute("type");
         }
@@ -1113,6 +1129,7 @@ function stopVideo(error?: boolean) {
         Atomics.store(sharedArray, DataType.VDO, error ? MediaEvent.Finished : MediaEvent.Partial);
         clearVideoTracking();
         startPosition = 0;
+        startSet = false;
         canPlay = false;
         clearPlayFloor(); // drop any pending deferred play so it can't fire after stop
         priming = false; // a stop before the priming "playing" fires must not leave the flag armed
@@ -1165,6 +1182,7 @@ function seekVideo(position: number) {
         // Seek before play set the start of the video to a specific position
         // Replicate Roku behavior and start a few seconds before the seek position
         startPosition = position < 3 ? 0 : position - 2;
+        startSet = true;
     } else if (playNext === -1 || playNext === playIndex) {
         if (position > videoDuration || position < 0) {
             // Replicate Roku behavior: go to a few seconds before the end of video
@@ -1176,6 +1194,7 @@ function seekVideo(position: number) {
         }
     } else {
         startPosition = position;
+        startSet = true;
         nextVideo();
     }
 }

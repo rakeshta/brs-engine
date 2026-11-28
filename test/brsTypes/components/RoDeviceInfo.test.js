@@ -529,6 +529,27 @@ describe("RoDeviceInfo", () => {
                 expect(method).toBeTruthy();
                 expect(aa.get(new BrsString("result"))).toEqual(BrsBoolean.False);
             });
+
+            it("accepts h264 for mpeg4 avc without listing it", () => {
+                const saved = BrsDevice.deviceInfo.videoFormats;
+                BrsDevice.deviceInfo.videoFormats = new Map([
+                    ["codecs", ["mpeg4 avc", "hevc"]],
+                    ["containers", ["mp4"]],
+                ]);
+                const method = new RoDeviceInfo(interpreter).getMethod("canDecodeVideo");
+                const decode = (codec) =>
+                    method.call(
+                        interpreter,
+                        new RoAssociativeArray([{ name: new BrsString("codec"), value: new BrsString(codec) }])
+                    );
+                try {
+                    expect(decode("h264").get(new BrsString("result"))).toEqual(BrsBoolean.True);
+                    const updated = decode("vp9").get(new BrsString("updated"));
+                    expect(updated.elements.map((codec) => codec.value)).toEqual(["mpeg4 avc", "hevc"]);
+                } finally {
+                    BrsDevice.deviceInfo.videoFormats = saved;
+                }
+            });
         });
         describe("getUIResolution", () => {
             it("should return fake ui resolution info.", () => {
