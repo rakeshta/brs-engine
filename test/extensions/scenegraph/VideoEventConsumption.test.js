@@ -4,7 +4,7 @@ const scenegraph = require("../../../packages/scenegraph/lib/brs-sg.node.js");
 const core = require("../../../packages/node/bin/brs.node.js");
 
 const { SGNodeFactory, sgRoot } = scenegraph;
-const { BrsDevice, DataType, MediaEvent, RoVideoPlayer, RoVideoPlayerEvent } = core;
+const { BrsDevice, DataType, MediaEvent, RoVideoPlayer, RoVideoPlayerEvent, SharedArraySize } = core;
 
 // The main thread publishes media events by storing MediaEvent values into the shared
 // array's VDO slot (VDX carries the event index). A consumer that dedupes on a snapshot
@@ -22,7 +22,7 @@ describe("SGRoot.processVideo exactly-once event consumption", () => {
         const commonZip = fs.readFileSync(path.join(__dirname, "../../../packages/scenegraph/assets/common.zip"));
         BrsDevice.fileSystem.setup(commonZip.buffer, new ArrayBuffer(1024 * 1024), new ArrayBuffer(1024 * 1024));
         originalSharedArray = BrsDevice.sharedArray;
-        sharedArray = new Int32Array(new SharedArrayBuffer(4096 * Int32Array.BYTES_PER_ELEMENT));
+        sharedArray = new Int32Array(new SharedArrayBuffer(SharedArraySize * Int32Array.BYTES_PER_ELEMENT));
         BrsDevice.setSharedArray(sharedArray);
     });
 
@@ -189,7 +189,7 @@ describe("roVideoPlayer getNewEvents exactly-once event consumption", () => {
 
     beforeAll(() => {
         originalSharedArray = BrsDevice.sharedArray;
-        sharedArray = new Int32Array(new SharedArrayBuffer(4096 * Int32Array.BYTES_PER_ELEMENT));
+        sharedArray = new Int32Array(new SharedArrayBuffer(SharedArraySize * Int32Array.BYTES_PER_ELEMENT));
         BrsDevice.setSharedArray(sharedArray);
     });
 

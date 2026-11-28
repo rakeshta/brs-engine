@@ -3,7 +3,7 @@ import { BrsComponent } from "./BrsComponent";
 import { BrsEvent, BrsType, RoInputEvent, RoMessagePort, toAssociativeArray } from "..";
 import { Callable, StdlibArgument } from "../Callable";
 import { Interpreter } from "../../interpreter";
-import { DataType } from "../../common";
+import { DataType, InputSlots } from "../../common";
 import { IfSetMessagePort, IfGetMessagePort } from "../interfaces/IfMessagePort";
 import { BrsDevice } from "../../device/BrsDevice";
 
@@ -15,8 +15,9 @@ export class RoInput extends BrsComponent implements BrsValue {
 
     constructor() {
         super("roInput");
-        this.inputSequence = Atomics.load(BrsDevice.sharedArray, DataType.INS);
-        const setPortIface = new IfSetMessagePort(this, this.getNewEvents.bind(this));
+        this.inputSequence = RoInput.storedCount();
+        // ECP input lands in shared memory without waking a Task sleeping on its port.
+        const setPortIface = new IfSetMessagePort(this, this.getNewEvents.bind(this), undefined, () => true);
         const getPortIface = new IfGetMessagePort(this);
         this.registerMethods({
             ifInput: [
@@ -42,14 +43,19 @@ export class RoInput extends BrsComponent implements BrsValue {
 
     // Input Event -------------------------------------------------------------------------------
 
+    /** Payloads stored so far; the counter reads -1 until the first, as the shared array starts. */
+    private static storedCount() {
+        return Math.max(Atomics.load(BrsDevice.sharedArray, DataType.INS), 0);
+    }
+
     private getNewEvents() {
         const events: BrsEvent[] = [];
-        const sequence = Atomics.load(BrsDevice.sharedArray, DataType.INS);
-        if (sequence !== this.inputSequence) {
-            this.inputSequence = sequence;
-            const strInput = BrsDevice.readInputBuffer();
+        const sequence = RoInput.storedCount();
+        // Payloads older than the ring holds were overwritten; a lower count means the array was reset.
+        const first = sequence < this.inputSequence ? sequence : Math.max(this.inputSequence, sequence - InputSlots);
+        for (let n = first; n < sequence; n++) {
             try {
-                const input = JSON.parse(strInput);
+                const input = JSON.parse(BrsDevice.readInputBuffer(n));
                 events.push(new RoInputEvent(toAssociativeArray(input)));
             } catch (e: any) {
                 if (BrsDevice.isDevMode) {
@@ -57,6 +63,7 @@ export class RoInput extends BrsComponent implements BrsValue {
                 }
             }
         }
+        this.inputSequence = sequence;
         return events;
     }
 

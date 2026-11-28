@@ -900,7 +900,7 @@ export enum DataType {
     RDZ, // Rendezvous Logging (0/1), enable/disable logRendezvous console trace
     GPX, // Multiple Controllers Support (0/1), mirrors the `multi_controllers` manifest flag
     TID, // Task Thread Id (last id assigned, shared by all threads so nested Tasks never collide)
-    INS, // Input Sequence (advanced each time an ECP /input payload is stored in the input buffer)
+    INS, // Input Sequence (count of ECP /input payloads stored in the input ring)
     // Key Buffer starts here: KeyBufferSize * KeyArraySpots
     RID, // Remote Id
     KEY, // Key Code
@@ -941,10 +941,14 @@ export const AnalogBufferSize = MaxControllers * AnalogAxesPerController;
 export const DataBufferIndex = AnalogBufferIndex + AnalogBufferSize;
 export const DataBufferSize = 1024;
 
-// The latest ECP `/input` payload. Every roInput, on any thread, delivers each payload once, so it
-// is read without being consumed and kept apart from the data buffer, which other exchanges reuse.
+// ECP `/input` payloads, a ring of JSON strings: payload `n` (counted by `DataType.INS`) sits in slot
+// `n % InputSlots`. Every roInput, on any thread, delivers each payload once, so slots are read without
+// being consumed and kept apart from the data buffer, which other exchanges reuse. A Task's roInput
+// can lag the render thread's by a pass, so payloads sent back to back must not overwrite each other.
 export const InputBufferIndex = DataBufferIndex + DataBufferSize;
-export const InputBufferSize = 1024;
+export const InputSlots = 8;
+export const InputSlotSize = 1024;
+export const InputBufferSize = InputSlots * InputSlotSize;
 
 // Video segment records (`streamingSegment`, `downloadedSegment`, `pauseBufferEpochOffset`), a ring of
 // JSON strings: the first slot counts the records written, then `SegmentSlots` slots of
@@ -1310,7 +1314,7 @@ export function getRokuOSVersion(firmware: string) {
 /**
  * Builds the user agent a device sends with its HTTP requests from its firmware string.
  * @param firmware The firmware version string (e.g., "48G.04E05531A")
- * @returns The user agent, e.g. "Roku/DVP-12.0 (12.0.0.4171-29)"
+ * @returns The user agent, e.g. "Roku/DVP-15.0 (15.0.4.5531-48)" for firmware "48G.04E05531A"
  */
 export function getDeviceUserAgent(firmware: string) {
     const os = getRokuOSVersion(firmware);

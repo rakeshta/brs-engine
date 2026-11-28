@@ -38,6 +38,7 @@ const SOCKET_ERROR_CODES: Record<string, number> = {
     ECONNABORTED: 103,
     ECONNREFUSED: 111,
     ECONNRESET: 104,
+    ENOBUFS: 105,
 };
 
 /**

@@ -73,7 +73,12 @@ export class RoDataGramSocket extends BrsComponent implements BrsValue, BrsSocke
         this.bridge = new DatagramBridge((message: string) => BrsDevice.stderr.write(`warning,${message}`));
         const ifSocketStatus = new IfSocketStatus(this);
         const ifSocketOption = new IfSocketOption(this);
-        const setPortIface = new IfSetMessagePort(this, this.getNewEvents.bind(this));
+        const setPortIface = new IfSetMessagePort(
+            this,
+            this.getNewEvents.bind(this),
+            undefined,
+            () => this.notifyReadableEnabled
+        );
         const getPortIface = new IfGetMessagePort(this);
         this.registerMethods({
             ifSocketCastOption: [

@@ -128,7 +128,12 @@ export class RoURLTransfer extends BrsComponent implements BrsValue, BrsHttpAgen
         this.customHeaders = new Map<string, string>();
         this.certificatesFile = DefaultCertificatesFile;
         const ifHttpAgent = new IfHttpAgent(this);
-        const setPortIface = new IfSetMessagePort(this, this.getPortEvents.bind(this), this.callbackKey);
+        const setPortIface = new IfSetMessagePort(
+            this,
+            this.getPortEvents.bind(this),
+            this.callbackKey,
+            () => this.sseTransfer !== undefined
+        );
         const getPortIface = new IfGetMessagePort(this);
         this.registerMethods({
             ifUrlTransfer: [

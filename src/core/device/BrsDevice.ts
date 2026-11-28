@@ -11,7 +11,8 @@ import {
     DataBufferIndex,
     DataBufferSize,
     InputBufferIndex,
-    InputBufferSize,
+    InputSlots,
+    InputSlotSize,
     SegmentBufferIndex,
     SegmentSlots,
     SegmentSlotSize,
@@ -765,11 +766,12 @@ export class BrsDevice {
     }
 
     /**
-     * Reads the latest ECP `/input` payload from the shared input buffer, leaving it for other readers.
+     * Reads an ECP `/input` payload from the shared input ring, leaving it for other readers.
+     * @param sequence Payload number, counted by `DataType.INS`
      * @returns Serialized payload
      */
-    static readInputBuffer(): string {
-        return this.readString(InputBufferIndex, InputBufferSize);
+    static readInputBuffer(sequence: number): string {
+        return this.readString(InputBufferIndex + (sequence % InputSlots) * InputSlotSize, InputSlotSize);
     }
 
     private static readString(index: number, size: number): string {

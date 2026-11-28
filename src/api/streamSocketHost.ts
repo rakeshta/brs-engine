@@ -43,17 +43,91 @@ interface WorkerStreamSocketCommand extends StreamSocketCommand {
 
 export type StreamSocketProvider = (command: StreamSocketCommand) => void;
 
+/** Room kept free in a worker's queue for frames that end a connection, so they always fit. */
+const TERMINAL_RESERVE = 64 * 1024;
+/** How often a backlog retries while its worker is busy between `Wait()` calls. */
+const DRAIN_POLL_MS = 10;
+/** Bytes a socket may hold back on this thread before its connections are failed with `ENOBUFS`. */
+const MAX_BACKLOG_BYTES = 64 * 1024 * 1024;
+
+interface HostSocket {
+    queue: SharedEventQueue;
+    realm: number;
+    /** Encoded frames that did not fit in the queue yet, oldest first. */
+    backlog: { frame: Uint8Array; terminal: boolean }[];
+    backlogBytes: number;
+    flushTimer?: ReturnType<typeof setTimeout>;
+    /** Connections failed for overflowing the backlog (`-1` for a client); their later events are dropped. */
+    overflowed: Set<number>;
+}
+
 let provider: StreamSocketProvider | undefined;
-const sockets = new Map<string, { queue: SharedEventQueue; realm: number }>();
+const sockets = new Map<string, HostSocket>();
 
 /** Registers (or, with `undefined`, removes) the function that performs TCP commands for apps. */
 export function setStreamSocketProvider(fn: StreamSocketProvider | undefined): void {
     provider = fn;
 }
 
-/** Hands one provider event to the worker that owns socket `id`. Events for closed sockets are dropped. */
-export function deliverStreamSocketEvent(id: string, event: object): void {
-    sockets.get(id)?.queue.push(event);
+/**
+ * Hands one provider event to the worker that owns socket `id`. Events for closed sockets are dropped.
+ * TCP data is never dropped from the middle of a stream: frames wait here, in order, while the worker's
+ * queue is full, and a connection whose backlog outgrows `MAX_BACKLOG_BYTES` ends with `ENOBUFS`.
+ */
+export function deliverStreamSocketEvent(
+    id: string,
+    event: { type?: string; connId?: number; [key: string]: unknown }
+): void {
+    const socket = sockets.get(id);
+    if (!socket) {
+        return;
+    }
+    const connKey = event.connId ?? -1;
+    if (socket.overflowed.has(connKey)) {
+        return;
+    }
+    const terminal = event.type !== "data";
+    let frame: Uint8Array;
+    try {
+        frame = SharedEventQueue.encode(event);
+    } catch {
+        return;
+    }
+    if (!terminal && socket.backlogBytes + frame.length > MAX_BACKLOG_BYTES) {
+        socket.overflowed.add(connKey);
+        const failure = { type: "error", connId: event.connId, error: "ENOBUFS" };
+        socket.backlog.push({ frame: SharedEventQueue.encode(failure), terminal: true });
+        provider?.({ streamSocketCommand: "close", id, connId: event.connId });
+    } else {
+        socket.backlog.push({ frame, terminal });
+        socket.backlogBytes += frame.length;
+    }
+    flushBacklog(socket);
+}
+
+function flushBacklog(socket: HostSocket): void {
+    while (socket.backlog.length > 0) {
+        const { frame, terminal } = socket.backlog[0];
+        if (!socket.queue.tryPush(frame, terminal ? 0 : TERMINAL_RESERVE)) {
+            break;
+        }
+        socket.backlog.shift();
+        socket.backlogBytes = Math.max(0, socket.backlogBytes - frame.length);
+    }
+    if (socket.backlog.length > 0 && socket.flushTimer === undefined) {
+        socket.flushTimer = setTimeout(() => {
+            socket.flushTimer = undefined;
+            flushBacklog(socket);
+        }, DRAIN_POLL_MS);
+    }
+}
+
+function forgetSocket(id: string): void {
+    const socket = sockets.get(id);
+    if (socket?.flushTimer !== undefined) {
+        clearTimeout(socket.flushTimer);
+    }
+    sockets.delete(id);
 }
 
 /** Type guard for the worker→main stream socket command channel. */
@@ -70,10 +144,17 @@ export function isStreamSocketCommand(data: any): data is WorkerStreamSocketComm
 export function handleStreamSocketCommand(cmd: WorkerStreamSocketCommand): void {
     const { realm, buffer, ...command } = cmd;
     if (buffer) {
-        sockets.set(cmd.id, { queue: SharedEventQueue.fromBuffer(buffer), realm: realm ?? 0 });
+        forgetSocket(cmd.id);
+        sockets.set(cmd.id, {
+            queue: SharedEventQueue.fromBuffer(buffer),
+            realm: realm ?? 0,
+            backlog: [],
+            backlogBytes: 0,
+            overflowed: new Set(),
+        });
     }
     if (command.streamSocketCommand === "close" && command.connId === undefined) {
-        sockets.delete(cmd.id);
+        forgetSocket(cmd.id);
     }
     if (!provider) {
         if (command.seq !== undefined) {
@@ -88,7 +169,7 @@ export function handleStreamSocketCommand(cmd: WorkerStreamSocketCommand): void 
 export function disposeStreamSocketsForRealm(realm: number): void {
     for (const [id, entry] of sockets) {
         if (entry.realm === realm) {
-            sockets.delete(id);
+            forgetSocket(id);
             provider?.({ streamSocketCommand: "close", id });
         }
     }

@@ -144,6 +144,45 @@ describe("browser roStreamSocket bridge", () => {
         expect(commands.at(-1)).toEqual({ streamSocketCommand: "close", id });
     });
 
+    it("holds back data the worker's full queue cannot take, delivering it in order once drained", async () => {
+        installProvider();
+        const bridge = new StreamSocketBridge();
+        bridge.connect("example.com", 80);
+        const { id } = commands[0];
+        const chunks = [];
+        for (let i = 0; i < 6; i++) {
+            const chunk = Buffer.alloc(1024 * 1024, 65 + i);
+            chunks.push(chunk);
+            deliverStreamSocketEvent(id, { type: "data", dataBase64: chunk.toString("base64") });
+        }
+        deliverStreamSocketEvent(id, { type: "end" });
+
+        const received = [];
+        let ended = false;
+        for (let i = 0; i < 50 && !ended; i++) {
+            for (const entry of bridge.pollConnection()) {
+                received.push(entry.data);
+                ended ||= entry.ended;
+            }
+            await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        expect(ended).toBe(true);
+        expect(Buffer.concat(received).equals(Buffer.concat(chunks))).toBe(true);
+    });
+
+    it("ends a connection with ENOBUFS once its held-back data outgrows the limit", () => {
+        installProvider();
+        const bridge = new StreamSocketBridge();
+        bridge.connect("example.com", 80);
+        const { id } = commands[0];
+        const dataBase64 = Buffer.alloc(3 * 1024 * 1024).toString("base64");
+        for (let i = 0; i < 20; i++) {
+            deliverStreamSocketEvent(id, { type: "data", dataBase64 });
+        }
+        expect(commands.at(-1)).toEqual({ streamSocketCommand: "close", id, connId: undefined });
+        bridge.close();
+    });
+
     it("closes only the sockets of a torn-down worker", () => {
         installProvider();
         new StreamSocketBridge().listen(undefined, 8062, 4);

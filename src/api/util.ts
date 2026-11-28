@@ -11,7 +11,8 @@ import {
     DataBufferSize,
     DataType,
     InputBufferIndex,
-    InputBufferSize,
+    InputSlots,
+    InputSlotSize,
     Platform,
     SegmentBufferIndex,
     SegmentSlots,
@@ -167,13 +168,14 @@ export function postDataBuffer(sharedArray: Int32Array, data: string, type: Buff
 }
 
 /**
- * Saves an ECP `/input` payload to the shared input buffer, for every roInput to deliver.
+ * Appends an ECP `/input` payload to the shared input ring, for every roInput to deliver.
  * @param sharedArray The shared Int32Array buffer
  * @param data Serialized payload
  */
 export function saveInputBuffer(sharedArray: Int32Array, data: string) {
-    storeString(sharedArray, InputBufferIndex, InputBufferSize, data);
-    Atomics.add(sharedArray, DataType.INS, 1);
+    const count = Math.max(Atomics.load(sharedArray, DataType.INS), 0);
+    storeString(sharedArray, InputBufferIndex + (count % InputSlots) * InputSlotSize, InputSlotSize, data);
+    Atomics.store(sharedArray, DataType.INS, count + 1);
 }
 
 /**

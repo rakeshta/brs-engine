@@ -2,6 +2,7 @@
 <component name="InputTask" extends="Task">
     <interface>
         <field id="listening" type="boolean" />
+        <field id="stop" type="boolean" />
     </interface>
     <script type="text/brightscript"><![CDATA[
     sub init()
@@ -12,6 +13,8 @@
         port = CreateObject("roMessagePort")
         input = CreateObject("roInput")
         input.setMessagePort(port)
+        ' A field observer on the same port makes wait() sleep until another thread updates the Task.
+        m.top.observeField("stop", port)
         m.top.listening = true
         while true
             msg = wait(0, port)
