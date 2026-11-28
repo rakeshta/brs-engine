@@ -1,8 +1,8 @@
 const scenegraph = require("../../../packages/scenegraph/lib/brs-sg.node.js");
 const core = require("../../../packages/node/bin/brs.node.js");
 
-const { SGNodeFactory, sgRoot } = scenegraph;
-const { BrsString, Float } = core;
+const { SGNodeFactory, sgRoot, Task } = scenegraph;
+const { BrsString, BrsBoolean, Float } = core;
 
 /**
  * Grids and layouts rewrite their item components' fields on every pass. A write that leaves the
@@ -43,5 +43,59 @@ describe("writing a field's current value", () => {
 
         holder.setValue("content", content);
         expect(sgRoot.isDirty).toBe(true);
+    });
+});
+
+describe("writing a field's current value across threads", () => {
+    afterEach(() => {
+        sgRoot.setCurrentThread(0);
+        sgRoot.clearDirty();
+        vi.restoreAllMocks();
+    });
+
+    /** A Task as its own thread sees it, registered as the current thread's Task. */
+    function currentThreadTask() {
+        const task = new Task([], "Task");
+        task.threadId = 1;
+        task.inThread = true;
+        task.active = true;
+        sgRoot.setThread(1, task.getAddress(), task);
+        sgRoot.setCurrentThread(1);
+        return task;
+    }
+
+    test("an alwaysNotify field still fans the write out to observing Tasks", () => {
+        const node = SGNodeFactory.createNode("Node");
+        node.addNodeField("ping", "string", true);
+        node.addNodeField("quiet", "string", false);
+        node.setValue("ping", new BrsString("a"));
+        node.setValue("quiet", new BrsString("a"));
+        node.changed = false;
+        const fanOut = vi.spyOn(node, "fanOutFieldToObservingTasks");
+
+        node.setValue("ping", new BrsString("a"));
+        node.setValue("quiet", new BrsString("a"));
+        expect(fanOut.mock.calls.map(([field]) => field)).toEqual(["ping"]);
+    });
+
+    test("a Task's write to a node it doesn't own reaches the owner even if its mirror holds the value", () => {
+        const node = SGNodeFactory.createNode("Node");
+        node.addNodeField("loading", "boolean", false);
+        const task = currentThreadTask();
+        const sync = vi.spyOn(task, "syncRemoteField").mockImplementation(() => {});
+
+        node.setValue("loading", BrsBoolean.True);
+        node.setValue("loading", BrsBoolean.True);
+        expect(sync).toHaveBeenCalledTimes(2);
+    });
+
+    test("a Task thread's write to its own field reaches render even if the value is unchanged", () => {
+        const task = currentThreadTask();
+        task.addNodeField("status", "string", false);
+        const sync = vi.spyOn(task, "syncRemoteField").mockImplementation(() => {});
+
+        task.setValue("status", new BrsString("progress"));
+        task.setValue("status", new BrsString("progress"));
+        expect(sync).toHaveBeenCalledTimes(2);
     });
 });

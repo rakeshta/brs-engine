@@ -136,6 +136,8 @@ export class Node extends RoSGNode implements BrsValue {
     protected triedInitFocus: boolean = false;
     /** Tracks whether the most recent field mutation triggered observers. */
     protected notified: boolean = false;
+    /** Whether the most recent `setValue` stored a value equal to the one the field held. */
+    protected sameValueWrite: boolean = false;
     /** Tracks recently synchronized fields to avoid redundant rendezvous calls. */
     protected readonly freshFields: Map<string, FreshFieldState> = new Map();
     /**
@@ -553,6 +555,7 @@ export class Node extends RoSGNode implements BrsValue {
             value = getBrsValueFromFieldType(field.getType(), text, field.getValue());
         }
         let errorMsg = "";
+        this.sameValueWrite = false;
         try {
             if (!field) {
                 if (fieldType && alwaysNotify !== undefined) {
@@ -584,7 +587,9 @@ export class Node extends RoSGNode implements BrsValue {
                         }
                     }
                 }
-                if (!unchanged) {
+                if (unchanged) {
+                    this.sameValueWrite = true;
+                } else {
                     this.makeDirty();
                 }
             } else if (!isInvalid(value)) {
@@ -2780,12 +2785,24 @@ export class Node extends RoSGNode implements BrsValue {
     }
 
     /**
+     * Whether a write that left a field's value as it was must still reach other threads, though it
+     * repaints nothing. A device sends every write from a thread that doesn't own the node to the
+     * owner (whose copy may differ from this thread's mirror), and delivers every write of an
+     * `alwaysNotify` field to the threads observing it.
+     * @param field Field that was written.
+     * @returns True if the write must be synced.
+     */
+    protected syncsSameValue(field: Field): boolean {
+        return this.shouldRendezvous() || field.isAlwaysNotify();
+    }
+
+    /**
      * Helper to perform a rendezvous field set via the current task.
      * @param fieldName Name of the field being set.
      * @param field Field object for the field being set.
      */
     protected rendezvousSet(fieldName: string, field: Field) {
-        if (!this.changed) {
+        if (!this.changed && !(this.sameValueWrite && this.syncsSameValue(field))) {
             return undefined;
         }
         const value = field.getValue(false);

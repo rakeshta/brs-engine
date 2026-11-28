@@ -344,7 +344,7 @@ export class Task extends Node {
         // materialized/aliased fields. Capturing it before the call skipped the sync entirely.
         const synced = this.resolveField(mapKey);
         // Notify other threads of field changes
-        if (synced && sync && this.changed) {
+        if (synced && sync && (this.changed || (this.sameValueWrite && this.syncsSameValue(synced)))) {
             const ownTask = sgRoot.getCurrentThreadTask();
             const value = synced.getValue(false);
             if (ownTask && ownTask !== this && this.shouldRendezvous()) {
@@ -368,6 +368,15 @@ export class Task extends Node {
      */
     shouldRendezvous(): boolean {
         return super.shouldRendezvous() && !sgRoot.servesTask(this);
+    }
+
+    /**
+     * A Task thread's writes to its own Task node always reach the thread that launched it.
+     * @param field Field that was written.
+     * @returns True if the write must be synced.
+     */
+    protected syncsSameValue(field: Field): boolean {
+        return this.inThread || super.syncsSameValue(field);
     }
 
     /**
