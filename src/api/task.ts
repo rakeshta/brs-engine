@@ -59,6 +59,8 @@ const backgroundThreads: Map<number, number | undefined> = new Map();
  * slots should load them late, not lose them.
  */
 const pendingTasks: { taskData: TaskData; payload: AppPayload }[] = [];
+/** The worker of the Task thread that started a task, when it wasn't the app's. */
+const launchers: Map<number, Worker> = new Map();
 const threadSyncToTask: Map<number, SharedObject> = new Map();
 const threadSyncToMain: Map<number, SharedObject> = new Map();
 /** The running app's payload, for the Tasks a Task thread starts. */
@@ -266,6 +268,7 @@ function endTask(taskId: number) {
     if (queued >= 0) {
         pendingTasks.splice(queued, 1);
     }
+    launchers.delete(taskId);
     const taskWorker = tasks.get(taskId);
     if (taskWorker) {
         taskWorker.removeEventListener("message", taskCallback);
@@ -283,8 +286,23 @@ function endTask(taskId: number) {
         // stream it opened — close those now instead of leaking them past the task's lifetime.
         disposeBridgesForRealm(taskId);
         notifyAll("debug", `[task:api] Task worker stopped: ${taskId}`);
+        endLaunchedTasks(taskWorker);
     }
     startPendingTasks();
+}
+
+/**
+ * Ends the Tasks a Task thread started. They rendezvous through that thread, so once it is gone they
+ * would block on their next field access and hold a slot for the rest of the session.
+ * @param launcher Worker of the Task thread that ended
+ */
+function endLaunchedTasks(launcher: Worker) {
+    for (const [id, worker] of launchers) {
+        if (worker === launcher) {
+            notifyAll("warning", `[task:api] Ending Task ${id}: the Task thread that started it ended`);
+            endTask(id);
+        }
+    }
 }
 
 /** Starts queued launches, oldest first, while slots are free. */
@@ -319,6 +337,7 @@ export function resetTasks() {
         shared.dispose();
     }
     tasks.clear();
+    launchers.clear();
     // Queued launches belong to the app being torn down; starting them against the next one would
     // spawn workers with a stale payload.
     pendingTasks.length = 0;
@@ -361,6 +380,7 @@ function taskCallback(event: MessageEvent) {
             endTask(event.data.id);
         } else if (event.data.state === TaskState.RUN && appPayload) {
             // A Task started by a Task thread, which owns it and reads its updates.
+            launchers.set(event.data.id, event.target as Worker);
             handleTaskData(event.data, appPayload);
         }
     } else if (isThreadUpdate(event.data)) {

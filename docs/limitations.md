@@ -9,6 +9,7 @@ The **BrightScript Engine** implements the BrightScript language specification u
     * For now only 30 concurrent task threads are supported per application
     * Only one `port` instance can be used on Task `init()` to observe fields
     * Rendezvous is implemented, but may not work properly for all edge cases.
+    * A `Task` started from another Task's thread is served by that thread rather than the render thread, so it ends, with a warning, when that thread ends. On a device it keeps running.
     * `Task` nodes never spawn under the synchronous `executeFile()` execution model of the Node.js library — use `executeApp()` for Task support, see the [Node.js library guide](./using-node-library.md#running-apps-on-worker-threads-with-scenegraph-task-support).
   * **Intrinsic UI transitions** are implemented with device-measured timing: the `PanelSet` slide, and focus moves in lists (`LabelList`, `MarkupList`, `CheckList`, `RadioButtonList`), grids (`MarkupGrid`, `PosterGrid`), `RowList` and `ZoomRowList`. While a move runs, `currFocusRow`/`currFocusColumn`, `focusPercent`, `rowFocusPercent`/`rowHeightPercent`, the ZoomRowList zoom and `scrollingStatus` change frame by frame, and `skipFocusAnimations` is honored. Disable them with `DeviceInfo.uiTransitions = false`, the CLI `--no-transitions`, or the `BRS_UI_TRANSITIONS=0` environment variable. Known differences from a device:
     * `TimeGrid` focus moves are still instant.

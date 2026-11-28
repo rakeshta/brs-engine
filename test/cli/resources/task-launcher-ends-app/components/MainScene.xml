@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MainScene" extends="Scene">
+    <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.parent = createObject("roSGNode", "ParentTask")
+        m.parent.control = "run"
+    end sub
+    ]]></script>
+</component>

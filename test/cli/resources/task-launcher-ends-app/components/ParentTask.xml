@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ParentTask" extends="Task">
+    <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.top.functionName = "runTask"
+    end sub
+
+    sub runTask()
+        m.child = CreateObject("roSGNode", "ChildTask")
+        m.child.control = "run"
+        print "PARENT: child launched, returning"
+    end sub
+    ]]></script>
+</component>

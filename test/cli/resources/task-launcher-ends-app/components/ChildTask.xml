@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ChildTask" extends="Task">
+    <interface>
+        <field id="result" type="string" value="" />
+    </interface>
+    <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.top.functionName = "runTask"
+    end sub
+
+    sub runTask()
+        sleep(300)
+        print "CHILD: before write"
+        m.top.result = "x"
+        print "CHILD: after write"
+    end sub
+    ]]></script>
+</component>

@@ -266,6 +266,19 @@ async function drainWorkerOutput(worker: Worker, quietMs = 50, maxWaitMs = 500):
 }
 
 /**
+ * @param worker A task worker
+ * @returns True if it runs a task that hasn't been stopped
+ */
+function isRunningWorker(worker: Worker): boolean {
+    for (const running of tasks.values()) {
+        if (running === worker) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
  * Terminates a running task worker and cleans up resources.
  * @param taskId ID of the task to terminate
  */
@@ -278,9 +291,24 @@ async function endTask(taskId: number) {
     }
     const thread = detachTask(taskId);
     if (thread) {
+        endLaunchedTasks(thread.worker);
         await stopTaskThread(thread);
     }
     startPendingTasks();
+}
+
+/**
+ * Ends the Tasks a Task thread started. They rendezvous through that thread, so once it is gone they
+ * would block on their next field access and hold a slot for the rest of the session.
+ * @param launcher Worker of the Task thread that ended
+ */
+function endLaunchedTasks(launcher: Worker) {
+    for (const [id, worker] of launchers) {
+        if (worker === launcher) {
+            notifyHost("warning", `[task:host] Ending Task ${id}: the Task thread that started it ended`);
+            endTask(id);
+        }
+    }
 }
 
 /**
@@ -414,8 +442,9 @@ function taskCallback(data: any, worker: Worker) {
             if (tasks.get(data.id) === worker || launchers.get(data.id) === worker) {
                 endTask(data.id);
             }
-        } else if (data.state === TaskState.RUN && appPayload && !resetting) {
-            // A Task started by a Task thread, which owns it and reads its updates.
+        } else if (data.state === TaskState.RUN && appPayload && !resetting && isRunningWorker(worker)) {
+            // A Task started by a Task thread, which owns it and reads its updates. A stopped
+            // thread still draining can't start one: nothing would serve it.
             launchers.set(data.id, worker);
             handleTaskData(data, appPayload);
         }
