@@ -148,8 +148,55 @@ export interface Comparable {
     getValue(): any;
 }
 
-/** Characters of each `BrsString` already indexed, kept off the instances so they are not cloned or compared. */
-const wideChars = new WeakMap<BrsString, string[] | null>();
+// Per-string caches, kept off the instances so they are not cloned or compared.
+/** Code unit offset of each character (plus the string's end), or null when they are the same. */
+const charOffsets = new WeakMap<BrsString, Int32Array | null>();
+/** Character counts of the longer strings, which `Len` loops ask for repeatedly. */
+const charCounts = new WeakMap<BrsString, number>();
+/** Strings shorter than this are counted on each call: a scan is cheaper than the cache lookup. */
+const CHAR_COUNT_CACHE_MIN = 64;
+
+/**
+ * @param value A string
+ * @param index Code unit index
+ * @returns True if a surrogate pair, one character, starts at `index`
+ */
+function isSurrogatePair(value: string, index: number): boolean {
+    return (value.codePointAt(index) ?? 0) > 0xffff;
+}
+
+/**
+ * @param value A string
+ * @returns Its number of characters (code points; a lone surrogate counts as one, as in `Array.from`)
+ */
+function countChars(value: string): number {
+    let count = value.length;
+    for (let i = 0; i < value.length - 1; i++) {
+        if (isSurrogatePair(value, i)) {
+            count--;
+            i++;
+        }
+    }
+    return count;
+}
+
+/**
+ * @param value A string
+ * @returns The code unit offset of each character followed by `value.length`, or null when every
+ *   character is one code unit
+ */
+function buildCharOffsets(value: string): Int32Array | null {
+    if (!/[\uD800-\uDFFF]/.test(value)) {
+        return null;
+    }
+    const offsets = new Int32Array(value.length + 1);
+    let count = 0;
+    for (let i = 0; i < value.length; i += isSurrogatePair(value, i) ? 2 : 1) {
+        offsets[count++] = i;
+    }
+    offsets[count] = value.length;
+    return offsets.subarray(0, count + 1);
+}
 
 /** Internal representation of a string in BrightScript. */
 export class BrsString implements BrsValue, Comparable, Boxable {
@@ -226,15 +273,16 @@ export class BrsString implements BrsValue, Comparable, Boxable {
     /**
      * BrightScript counts and indexes strings by character (Unicode code point), while JavaScript
      * does it by UTF-16 code unit, so characters outside the BMP (e.g. emoji) need special handling.
-     * @returns the characters of the string, or `null` when code unit indexing already matches
+     * @returns The code unit offset of each character followed by the string's length, or `null`
+     *   when code unit indexing already matches
      */
-    private get chars(): string[] | null {
-        let chars = wideChars.get(this);
-        if (chars === undefined) {
-            chars = /[\uD800-\uDFFF]/.test(this.value) ? Array.from(this.value) : null;
-            wideChars.set(this, chars);
+    private get offsets(): Int32Array | null {
+        let offsets = charOffsets.get(this);
+        if (offsets === undefined) {
+            offsets = buildCharOffsets(this.value);
+            charOffsets.set(this, offsets);
         }
-        return chars;
+        return offsets;
     }
 
     /**
@@ -242,7 +290,19 @@ export class BrsString implements BrsValue, Comparable, Boxable {
      * @returns Character count
      */
     charLength(): number {
-        return this.chars?.length ?? this.value.length;
+        if (this.value.length < CHAR_COUNT_CACHE_MIN) {
+            return countChars(this.value);
+        }
+        const offsets = charOffsets.get(this);
+        if (offsets !== undefined) {
+            return offsets ? offsets.length - 1 : this.value.length;
+        }
+        let count = charCounts.get(this);
+        if (count === undefined) {
+            count = countChars(this.value);
+            charCounts.set(this, count);
+        }
+        return count;
     }
 
     /**
@@ -252,8 +312,18 @@ export class BrsString implements BrsValue, Comparable, Boxable {
      * @returns The extracted substring
      */
     charSlice(start: number, end?: number): string {
-        const chars = this.chars;
-        return chars ? chars.slice(start, end).join("") : this.value.slice(start, end);
+        const offsets = this.offsets;
+        if (!offsets) {
+            return this.value.slice(start, end);
+        }
+        const length = offsets.length - 1;
+        const resolve = (index: number) => {
+            const whole = Math.trunc(Number.isNaN(index) ? 0 : index);
+            return whole < 0 ? Math.max(length + whole, 0) : Math.min(whole, length);
+        };
+        const from = resolve(start);
+        const to = end === undefined ? length : resolve(end);
+        return to <= from ? "" : this.value.slice(offsets[from], offsets[to]);
     }
 
     /**
@@ -263,14 +333,15 @@ export class BrsString implements BrsValue, Comparable, Boxable {
      * @returns The extracted substring
      */
     charSubstring(start: number, end?: number): string {
-        const chars = this.chars;
-        if (!chars) {
+        const offsets = this.offsets;
+        if (!offsets) {
             return this.value.substring(start, end);
         }
-        const clamp = (index: number) => Math.min(Math.max(Number.isNaN(index) ? 0 : index, 0), chars.length);
+        const length = offsets.length - 1;
+        const clamp = (index: number) => Math.min(Math.max(Math.trunc(Number.isNaN(index) ? 0 : index), 0), length);
         const from = clamp(start);
-        const to = end === undefined ? chars.length : clamp(end);
-        return chars.slice(Math.min(from, to), Math.max(from, to)).join("");
+        const to = end === undefined ? length : clamp(end);
+        return this.value.slice(offsets[Math.min(from, to)], offsets[Math.max(from, to)]);
     }
 
     /**
@@ -279,16 +350,12 @@ export class BrsString implements BrsValue, Comparable, Boxable {
      * @returns Code unit offset
      */
     charOffset(index: number): number {
-        const chars = this.chars;
-        if (!chars) {
+        const offsets = this.offsets;
+        if (!offsets) {
             return index;
         }
-        let offset = 0;
-        const count = Math.min(Math.max(index, 0), chars.length);
-        for (let i = 0; i < count; i++) {
-            offset += chars[i].length;
-        }
-        return offset;
+        const whole = Number.isNaN(index) ? 0 : Math.trunc(index);
+        return offsets[Math.min(Math.max(whole, 0), offsets.length - 1)];
     }
 
     /**
@@ -298,11 +365,26 @@ export class BrsString implements BrsValue, Comparable, Boxable {
      * @returns Character index of the first match, or -1 if not found
      */
     charIndexOf(search: string, fromIndex: number = 0): number {
-        if (!this.chars) {
+        const offsets = this.offsets;
+        if (!offsets) {
             return this.value.indexOf(search, fromIndex);
         }
         const found = this.value.indexOf(search, this.charOffset(fromIndex));
-        return found < 0 ? found : Array.from(this.value.slice(0, found)).length;
+        if (found < 0) {
+            return found;
+        }
+        // The last character starting at or before the match.
+        let low = 0;
+        let high = offsets.length - 1;
+        while (low < high) {
+            const mid = (low + high + 1) >> 1;
+            if (offsets[mid] <= found) {
+                low = mid;
+            } else {
+                high = mid - 1;
+            }
+        }
+        return low;
     }
 
     /**

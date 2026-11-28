@@ -26,6 +26,24 @@ describe("end to end brightscript functions", () => {
         process.env = OLD_ENV;
     });
 
+    test("components/sort-and-keys.brs", async () => {
+        await execute([resourceFile("components", "sort-and-keys.brs")], outputStreams);
+
+        expect(allArgs(outputStreams.stdout.write).map((arg) => arg.trimEnd())).toEqual([
+            "sortBy r ties: dbca",
+            // ParseJson keeps the key's case; SortBy finds it as Lookup does.
+            "sortBy json key: bca",
+            'sort r: ["y","x",3,2,1]',
+            // Keys differing only in case on a case-sensitive AA keep their own values.
+            "values: [2,1]",
+            "items: A=2 a=1",
+            'json: {"A":2,"a":1}',
+            'escaped key: {"a\\"b":1}',
+            'round trip: a"b',
+            "isEmpty: true false",
+        ]);
+    });
+
     test("components/roArray.brs", async () => {
         await execute([resourceFile("components", "roArray.brs")], outputStreams);
 

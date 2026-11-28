@@ -403,7 +403,7 @@ export class RoDateTime extends BrsComponent implements BrsValue {
         },
         impl: (_: Interpreter) => {
             const date = new Date(this.markTime);
-            return new Int32(new Date(date.getUTCFullYear(), date.getUTCMonth() + 1, 0).getUTCDate());
+            return new Int32(new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate());
         },
     });
 

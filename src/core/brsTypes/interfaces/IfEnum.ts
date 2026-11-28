@@ -21,7 +21,7 @@ export class IfEnum {
             returns: ValueKind.Boolean,
         },
         impl: (_: Interpreter) => {
-            return BrsBoolean.from(this.component.getElements().length === 0);
+            return BrsBoolean.from((this.component.elementCount?.() ?? this.component.getElements().length) === 0);
         },
     });
 

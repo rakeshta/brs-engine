@@ -65,4 +65,69 @@ describe("String", () => {
         let recipient = new BrsString("I. C. Weiner");
         expect(deliveryFor.concat(recipient)).toEqual(new BrsString("Pizza delivery for: I. C. Weiner"));
     });
+
+    describe("character indexing", () => {
+        // Reference semantics: one entry per code point, a lone surrogate counting as one.
+        const samples = [
+            "",
+            "plain ascii",
+            "🔴",
+            "a🔴b",
+            "🔴🔴,x,🔴",
+            "x".repeat(70) + "😀" + "y".repeat(10),
+            "lone \uD83D surrogate \uDE00 end",
+            "\uD83D",
+            "mixé 🎉 ünïcode 👍🏽 done",
+        ];
+        const indexes = [-100, -3, -1, 0, 1, 2, 3, 5, 70, 71, 72, 1000, 1.7, NaN];
+        const substring = (chars, start, end) => {
+            const clamp = (index) => Math.min(Math.max(Math.trunc(Number.isNaN(index) ? 0 : index), 0), chars.length);
+            const [from, to] = [clamp(start), clamp(end)].sort((a, b) => a - b);
+            return chars.slice(from, to).join("");
+        };
+
+        test("matches code point semantics", () => {
+            for (const value of samples) {
+                const chars = Array.from(value);
+                const str = new BrsString(value);
+                expect(str.charLength()).toBe(chars.length);
+                for (const start of indexes) {
+                    expect(str.charSlice(start)).toBe(chars.slice(start).join(""));
+                    for (const end of indexes) {
+                        expect(str.charSlice(start, end)).toBe(chars.slice(start, end).join(""));
+                        expect(str.charSubstring(start, end)).toBe(substring(chars, start, end));
+                    }
+                }
+                for (const search of [",", "🔴", "b", "end", "zzz", ""]) {
+                    let expected = value.indexOf(search);
+                    expected = expected < 0 ? -1 : Array.from(value.slice(0, expected)).length;
+                    expect(str.charIndexOf(search)).toBe(expected);
+                }
+            }
+        });
+
+        test("substring clamps and swaps by character", () => {
+            const str = new BrsString("a🔴b🔴c");
+            expect(str.charSubstring(1, 3)).toBe("🔴b");
+            expect(str.charSubstring(3, 1)).toBe("🔴b");
+            expect(str.charSubstring(-5, 2)).toBe("a🔴");
+            expect(str.charSubstring(2, 100)).toBe("b🔴c");
+            expect(str.charOffset(2)).toBe(3);
+            expect(str.charOffset(NaN)).toBe(0);
+            expect(str.charIndexOf("🔴", 2)).toBe(3);
+        });
+
+        test("stays linear for repeated searches on an emoji string", () => {
+            const str = new BrsString("a,".repeat(50000) + "🔴");
+            const started = Date.now();
+            let position = 0;
+            let found = 0;
+            while ((position = str.charIndexOf(",", position)) >= 0) {
+                position++;
+                found++;
+            }
+            expect(found).toBe(50000);
+            expect(Date.now() - started).toBeLessThan(1000);
+        });
+    });
 });

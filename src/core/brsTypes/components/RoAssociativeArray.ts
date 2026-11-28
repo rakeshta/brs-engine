@@ -100,15 +100,36 @@ export class RoAssociativeArray extends BrsComponent implements BrsValue, BrsIte
     }
 
     getElements() {
-        return Array.from(this.elements.keys())
-            .sort(compareKeys)
-            .map((key) => new BrsString(key));
+        return this.sortedKeys().map((key) => new BrsString(key));
     }
 
     getValues() {
-        return Array.from(this.elements.keys())
-            .sort(compareKeys)
-            .map((key) => this.elements.get(key)!);
+        return this.sortedKeys().map((key) => this.elements.get(key)!);
+    }
+
+    elementCount() {
+        return this.elements.size;
+    }
+
+    /** @returns The stored keys in enumeration order, each lowercased once rather than per comparison. */
+    private sortedKeys(): string[] {
+        return Array.from(this.elements.keys(), (key) => ({ key, lower: key.toLowerCase() }))
+            .sort((a, b) => {
+                if (a.lower !== b.lower) {
+                    return a.lower < b.lower ? -1 : 1;
+                }
+                return compareKeys(a.key, b.key);
+            })
+            .map((entry) => entry.key);
+    }
+
+    /**
+     * Looks a key up as `Lookup()` does: case-insensitively unless the AA is in case-sensitive mode.
+     * @param key Key to look up
+     * @returns The value, or undefined when there is no such key
+     */
+    lookupElement(key: string): BrsType | undefined {
+        return this.findElement(key, this.modeCaseSensitive);
     }
 
     /** Whether keys are matched case-sensitively, so a copy can preserve the mode. */
@@ -424,7 +445,7 @@ export class RoAssociativeArray extends BrsComponent implements BrsValue, BrsIte
             returns: ValueKind.Object,
         },
         impl: (_: Interpreter) => {
-            return new RoArray(this.getElements().map((key: BrsString) => this.get(key)));
+            return new RoArray(this.getValues());
         },
     });
 
@@ -444,7 +465,7 @@ export class RoAssociativeArray extends BrsComponent implements BrsValue, BrsIte
                         },
                         {
                             name: new BrsString("value"),
-                            value: this.get(key),
+                            value: this.elements.get(key.value)!,
                         },
                     ]);
                 })

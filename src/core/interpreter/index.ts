@@ -2055,15 +2055,8 @@ export class Interpreter implements Expr.Visitor<BrsType>, Stmt.Visitor<BrsType>
 
                 let returnedValue = (reason as Stmt.ReturnValue).value;
                 let returnLocation = (reason as Stmt.ReturnValue).location;
+                // A return of the wrong kind was already reported at the return (see returnKindError).
                 const signatureKind = satisfiedSignature.signature.returns;
-
-                if (returnedValue && signatureKind === ValueKind.Void) {
-                    this.addError(new RuntimeError(RuntimeErrorDetail.ReturnWithValue, returnLocation));
-                }
-
-                if (!returnedValue && signatureKind !== ValueKind.Void) {
-                    this.addError(new RuntimeError(RuntimeErrorDetail.ReturnWithoutValue, returnLocation));
-                }
 
                 if (returnedValue) {
                     const coercedValue = tryCoerce(returnedValue, signatureKind);

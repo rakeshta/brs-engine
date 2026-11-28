@@ -198,6 +198,12 @@ export interface BrsCollection {
     getElements(): readonly BrsType[];
 
     /**
+     * Counts the elements without building them, for collections where `getElements` is costly.
+     * @returns the number of elements in this component.
+     */
+    elementCount?(): number;
+
+    /**
      * Retrieves an element from this component at the provided `index`.
      * @param index the index in this component from which to retrieve the desired element.
      * @param isCaseSensitive determinate whether operation of getting should be case sensitive or not.

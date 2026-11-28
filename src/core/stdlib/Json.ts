@@ -66,7 +66,7 @@ function jsonOf(x: BrsType, flags: number = 0, key: string = ""): string {
                     .getElements()
                     .map((k: BrsString) => {
                         key = k.toString();
-                        return `"${key}":${jsonOf(x.get(k), flags, key)}`;
+                        return `${jsonString(key, (flags & 1) === 0)}:${jsonOf(x.get(k, true), flags, key)}`;
                     })
                     .join(",")}}`;
             }

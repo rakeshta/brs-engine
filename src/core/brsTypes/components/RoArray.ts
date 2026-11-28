@@ -273,16 +273,14 @@ export class RoArray extends BrsComponent implements BrsValue, BrsArray {
         }
     }
 
-    private aaCompare(fieldName: BrsString, flags: BrsString, a: RoAssociativeArray, b: RoAssociativeArray) {
+    private aaCompare(fieldName: string, caseInsensitive: boolean, a: RoAssociativeArray, b: RoAssociativeArray) {
         let compare = 0;
-        const originalArrayCopy = [...this.elements];
-        const caseInsensitive = flags.toString().includes("i");
-        const aHasField = a.elements.has(fieldName.toString().toLowerCase());
-        const bHasField = b.elements.has(fieldName.toString().toLowerCase());
+        const valueA = a.lookupElement(fieldName);
+        const valueB = b.lookupElement(fieldName);
+        const aHasField = valueA !== undefined;
+        const bHasField = valueB !== undefined;
         if (aHasField && bHasField) {
-            const valueA = a.get(fieldName);
-            const valueB = b.get(fieldName);
-            compare = sortCompare(originalArrayCopy, valueA, valueB, caseInsensitive);
+            compare = sortCompare(valueA, valueB, caseInsensitive);
         } else if (aHasField) {
             // assocArray with fields come before assocArrays without
             compare = -1;
@@ -346,10 +344,7 @@ export class RoArray extends BrsComponent implements BrsValue, BrsArray {
         impl: (interpreter: Interpreter, flags: BrsString) => {
             if (flags.toString().match(/([^ir])/g) == null) {
                 const caseInsensitive = flags.toString().includes("i");
-                const originalArrayCopy = [...this.elements];
-                this.elements.sort((a, b) => {
-                    return sortCompare(originalArrayCopy, a, b, caseInsensitive);
-                });
+                this.elements.sort((a, b) => sortCompare(a, b, caseInsensitive));
                 if (flags.toString().includes("r")) {
                     this.elements.reverse();
                 }
@@ -372,13 +367,14 @@ export class RoArray extends BrsComponent implements BrsValue, BrsArray {
         },
         impl: (interpreter: Interpreter, fieldName: BrsString, flags: BrsString) => {
             if (flags.toString().match(/([^ir])/g) == null) {
-                const originalArrayCopy = [...this.elements];
+                const caseInsensitive = flags.toString().includes("i");
+                const field = fieldName.getValue();
                 this.elements.sort((a, b) => {
                     let compare = 0;
                     if (a instanceof RoAssociativeArray && b instanceof RoAssociativeArray) {
-                        compare = this.aaCompare(fieldName, flags, a, b);
+                        compare = this.aaCompare(field, caseInsensitive, a, b);
                     } else if (a !== undefined && b !== undefined) {
-                        compare = sortCompare(originalArrayCopy, a, b, false, false);
+                        compare = sortCompare(a, b, false, false);
                     }
                     return compare;
                 });
@@ -508,7 +504,6 @@ function getTypeSortIndex(a: BrsType): number {
  * @return compare value for array.sort()
  */
 function sortCompare(
-    originalArray: BrsType[],
     a: BrsType,
     b: BrsType,
     caseInsensitive: boolean = false,
@@ -543,14 +538,8 @@ function sortCompare(
             } else if (aStr < bStr) {
                 compare = -1;
             }
-        } else {
-            // everything else is in the same order as the original
-            const aOriginalIndex = originalArray.indexOf(a);
-            const bOriginalIndex = originalArray.indexOf(b);
-            if (aOriginalIndex > -1 && bOriginalIndex > -1) {
-                compare = aOriginalIndex - bOriginalIndex;
-            }
         }
+        // Everything else ties, and the stable sort keeps it in its original order.
     }
     return compare;
 }
