@@ -1294,7 +1294,7 @@ export class SGRoot {
 
         const bufferFlag = Atomics.load(BrsDevice.sharedArray, DataType.BUF);
         if (bufferFlag === BufferType.MEDIA_TRACKS) {
-            const strTracks = BrsDevice.readDataBuffer();
+            const strTracks = BrsDevice.readDataBuffer(BufferType.MEDIA_TRACKS);
             let audioTracks: MediaTrack[] = [];
             let textTracks: MediaTrack[] = [];
             try {

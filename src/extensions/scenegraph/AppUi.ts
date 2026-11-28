@@ -13,10 +13,30 @@ import { isSubtypeCheck } from "./factory/NodeFactory";
 /** A Poster's `loadStatus` as a device's app-ui reports it (appui-poster-status-probe); "none" is left out. */
 const LOAD_STATUS_CODES: Record<string, string> = { loading: "1", failed: "2", ready: "3" };
 
-const XML_ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" };
+const XML_ESCAPES: Record<string, string> = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&apos;",
+    // Kept as references: a parser normalizes raw whitespace in an attribute value to spaces, and the
+    // hosts indent the document line by line.
+    "\n": "&#10;",
+    "\r": "&#13;",
+    "\t": "&#9;",
+};
 
+/**
+ * Escapes text for an XML attribute value, dropping the characters XML 1.0 does not allow.
+ * @param value Text to escape
+ * @returns The escaped text
+ */
 export function escapeXml(value: string) {
-    return value.replaceAll(/[&<>"']/g, (char) => XML_ESCAPES[char]);
+    return value.replaceAll(
+        // eslint-disable-next-line no-control-regex
+        /[&<>"'\t\n\r]|[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g,
+        (char) => XML_ESCAPES[char] ?? ""
+    );
 }
 
 export function formatNumber(value: number) {

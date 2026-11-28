@@ -6,6 +6,7 @@
  *  Licensed under the MIT License. See LICENSE in the repository root for license information.
  *--------------------------------------------------------------------------------------------*/
 import { enableSendKeys, initControlModule, sendInput, sendKey, subscribeControl } from "./control";
+import { WorkerRequests } from "../api/workerRequests";
 import {
     BufferType,
     DataType,
@@ -57,6 +58,11 @@ let ecp: restana.Service<restana.Protocol.HTTP>;
 let ssdp: any;
 let device: DeviceInfo;
 let sharedArray: Int32Array;
+/** Serializes the queries the interpreter answers through the shared buffer. */
+const workerRequests = new WorkerRequests(
+    () => sharedArray,
+    () => true
+);
 let isECPEnabled = false;
 let cliRegistry = new Map<string, string>();
 let lastGraphics: GraphicsData | undefined;
@@ -433,21 +439,7 @@ function sendRegistry(req: any, res: any) {
  * @returns The graphics data, or undefined if none is available
  */
 async function requestGraphics(timeoutMs = 2000): Promise<GraphicsData | undefined> {
-    return new Promise((resolve) => {
-        const entry = (data: GraphicsData) => {
-            clearTimeout(timer);
-            resolve(data);
-        };
-        const timer = setTimeout(() => {
-            const index = pendingGraphics.indexOf(entry);
-            if (index !== -1) {
-                pendingGraphics.splice(index, 1);
-            }
-            resolve(lastGraphics);
-        }, timeoutMs);
-        pendingGraphics.push(entry);
-        Atomics.store(sharedArray, DataType.BUF, BufferType.R2D2);
-    });
+    return (await workerRequests.request(pendingGraphics, BufferType.R2D2, timeoutMs)) ?? lastGraphics;
 }
 
 /**
@@ -468,21 +460,7 @@ async function sendR2D2Bitmaps(req: any, res: any) {
  * @returns The scene element XML, empty when no scene is shown, or undefined on timeout
  */
 async function requestAppUi(timeoutMs = 3000): Promise<string | undefined> {
-    return new Promise((resolve) => {
-        const entry = (xml: string) => {
-            clearTimeout(timer);
-            resolve(xml);
-        };
-        const timer = setTimeout(() => {
-            const index = pendingAppUi.indexOf(entry);
-            if (index !== -1) {
-                pendingAppUi.splice(index, 1);
-            }
-            resolve(undefined);
-        }, timeoutMs);
-        pendingAppUi.push(entry);
-        Atomics.store(sharedArray, DataType.BUF, BufferType.APP_UI);
-    });
+    return workerRequests.request(pendingAppUi, BufferType.APP_UI, timeoutMs);
 }
 
 /**
@@ -570,7 +548,7 @@ function sendExitApp(req: any, res: any) {
  */
 function sendKeyDown(req: any, res: any) {
     releasePendingKey();
-    sendKey(req.params.key, 0);
+    sendKey(decodeKey(req.params.key), 0);
     res?.end();
 }
 
@@ -580,7 +558,7 @@ function sendKeyDown(req: any, res: any) {
  * @param res - The HTTP response object
  */
 function sendKeyUp(req: any, res: any) {
-    sendKey(req.params.key, 100);
+    sendKey(decodeKey(req.params.key), 100);
     res?.end();
 }
 
@@ -590,8 +568,21 @@ function sendKeyUp(req: any, res: any) {
  * @param res - The HTTP response object
  */
 function sendKeyPress(req: any, res: any) {
-    pressKey(req.params.key);
+    pressKey(decodeKey(req.params.key));
     res?.end();
+}
+
+/**
+ * restana leaves path params percent-encoded, and ECP clients encode `Lit_` characters (`Lit_%20` is a space).
+ * @param key - Key as it appears in the path
+ * @returns The decoded key
+ */
+function decodeKey(key: string) {
+    try {
+        return decodeURIComponent(key);
+    } catch {
+        return key;
+    }
 }
 
 /** The key up a key press has not sent yet. */

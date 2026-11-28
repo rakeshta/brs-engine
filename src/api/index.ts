@@ -5,7 +5,8 @@
  *
  *  Licensed under the MIT License. See LICENSE in the repository root for license information.
  *--------------------------------------------------------------------------------------------*/
-import { SubscribeCallback, getWorkerLibUrl, saveDataBuffer } from "./util";
+import { SubscribeCallback, getWorkerLibUrl, postDataBuffer, saveDataBuffer } from "./util";
+import { WorkerRequests } from "./workerRequests";
 import { connectBackground, releaseBackground } from "./backgroundHost";
 import {
     AppExitReason,
@@ -47,6 +48,7 @@ import {
     isRendezvousEvent,
     RendezvousEvent,
     LogLevel,
+    SupportedExtension,
 } from "../core/common";
 import {
     source,
@@ -62,6 +64,7 @@ import {
     getModelType,
     isMountedExt,
     enableSceneGraphExtension,
+    extensions,
 } from "./package";
 import {
     subscribeDisplay,
@@ -321,7 +324,7 @@ export async function initialize(customDeviceInfo?: Partial<DeviceInfo>, options
                 status: data.statusText,
                 httpCode: data.status,
             };
-            saveDataBuffer(sharedArray, JSON.stringify(sysLog), BufferType.SYS_LOG);
+            postDataBuffer(sharedArray, JSON.stringify(sysLog), BufferType.SYS_LOG);
         }
     });
     subscribePackage("api", (event: string, data: any) => {
@@ -687,7 +690,7 @@ export function debug(command: string): boolean {
             Atomics.notify(sharedArray, DataType.DBG);
             handled = true;
         } else {
-            saveDataBuffer(sharedArray, command.trim(), BufferType.DEBUG_EXPR);
+            saveDataBuffer(sharedArray, command.trim(), BufferType.DEBUG_EXPR, true);
             Atomics.store(sharedArray, DataType.DBG, DebugCommand.EXPR);
             handled = Atomics.notify(sharedArray, DataType.DBG) > 0;
         }
@@ -706,11 +709,7 @@ const pendingGraphics: ((data: GraphicsData) => void)[] = [];
  * @returns A promise resolving with the graphics data, or undefined on timeout
  */
 export async function requestBitmaps(timeoutMs = 2000): Promise<GraphicsData | undefined> {
-    return requestFromWorker(
-        pendingGraphics,
-        () => Atomics.store(sharedArray, DataType.BUF, BufferType.R2D2),
-        timeoutMs
-    );
+    return workerRequests.request(pendingGraphics, BufferType.R2D2, timeoutMs);
 }
 
 // Pending promises awaiting a SceneGraph UI tree snapshot from the worker.
@@ -725,54 +724,21 @@ const pendingAppUi: ((xml: string) => void)[] = [];
  *          undefined when no app is running or the render thread did not answer in time
  */
 export async function requestAppUi(timeoutMs = 2000): Promise<string | undefined> {
-    return requestFromWorker(
-        pendingAppUi,
-        () => Atomics.store(sharedArray, DataType.BUF, BufferType.APP_UI),
-        timeoutMs
-    );
+    return workerRequests.request(pendingAppUi, BufferType.APP_UI, timeoutMs);
 }
 
 // Pending promises awaiting a SceneGraph node list or object counts from the worker.
 const pendingSgNodes: ((data: SgNodesData) => void)[] = [];
 const pendingObjectCounts: ((data: ObjectCount[]) => void)[] = [];
 
-// The shared buffer holds one request at a time, so requests wait for the previous one to finish;
-// otherwise one written while another is pending replaces it, and the first never gets an answer.
-let workerRequests: Promise<unknown> = Promise.resolve();
-
-/**
- * Posts a request to the worker through the shared buffer and waits for the matching reply.
- * @param pending Queue the worker's reply is delivered to
- * @param post Writes the request into the shared buffer
- * @param timeoutMs How long to wait for a response before resolving with undefined
- * @returns A promise resolving with the reply, or undefined when no app runs or none arrived in time
- */
-async function requestFromWorker<T>(pending: ((data: T) => void)[], post: () => void, timeoutMs: number) {
-    const request = workerRequests.then(async () => awaitWorker(pending, post, timeoutMs));
-    workerRequests = request;
-    return request;
-}
-
-async function awaitWorker<T>(pending: ((data: T) => void)[], post: () => void, timeoutMs: number) {
-    if (!currentApp.running) {
-        return undefined;
-    }
-    return new Promise<T | undefined>((resolve) => {
-        const entry = (data: T) => {
-            clearTimeout(timer);
-            resolve(data);
-        };
-        const timer = setTimeout(() => {
-            const index = pending.indexOf(entry);
-            if (index !== -1) {
-                pending.splice(index, 1);
-            }
-            resolve(undefined);
-        }, timeoutMs);
-        pending.push(entry);
-        post();
-    });
-}
+// Only the SceneGraph extension serves the scene queries.
+const workerRequests = new WorkerRequests(
+    () => sharedArray,
+    (type) =>
+        !!currentApp.running &&
+        ((type !== BufferType.APP_UI && type !== BufferType.SG_NODES) ||
+            extensions.includes(SupportedExtension.SceneGraph))
+);
 
 /**
  * Requests the running app's SceneGraph nodes, as ECP `query/sgnodes` lists them on a device.
@@ -782,7 +748,7 @@ async function awaitWorker<T>(pending: ((data: T) => void)[], post: () => void, 
  * @returns A promise resolving with the node elements and their count, or undefined
  */
 export async function requestSgNodes(scope: string, timeoutMs = 2000): Promise<SgNodesData | undefined> {
-    return requestFromWorker(pendingSgNodes, () => saveDataBuffer(sharedArray, scope, BufferType.SG_NODES), timeoutMs);
+    return workerRequests.request(pendingSgNodes, BufferType.SG_NODES, timeoutMs, String(scope ?? "all"));
 }
 
 /**
@@ -792,11 +758,7 @@ export async function requestSgNodes(scope: string, timeoutMs = 2000): Promise<S
  * @returns A promise resolving with the counts by type, or undefined
  */
 export async function requestObjectCounts(timeoutMs = 2000): Promise<ObjectCount[] | undefined> {
-    return requestFromWorker(
-        pendingObjectCounts,
-        () => Atomics.store(sharedArray, DataType.BUF, BufferType.OBJ_COUNTS),
-        timeoutMs
-    );
+    return workerRequests.request(pendingObjectCounts, BufferType.OBJ_COUNTS, timeoutMs);
 }
 
 /**

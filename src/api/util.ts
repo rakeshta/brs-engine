@@ -128,16 +128,42 @@ export async function getWorkerLibUrl(): Promise<string> {
     return `${libPath}.worker.js?v=${packageInfo.version}`;
 }
 
+/** `DataType.BUF` while a writer fills the data buffer: claimed, and readable by no one. */
+const DATA_BUFFER_CLAIMED = -2;
+
 /**
- * Saves string data to the shared array buffer.
+ * Saves string data to the shared array buffer. The buffer holds one message: it is written only
+ * while free, so a message its reader has yet to take is never replaced.
  * @param sharedArray The shared Int32Array buffer
  * @param data String data to save
  * @param type BufferType indicating the data type
+ * @param force Writes even over a pending message (for a debugger command, which the user waits on)
+ * @returns True if the data was saved
  */
-export function saveDataBuffer(sharedArray: Int32Array, data: string, type: BufferType) {
+export function saveDataBuffer(sharedArray: Int32Array, data: string, type: BufferType, force = false): boolean {
+    if (Atomics.compareExchange(sharedArray, DataType.BUF, -1, DATA_BUFFER_CLAIMED) !== -1 && !force) {
+        return false;
+    }
     storeString(sharedArray, DataBufferIndex, DataBufferSize, data);
-    // Set the type information
     Atomics.store(sharedArray, DataType.BUF, type);
+    return true;
+}
+
+/**
+ * Saves string data to the shared array buffer as soon as it is free, retrying for a while.
+ * @param sharedArray The shared Int32Array buffer
+ * @param data String data to save
+ * @param type BufferType indicating the data type
+ * @param timeoutMs How long to keep retrying
+ */
+export function postDataBuffer(sharedArray: Int32Array, data: string, type: BufferType, timeoutMs = 2000) {
+    const deadline = Date.now() + timeoutMs;
+    const attempt = () => {
+        if (!saveDataBuffer(sharedArray, data, type) && Date.now() < deadline) {
+            setTimeout(attempt, 5);
+        }
+    };
+    attempt();
 }
 
 /**

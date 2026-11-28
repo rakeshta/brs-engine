@@ -18,7 +18,7 @@ import {
     For,
     While,
 } from "../parser/Statement";
-import { DataType, DebugCommand, DebugPrompt, numberToHex, parseTextFile } from "../common";
+import { BufferType, DataType, DebugCommand, DebugPrompt, numberToHex, parseTextFile } from "../common";
 /// #if !BROWSER
 import readline from "readline-sync";
 readline.setDefaultOptions({ prompt: DebugPrompt });
@@ -148,7 +148,7 @@ function nextDebugCommand(): string {
     const cmd = Atomics.load(BrsDevice.sharedArray, DataType.DBG);
     Atomics.store(BrsDevice.sharedArray, DataType.DBG, -1);
     if (cmd === DebugCommand.EXPR) {
-        line = BrsDevice.readDataBuffer();
+        line = BrsDevice.readDataBuffer(BufferType.DEBUG_EXPR);
     }
     return line;
 }

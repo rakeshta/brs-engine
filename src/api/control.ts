@@ -186,7 +186,8 @@ export function sendKey(key: string, mod: number, type: RemoteType = RemoteType.
             notifyAll("control", { key: key.toLowerCase(), mod: mod });
         }
     } else if (key.slice(0, 4).toLowerCase() === "lit_") {
-        if (key.slice(4).length === 1) {
+        // One character, which may be a surrogate pair.
+        if (Array.from(key.slice(4)).length === 1) {
             storeKeyEvent(type + index, key.codePointAt(4)! + mod, mod);
             notifyAll("control", { key: key, mod: mod });
         }

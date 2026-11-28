@@ -205,8 +205,9 @@ export class BrightScriptExtension implements BrsExtension {
             const shared = BrsDevice.sharedArray;
             if (Atomics.compareExchange(shared, DataType.BUF, BufferType.APP_UI, -1) === BufferType.APP_UI) {
                 postMessage({ appUi: serializeAppUi() });
-            } else if (Atomics.compareExchange(shared, DataType.BUF, BufferType.SG_NODES, -1) === BufferType.SG_NODES) {
-                postMessage({ sgNodes: serializeSgNodes(BrsDevice.readDataBuffer()) });
+            } else if (Atomics.load(shared, DataType.BUF) === BufferType.SG_NODES) {
+                // Read before the buffer is freed, or a writer could replace the scope first.
+                postMessage({ sgNodes: serializeSgNodes(BrsDevice.readDataBuffer(BufferType.SG_NODES)) });
             }
         }
         // A Task blocked in wait() on a port that observes none of its fields still serves requests

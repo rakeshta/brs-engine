@@ -49,6 +49,18 @@ describe("ECP query/app-ui scene serialization", () => {
         expect(lines.join("\n")).not.toContain('name="data"');
     });
 
+    test("keeps multi-line text on one line and drops characters XML does not allow", () => {
+        const scene = createNode("Scene");
+        const label = createNode("Label", "body");
+        label.setValue("text", new BrsString("Line one\nLine two\tend\r\u0001\uD83D!"), false);
+        scene.appendChildToParent(label);
+        sgRoot.setScene(scene);
+
+        const lines = elementLines();
+        expect(lines).toHaveLength(3);
+        expect(lines[1]).toContain('text="Line one&#10;Line two&#9;end&#13;!"');
+    });
+
     test("marks the focus chain and reports visibility, opacity and translation", () => {
         const scene = createNode("Scene");
         const group = createNode("Group", "menu");

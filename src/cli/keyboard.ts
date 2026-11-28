@@ -289,7 +289,7 @@ function flushDebugQueue() {
         Atomics.store(sharedArray, DataType.DBG, DebugCommand[cmd]);
         Atomics.notify(sharedArray, DataType.DBG);
     } else {
-        saveDataBuffer(sharedArray, command, BufferType.DEBUG_EXPR);
+        saveDataBuffer(sharedArray, command, BufferType.DEBUG_EXPR, true);
         Atomics.store(sharedArray, DataType.DBG, DebugCommand.EXPR);
         Atomics.notify(sharedArray, DataType.DBG);
     }

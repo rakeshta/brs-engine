@@ -47,7 +47,7 @@ export class RoSystemLog extends BrsComponent implements BrsValue {
         }
         const bufferFlag = Atomics.load(BrsDevice.sharedArray, DataType.BUF);
         if (bufferFlag === BufferType.SYS_LOG) {
-            const strSysLog = BrsDevice.readDataBuffer();
+            const strSysLog = BrsDevice.readDataBuffer(BufferType.SYS_LOG);
             try {
                 const sysLog = JSON.parse(strSysLog);
                 if (typeof sysLog.type === "string" && this.enabledEvents.includes(sysLog.type)) {

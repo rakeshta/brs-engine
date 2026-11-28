@@ -50,9 +50,12 @@ describe("ECP query/sgnodes serialization", () => {
         expect(lines[0]).toMatch(/^<Scene children="2" /);
         expect(lines[1]).toMatch(/^\t<LabelList children="\d+" name="menu" /);
         expect(lines[2]).toMatch(/^\t\t<ContentNode children="2" /);
-        expect(lines[3]).toMatch(/^\t\t\t<ContentNode name="entry" /);
+        // As on a device: each ContentNode's metadata comes first, as an uncounted child.
+        expect(lines[3]).toBe("\t\t\t<ContentMetaData />");
+        expect(lines[4]).toMatch(/^\t\t\t<ContentNode name="entry" [^/]*>$/);
+        expect(lines[5]).toBe('\t\t\t\t<ContentMetaData title="one" />');
         expect(xml).toMatch(/\t<Node name="data" /);
-        expect(count).toBe(lines.filter((line) => !line.trimStart().startsWith("</")).length);
+        expect(count).toBe(lines.filter((line) => !/^\s*<(\/|ContentMetaData )/.test(line)).length);
     });
 
     test("roots: lists the scene alone, without children", () => {

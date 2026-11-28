@@ -749,9 +749,10 @@ export class BrsDevice {
      * Reads characters until null terminator and clears buffer flag.
      * @returns Data buffer content as string
      */
-    static readDataBuffer(): string {
+    static readDataBuffer(type: BufferType): string {
         const data = this.readString(DataBufferIndex, DataBufferSize);
-        Atomics.store(this.sharedArray, DataType.BUF, -1);
+        // Freed only if it still holds this message: a writer may have claimed it since.
+        Atomics.compareExchange(this.sharedArray, DataType.BUF, type, -1);
         return data;
     }
 

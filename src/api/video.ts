@@ -5,7 +5,7 @@
  *
  *  Licensed under the MIT License. See LICENSE in the repository root for license information.
  *--------------------------------------------------------------------------------------------*/
-import { SubscribeCallback, formatLocale, saveDataBuffer, saveSegmentRecord } from "./util";
+import { SubscribeCallback, formatLocale, postDataBuffer, saveSegmentRecord } from "./util";
 import {
     BufferType,
     DataType,
@@ -512,7 +512,7 @@ function startProgress(e: Event) {
         const currAudioTrack = loadAudioTracks();
         const currSubtitleTrack = loadSubtitleTracks();
         const tracks = { audio: audioTracks, text: textTracks };
-        saveDataBuffer(sharedArray, JSON.stringify(tracks), BufferType.MEDIA_TRACKS);
+        postDataBuffer(sharedArray, JSON.stringify(tracks), BufferType.MEDIA_TRACKS);
         Atomics.store(sharedArray, DataType.VAT, currAudioTrack);
         Atomics.store(sharedArray, DataType.VTT, currSubtitleTrack);
     } else if (e.type === "loadedmetadata") {

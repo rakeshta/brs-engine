@@ -8,6 +8,7 @@
 import { SgNodesData } from "brs-engine";
 import { sgRoot } from "./SGRoot";
 import { Node } from "./nodes/Node";
+import { ContentNode } from "./nodes/ContentNode";
 import { escapeXml, formatColor, formatNumber } from "./AppUi";
 import { jsValueOf } from "./factory/Serializer";
 
@@ -44,7 +45,8 @@ export function serializeSgNodes(scope: string): SgNodesData {
     } else {
         writeTree(scene, 0, new Set(), focusChain, lines);
     }
-    return { xml: lines.join("\n"), count: lines.filter((line) => !line.trimStart().startsWith("</")).length };
+    const count = lines.filter((line) => !/^\s*<(\/|ContentMetaData )/.test(line)).length;
+    return { xml: lines.join("\n"), count };
 }
 
 function childNodesOf(node: Node, visited: Set<Node>) {
@@ -75,17 +77,42 @@ function writeTree(node: Node, depth: number, visited: Set<Node>, focusChain: Se
     const children = childNodesOf(node, visited);
     const indent = "\t".repeat(depth);
     const open = `${indent}<${tagOf(node)} ${attributesOf(node, children.length, focusChain).join(" ")}`;
-    if (children.length === 0) {
+    const metadata = node instanceof ContentNode ? contentMetaDataOf(node) : undefined;
+    if (children.length === 0 && !metadata) {
         lines.push(`${open} />`);
         return;
     }
     lines.push(`${open}>`);
+    if (metadata) {
+        lines.push(`${indent}\t${metadata}`);
+    }
     for (const child of children) {
         if (!visited.has(child)) {
             writeTree(child, depth + 1, visited, focusChain, lines);
         }
     }
     lines.push(`${indent}</${tagOf(node)}>`);
+}
+
+/**
+ * A device lists a ContentNode's metadata as a `ContentMetaData` child, ahead of (and not counted
+ * with) its children, holding the metadata fields the app set.
+ * @param node A ContentNode
+ * @returns The `ContentMetaData` element
+ */
+function contentMetaDataOf(node: ContentNode) {
+    const attrs: string[] = [];
+    for (const model of node.defaultFields) {
+        // The metadata fields are the ones a ContentNode hides until they are set.
+        if (!model.hidden) {
+            continue;
+        }
+        const value = peek(node, model.name.toLowerCase());
+        if ((typeof value === "string" && value !== "") || typeof value === "number" || typeof value === "boolean") {
+            attrs.push(`${model.name}="${escapeXml(String(value))}"`);
+        }
+    }
+    return attrs.length > 0 ? `<ContentMetaData ${attrs.join(" ")} />` : "<ContentMetaData />";
 }
 
 /** A device reports a plain Group as a RenderableNode. */
