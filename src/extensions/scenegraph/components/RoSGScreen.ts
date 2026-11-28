@@ -31,6 +31,7 @@ import {
 } from "brs-engine";
 import { sgRoot } from "../SGRoot";
 import { Scene, Node, Dialog, StandardDialog } from "../nodes";
+import { releaseMaskScratch } from "../nodes/MaskGroup";
 import { createScene, initializeNode } from "../factory/NodeFactory";
 import { RoSGScreenEvent } from "../events/RoSGScreenEvent";
 
@@ -418,6 +419,7 @@ export class RoSGScreen extends BrsComponent implements BrsValue, BrsDraw2D, Dis
                 BrsDevice.displayOwner()?.restoreDisplay?.();
             }
             sgRoot.closeScreen(this);
+            releaseMaskScratch();
             BrsDevice.releaseDisplay();
             this.port?.pushMessage(new RoSGScreenEvent(BrsBoolean.True));
             return Uninitialized.Instance;

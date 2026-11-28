@@ -48,6 +48,9 @@ function headersKey(headers: Map<string, string>) {
     return JSON.stringify([...headers]);
 }
 
+/** How long the other callers polling a failed background load are told it failed. */
+const FailedJobMemoryMs = 5000;
+
 // Singleton instance of RoTextureManager
 let textureManager: RoTextureManager;
 
@@ -59,6 +62,11 @@ export class RoTextureManager extends BrsComponent implements BrsValue, BrsHttpA
     readonly requests: Map<number, RoTextureRequest>;
     /** Images loading in the background, each shared by every request for its URI. */
     private readonly jobs: Map<string, TextureJob>;
+    /**
+     * When each remote image that failed in the background did, so the other callers polling the
+     * same job learn it failed instead of each downloading it again synchronously.
+     */
+    private readonly failedJobs = new Map<string, number>();
     private port?: RoMessagePort;
     // ifHttpAgent Interface
     readonly customHeaders: Map<string, string>;
@@ -167,6 +175,7 @@ export class RoTextureManager extends BrsComponent implements BrsValue, BrsHttpA
                 const error = result.failure ?? result.meta.error;
                 BrsDevice.stderr.write(`warning,[roTextureManager] Error requesting texture ${uri}: ${error}`);
             }
+            this.failedJobs.set(uri, performance.now());
             return null;
         }
         const { width, height } = result.meta;
@@ -293,6 +302,7 @@ export class RoTextureManager extends BrsComponent implements BrsValue, BrsHttpA
         if (this.textures.has(uri)) {
             return true;
         }
+        this.failedJobs.delete(uri);
         const entry = this.jobs.get(uri);
         if (entry) {
             return entry.headers === undefined || entry.headers === headersKey(headers);
@@ -334,8 +344,20 @@ export class RoTextureManager extends BrsComponent implements BrsValue, BrsHttpA
                 return loaded;
             }
         }
+        const failedAt = this.failedJobs.get(uri);
+        if (failedAt !== undefined && performance.now() - failedAt < FailedJobMemoryMs) {
+            return null;
+        }
         // Lost with its worker, or collected by another caller that wasn't left a cached result.
         return this.loadTexture(uri, headers) ?? null;
+    }
+
+    /**
+     * Whether an image is cached, so loading it does no I/O.
+     * @param uri Image URI.
+     */
+    hasTexture(uri: string): boolean {
+        return this.textures.has(uri);
     }
 
     /** Stops loading an image in the background once no request is waiting for it. */

@@ -35,3 +35,16 @@ describe("font registry", () => {
         }
     });
 });
+
+describe("roFontRegistry.GetFamilies", () => {
+    test("lists only the families registered through Register()", () => {
+        const { RoFontRegistry, Interpreter } = core;
+        const interpreter = new Interpreter();
+        const registry = new RoFontRegistry();
+        const getFamilies = registry.getMethod("getFamilies");
+        registry.getFontFamily("tmp:/full.ttf");
+        expect(getFamilies.call(interpreter).elements).toEqual([]);
+        registry.getMethod("register").call(interpreter, new BrsString("tmp:/subset.ttf"));
+        expect(getFamilies.call(interpreter).elements.map((family) => family.value)).toEqual(["Komika Text"]);
+    });
+});

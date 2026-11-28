@@ -2364,12 +2364,8 @@ describe.concurrent("cli scenegraph", () => {
         }
     }, 30000);
 
-    it("loads a Poster's remote uri in the background, keeping the render thread free", async () => {
-        // A Poster download blocking the render thread stalls painting and every Task waiting on it
-        // (a stall over 10s fails the Task's rendezvous).
-        const http = require("http");
-        const fs = require("fs");
-        const os = require("os");
+    /** A 3x2 opaque white PNG. */
+    function tinyPng() {
         const zlib = require("zlib");
         const chunk = (type, data) => {
             const body = Buffer.concat([Buffer.from(type), data]);
@@ -2385,12 +2381,21 @@ describe.concurrent("cli scenegraph", () => {
         header.set([8, 6, 0, 0, 0], 8);
         const rows = Buffer.alloc(2 * (1 + 3 * 4), 0xff);
         rows[0] = rows[13] = 0;
-        const png = Buffer.concat([
+        return Buffer.concat([
             Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
             chunk("IHDR", header),
             chunk("IDAT", zlib.deflateSync(rows)),
             chunk("IEND", Buffer.alloc(0)),
         ]);
+    }
+
+    it("loads a Poster's remote uri in the background, keeping the render thread free", async () => {
+        // A Poster download blocking the render thread stalls painting and every Task waiting on it
+        // (a stall over 10s fails the Task's rendezvous).
+        const http = require("http");
+        const fs = require("fs");
+        const os = require("os");
+        const png = tinyPng();
         const server = http.createServer((req, res) => {
             setTimeout(() => {
                 res.writeHead(200, { "Content-Type": "image/png" });
@@ -2435,6 +2440,81 @@ describe.concurrent("cli scenegraph", () => {
             const lines = stdout.split("\n").map((line) => line.trimEnd());
             expect(lines).toContain("uri set: loading");
             expect(lines).toContain("loaded: ready 3x2");
+        } finally {
+            server.closeAllConnections();
+            await new Promise((resolve) => server.close(resolve));
+            fs.rmSync(root, { recursive: true, force: true });
+        }
+    }, 30000);
+
+    it("fails every Poster on a failing remote uri from one download, and shows a cached one at once", async () => {
+        const http = require("http");
+        const fs = require("fs");
+        const os = require("os");
+        const requests = { missing: 0, image: 0 };
+        const png = tinyPng();
+        const server = http.createServer((req, res) => {
+            if (req.url === "/missing.png") {
+                requests.missing++;
+                setTimeout(() => res.writeHead(404).end(), 500);
+            } else {
+                requests.image++;
+                res.writeHead(200, { "Content-Type": "image/png" }).end(png);
+            }
+        });
+        await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+        const base = `http://127.0.0.1:${server.address().port}`;
+        const root = fs.mkdtempSync(path.join(os.tmpdir(), "brs-poster-fail-"));
+        const write = (file, lines) => {
+            fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+            fs.writeFileSync(path.join(root, file), lines.join("\n"));
+        };
+        write("manifest", ["title=Poster Fail", "major_version=1", "minor_version=0", "build_version=1"]);
+        write("source/main.brs", [
+            "sub Main()",
+            '    screen = CreateObject("roSGScreen")',
+            '    port = CreateObject("roMessagePort")',
+            "    screen.SetMessagePort(port)",
+            '    scene = screen.CreateScene("Scene")',
+            "    screen.Show()",
+            "    posters = []",
+            "    for i = 1 to 3",
+            '        poster = scene.CreateChild("Poster")',
+            '        poster.ObserveField("loadStatus", port)',
+            `        poster.uri = "${base}/missing.png"`,
+            "        posters.Push(poster)",
+            "    end for",
+            "    failed = 0",
+            "    while failed < 3",
+            "        msg = wait(5000, port)",
+            "        if msg = invalid",
+            '            print "timed out"',
+            "            return",
+            '        else if type(msg) = "roSGNodeEvent" and msg.GetData() = "failed"',
+            "            failed = failed + 1",
+            "        end if",
+            "    end while",
+            '    print "all failed"',
+            '    first = scene.CreateChild("Poster")',
+            '    first.ObserveField("loadStatus", port)',
+            `    first.uri = "${base}/image.png"`,
+            "    while true",
+            "        msg = wait(5000, port)",
+            '        if msg = invalid then print "timed out" : return',
+            '        if type(msg) = "roSGNodeEvent" and msg.GetData() = "ready" then exit while',
+            "    end while",
+            '    second = scene.CreateChild("Poster")',
+            `    second.uri = "${base}/image.png"`,
+            '    print "cached: "; second.loadStatus',
+            "end sub",
+        ]);
+        try {
+            const command = ["node", brsCliPath, "-r", root, "source/main.brs", "-c 0"].join(" ");
+            const { stdout } = await exec(command, { cwd: root });
+            const lines = stdout.split("\n").map((line) => line.trimEnd());
+            expect(lines).toContain("all failed");
+            expect(lines).toContain("cached: ready");
+            expect(requests).toEqual({ missing: 1, image: 1 });
         } finally {
             server.closeAllConnections();
             await new Promise((resolve) => server.close(resolve));

@@ -74,4 +74,30 @@ describe("MaskGroup rendering", () => {
         expect(pixel(150, 150)).toEqual([255, 0, 0, 255]);
         expect(pixel(120, 120)).toEqual([0, 0, 255, 255]);
     });
+
+    /** A square whose draw also paints past its reported bounds, as a list's rows and focus ring do. */
+    function overdrawingSquare() {
+        const masked = maskedSquare(100, 100, 64, "0xFF0000FF");
+        const square = masked.getNodeChildren()[0];
+        const renderNode = square.renderNode.bind(square);
+        square.renderNode = (interpreter, origin, angle, opacity, draw2D) => {
+            renderNode(interpreter, origin, angle, opacity, draw2D);
+            draw2D?.doDrawRotatedRect({ x: 500, y: 100, width: 20, height: 20 }, 0x00ff00ff, 0);
+        };
+        return masked;
+    }
+
+    test("composites only the children's bounds when nothing draws past them", () => {
+        const pixel = render(overdrawingSquare());
+        expect(pixel(132, 132)).toEqual([255, 0, 0, 255]);
+        expect(pixel(510, 110)).toEqual([0, 0, 0, 0]);
+    });
+
+    test("keeps what a list inside it draws past its reported bounds", () => {
+        const masked = overdrawingSquare();
+        masked.appendChildToParent(SGNodeFactory.createNode("LabelList"));
+        const pixel = render(masked);
+        expect(pixel(132, 132)).toEqual([255, 0, 0, 255]);
+        expect(pixel(510, 110)).toEqual([0, 255, 0, 255]);
+    });
 });

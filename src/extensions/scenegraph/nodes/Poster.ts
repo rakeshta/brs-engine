@@ -195,7 +195,8 @@ export class Poster extends Group {
                         // The placeholder draw is deliberately untinted; `0xffffffff` said that in the
                         // spelling that leaked through the unscrubbed path above.
                         rgba = undefined;
-                        alpha = opacity * this.getValueJS("loadingBitmapOpacity");
+                        const placeholder = loadStatus === "failed" ? "failedBitmapOpacity" : "loadingBitmapOpacity";
+                        alpha = opacity * this.getValueJS(placeholder);
                     }
                     bitmap.scaleMode = 1;
                     if (mode === "scaletofit") {
@@ -251,7 +252,9 @@ export class Poster extends Group {
             return false;
         }
         const resolved = this.resolveBitmapUri(uri);
-        if (!getTextureManager().startTextureLoad(resolved, this.httpAgent.customHeaders)) {
+        const textures = getTextureManager();
+        // A cached image loads at once, with nothing to wait for.
+        if (textures.hasTexture(resolved) || !textures.startTextureLoad(resolved, this.httpAgent.customHeaders)) {
             return false;
         }
         this.pendingUri = resolved;

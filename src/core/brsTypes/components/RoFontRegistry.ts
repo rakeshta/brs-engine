@@ -45,6 +45,8 @@ export class RoFontRegistry extends BrsComponent implements BrsValue {
     private readonly fallbackFontFamily = "Arial, Helvetica, sans-serif";
     private readonly defaultFontFamilies: { regular: string; bold: string; italic: string; boldItalic: string };
     private readonly fontRegistry: Map<string, FontMetrics[]>;
+    /** The families of the fonts registered through Register(), the only ones GetFamilies() lists. */
+    private readonly registeredFamilies = new Set<string>();
     private readonly fontPaths: Map<string, string>;
 
     constructor() {
@@ -286,7 +288,11 @@ export class RoFontRegistry extends BrsComponent implements BrsValue {
             returns: ValueKind.Boolean,
         },
         impl: (_: Interpreter, fontPath: BrsString) => {
-            return BrsBoolean.from(this.registerFont(fontPath.value) !== "");
+            const family = this.registerFont(fontPath.value);
+            if (family !== "") {
+                this.registeredFamilies.add(family);
+            }
+            return BrsBoolean.from(family !== "");
         },
     });
 
@@ -298,7 +304,7 @@ export class RoFontRegistry extends BrsComponent implements BrsValue {
         },
         impl: (_: Interpreter) => {
             const families: BrsString[] = [];
-            for (const family of this.fontRegistry.keys()) {
+            for (const family of this.registeredFamilies) {
                 families.push(new BrsString(family));
             }
             return new RoArray(families);

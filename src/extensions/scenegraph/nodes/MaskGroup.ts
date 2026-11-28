@@ -14,6 +14,8 @@ import {
 import { FieldModel } from "../SGTypes";
 import { SGNodeType } from ".";
 import { Group } from "./Group";
+import { ArrayGrid } from "./ArrayGrid";
+import { Node } from "./Node";
 import { brsValueOf } from "../factory/Serializer";
 import { invertSceneMap } from "../SGUtil";
 
@@ -51,6 +53,25 @@ function acquireScratch(width: number, height: number): MaskScratch {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, width, height);
     return scratch;
+}
+
+/** Releases the scratch canvases, as when the screen closes: they are scene-sized. */
+export function releaseMaskScratch() {
+    for (const scratch of scratchPool.splice(0)) {
+        releaseCanvas(scratch.content.getCanvas());
+        releaseCanvas(scratch.mask);
+    }
+}
+
+/**
+ * Whether a node in the subtree draws past the bounds it reports: a list or grid draws its rows out
+ * to the screen's edge and its focus indicator outside the list.
+ */
+function drawsPastBounds(node: Node): boolean {
+    return (
+        node instanceof ArrayGrid ||
+        node.getNodeChildren().some((child) => child instanceof Node && drawsPastBounds(child))
+    );
 }
 
 /** The scene pixels `bounds` covers, padded and kept within the scene; the whole scene if unknown. */
@@ -138,7 +159,9 @@ export class MaskGroup extends Group {
         offscreen.getContext().setTransform(1, 0, 0, 1, 0, 0);
 
         // Only the pixels the children drew need the mask: the rest of the offscreen stays clear.
-        const region = contentRegion(this.rectToScene, offscreen.width, offscreen.height);
+        const region = drawsPastBounds(this)
+            ? { x: 0, y: 0, width: offscreen.width, height: offscreen.height }
+            : contentRegion(this.rectToScene, offscreen.width, offscreen.height);
         if (region.width === 0 || region.height === 0) {
             return;
         }
