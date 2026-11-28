@@ -501,10 +501,16 @@ function createNodeByTypeDef(typeDef: ComponentDefinition, subtype: string): Nod
  */
 export function createScene(interpreter: Interpreter, type: string): Node | BrsInvalid {
     const sceneName = type.toLowerCase();
+    // A built-in Scene has no component init() to wait for: it takes field writes at once.
+    let builtIn: Scene | undefined;
     if (sceneName === SGNodeType.Scene.toLowerCase()) {
-        return new Scene([], SGNodeType.Scene);
+        builtIn = new Scene([], SGNodeType.Scene);
     } else if (sceneName === SGNodeType.OverhangPanelSetScene.toLowerCase()) {
-        return new OverhangPanelSetScene([], SGNodeType.OverhangPanelSetScene);
+        builtIn = new OverhangPanelSetScene([], SGNodeType.OverhangPanelSetScene);
+    }
+    if (builtIn) {
+        builtIn.setInitState("initialized");
+        return builtIn;
     }
     const typeDef = sgRoot.nodeDefMap.get(sceneName);
     if (typeDef) {

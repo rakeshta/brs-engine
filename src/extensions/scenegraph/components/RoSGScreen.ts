@@ -391,9 +391,11 @@ export class RoSGScreen extends BrsComponent implements BrsValue, BrsDraw2D, Dis
             returns: ValueKind.Boolean,
         },
         impl: (interpreter: Interpreter) => {
-            if (this.sceneType && sgRoot.scene) {
-                const typeDef = sgRoot.nodeDefMap.get(this.sceneType.value.toLowerCase());
-                initializeNode(interpreter, this.sceneType.value, typeDef, sgRoot.scene);
+            const sceneType = this.sceneType?.value;
+            const typeDef = sceneType ? sgRoot.nodeDefMap.get(sceneType.toLowerCase()) : undefined;
+            // A built-in Scene has no component to initialize.
+            if (sceneType && typeDef && sgRoot.scene) {
+                initializeNode(interpreter, sceneType, typeDef, sgRoot.scene);
             }
             this.isDirty = true;
             return BrsBoolean.True;

@@ -1442,6 +1442,22 @@ describe.concurrent("cli scenegraph", () => {
         expect(lines.filter((line) => line === "HELPER: running")).toHaveLength(1);
     }, 30000);
 
+    it("Takes field writes on a built-in Scene", async () => {
+        let command = ["node", brsCliPath, "builtinSceneFields.brs", "-c 0"].join(" ");
+
+        let { stdout } = await exec(command, {
+            cwd: path.join(__dirname, "resources"),
+        });
+        const lines = stdout.split("\n").map((line) => line.trimEnd());
+        expect(lines).toEqual([
+            "fields: true true",
+            "background set: true",
+            "------ Finished 'builtinSceneFields.brs' execution [EXIT_USER_NAV] ------",
+            "",
+            "",
+        ]);
+    }, 30000);
+
     it("Reports the observed field name to a Task's own port observer", async () => {
         let command = ["node", brsCliPath, "-r task-observed-name-app", "source/main.brs", "-c 0"].join(" ");
 
