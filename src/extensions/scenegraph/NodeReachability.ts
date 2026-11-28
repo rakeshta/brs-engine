@@ -16,6 +16,13 @@ import type { Node } from "./nodes";
 const MARK_MAX_AGE_MS = 2000;
 
 /**
+ * Least time between two marks. Apps detach nodes on most frames (screen stacks, rows rebuilt on
+ * focus), and a mark walks the whole app, so a Timer or Animation can outlive its last holder by this
+ * long before it stops.
+ */
+const MARK_MIN_INTERVAL_MS = 500;
+
+/**
  * A device frees a node as soon as nothing holds it, and its Timers and Animations stop with it.
  * Here script memory is the JS heap, so this answers the same question by marking what BrightScript
  * can still reach. Device-measured (test/simulator/probes/detached-timer-probe): a parent holds its
@@ -66,7 +73,8 @@ export class NodeReachability {
      */
     isRetained(node: Node, roots: Iterable<Node | undefined>, environments: Iterable<Environment>): boolean {
         const now = sgClock.perfNow();
-        if (this.stale || now - this.markedAt > MARK_MAX_AGE_MS) {
+        const age = now - this.markedAt;
+        if ((this.stale && age >= MARK_MIN_INTERVAL_MS) || age > MARK_MAX_AGE_MS) {
             this.mark(roots, environments);
             this.markedAt = now;
             this.stale = false;
@@ -129,6 +137,10 @@ export class NodeReachability {
         while ((node = pending.pop())) {
             for (const held of node.getHeldNodes()) {
                 visitNode(held);
+            }
+            // A component keeps the nodes its XML created: findNode() still returns them once removed.
+            for (const xmlNode of node.xmlNodes ?? []) {
+                visitNode(xmlNode);
             }
             for (const field of node.getNodeFields().values()) {
                 visitValue(field.getValue(false));

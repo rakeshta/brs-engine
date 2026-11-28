@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MainScene" extends="Scene">
+    <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.task = createObject("roSGNode", "JumpTask")
+        m.task.observeField("state", "onTaskState")
+        m.task.control = "run"
+    end sub
+    sub onTaskState(event as object)
+        if event.getData() = "run" then m.task.jumpTo = 42
+    end sub
+    ]]></script>
+</component>

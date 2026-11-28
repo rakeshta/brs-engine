@@ -165,8 +165,9 @@ export function jsValueOf(value: BrsType, deep: boolean = true, host?: Node, vis
     }
 }
 
+/** Whether a value can't hold a container: a primitive, boxed (as stored field arrays hold them) or not. */
 function isScalar(value: BrsType) {
-    return value.kind !== ValueKind.Object && value.kind !== ValueKind.Interface;
+    return (value.kind !== ValueKind.Object && value.kind !== ValueKind.Interface) || isUnboxable(value);
 }
 
 /** One-shot warning when a cyclic container is dropped during cross-thread serialization. */

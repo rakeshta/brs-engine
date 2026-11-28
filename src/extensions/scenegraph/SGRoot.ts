@@ -82,7 +82,7 @@ export class SGRoot {
     private _walkingTimers: boolean = false;
     private _clockMinute: number = Math.floor(sgClock.now() / 60000);
     private readonly _animations: AnimationBase[];
-    private readonly _reachability = new NodeReachability();
+    private _reachability = new NodeReachability();
     private readonly _transitions: Set<UITransition> = new Set();
     private _uiTransitionsEnabled: boolean = true;
     private readonly _sfx: (SoundEffect | undefined)[];
@@ -557,6 +557,7 @@ export class SGRoot {
      */
     setScene(scene: Scene) {
         this._scene = scene;
+        this._reachability = new NodeReachability();
         scene.setResolution(this._resolution);
     }
 
@@ -1060,7 +1061,9 @@ export class SGRoot {
 
     /** Drops the cached reachable set: a node left its parent, so anything under it may be unreachable now. */
     nodeDetached() {
-        this._reachability.invalidate();
+        if (!this.inTaskThread()) {
+            this._reachability.invalidate();
+        }
     }
 
     /** Keeps a Timer or Animation that script just started, even if it is newer than the cached reachable set. */
@@ -1086,12 +1089,26 @@ export class SGRoot {
         }
         // Usually the component that created it keeps it in its own `m`: no need to mark everything.
         const creator = (top as { creatorScope?: Node }).creatorScope;
-        if (creator && this.treeRoot(creator) === scene && NodeReachability.holds(creator.m, top)) {
+        if (creator && this.treeRoot(creator) === scene && this.creatorHolds(creator, top)) {
             return true;
         }
         const running = this.threadTasks.filter((task) => task.active);
         const roots = [scene, this.mGlobal, this._focused as Node | undefined, ...running];
         return this._reachability.isRetained(node, roots, this._interpreter.liveEnvironments);
+    }
+
+    /** Whether a component keeps a node in its `m` or in one of its fields (`m.top.fadeAnim`). */
+    private creatorHolds(creator: Node, node: Node): boolean {
+        if (NodeReachability.holds(creator.m, node)) {
+            return true;
+        }
+        for (const field of creator.getNodeFields().values()) {
+            const value = field.getValue(false);
+            if (value === node || NodeReachability.holds(value, node, 1)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The topmost ancestor of a node: the Scene when it is in the scene tree. */

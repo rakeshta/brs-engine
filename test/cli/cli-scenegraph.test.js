@@ -1442,6 +1442,16 @@ describe.concurrent("cli scenegraph", () => {
         expect(lines.filter((line) => line === "HELPER: running")).toHaveLength(1);
     }, 30000);
 
+    it("Reports the observed field name to a Task's own port observer", async () => {
+        let command = ["node", brsCliPath, "-r task-observed-name-app", "source/main.brs", "-c 0"].join(" ");
+
+        let { stdout } = await exec(command, {
+            cwd: path.join(__dirname, "resources"),
+        });
+        const lines = stdout.split("\n").map((line) => line.trimEnd());
+        expect(lines).toContain("TASK: field JumpTo = 42");
+    }, 30000);
+
     it("Ends the Tasks a Task thread started when that thread ends", async () => {
         let command = ["node", brsCliPath, "-r task-launcher-ends-app", "source/main.brs", "-c 0"].join(" ");
 

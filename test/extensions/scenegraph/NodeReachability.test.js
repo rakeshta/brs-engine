@@ -2,7 +2,7 @@ const scenegraph = require("../../../packages/scenegraph/lib/brs-sg.node.js");
 const core = require("../../../packages/node/bin/brs.node.js");
 
 const { SGNodeFactory, sgRoot, sgClock } = scenegraph;
-const { BrsBoolean, BrsString, Float, Interpreter, Scope } = core;
+const { BrsBoolean, BrsString, Float, Interpreter, RoAssociativeArray, Scope } = core;
 
 /**
  * A device frees a node once nothing holds it, and the Timers and Animations under it stop. Measured
@@ -143,5 +143,48 @@ describe("Timers and Animations of unreachable nodes", () => {
         removeFromScene(screen);
         tick(16);
         expect(sgRoot.animations).not.toContain(animation);
+    });
+
+    test("a node a component's XML created keeps running once removed, as findNode still returns it", () => {
+        const { screen, timers } = screenWithTimers();
+        const group = screen.getNodeChildren()[0];
+        screen.xmlNodes = [group];
+        screen.removeChildrenAtIndex(0, 1);
+        tick();
+        expect(sgRoot.timers).toContain(timers[0]);
+    });
+
+    test("re-marks at most every half second while the app keeps detaching nodes", () => {
+        const { screen } = screenWithTimers();
+        const animation = SGNodeFactory.createNode("Animation");
+        animation.setValue("duration", new Float(5));
+        screen.appendChildToParent(animation);
+        animation.setValue("control", new BrsString("start"));
+        removeFromScene(screen);
+        hold("kept", screen);
+        const mark = vi.spyOn(sgRoot._reachability, "mark");
+        for (let frame = 0; frame < 30; frame++) {
+            const row = SGNodeFactory.createNode("Group");
+            scene.appendChildToParent(row);
+            removeFromScene(row);
+            tick(16);
+        }
+        expect(mark).toHaveBeenCalledTimes(1);
+        expect(sgRoot.animations).toContain(animation);
+    });
+
+    test("an off-scene Animation its creator keeps in a field runs without a full mark", () => {
+        const animation = SGNodeFactory.createNode("Animation");
+        animation.setValue("duration", new Float(5));
+        const creator = SGNodeFactory.createNode("Group");
+        scene.appendChildToParent(creator);
+        animation.creatorScope = creator;
+        creator.addNodeField("anims", "assocarray", false);
+        creator.setValue("anims", new RoAssociativeArray([{ name: new BrsString("fade"), value: animation }]));
+        animation.setValue("control", new BrsString("start"));
+        const mark = vi.spyOn(sgRoot._reachability, "mark");
+        tick(16);
+        expect(sgRoot.animations).toContain(animation);
+        expect(mark).not.toHaveBeenCalled();
     });
 });

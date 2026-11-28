@@ -45,6 +45,20 @@ describe("SceneGraph node serialization", () => {
         expect(target.isRemoteProxy()).toBe(false);
     });
 
+    test("converts a stored vector of boxed floats without tracking it for cycles", () => {
+        const rect = SGNodeFactory.createNode("Rectangle");
+        rect.setValue("translation", new RoArray([new core.Float(12.5), new core.Float(-4)]));
+        const stored = rect.getValue("translation");
+        expect(stored.elements[0].kind).toBe(core.ValueKind.Object);
+        const tracking = vi.spyOn(globalThis, "WeakSet");
+        try {
+            expect(jsValueOf(stored)).toEqual([12.5, -4]);
+            expect(tracking).not.toHaveBeenCalled();
+        } finally {
+            tracking.mockRestore();
+        }
+    });
+
     test("does not capture types for fields with concrete (inferable) values", () => {
         const source = new Node([], "Node");
         source.setValueSilent("title", new core.BrsString("hello"));

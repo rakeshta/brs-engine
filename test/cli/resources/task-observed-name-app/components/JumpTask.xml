@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="JumpTask" extends="Task">
+    <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.top.addFields({ jumpTo: 0 })
+        m.port = createObject("roMessagePort")
+        m.top.observeField("JumpTo", m.port)
+        m.top.functionName = "runTask"
+    end sub
+    sub runTask()
+        msg = wait(3000, m.port)
+        if msg = invalid
+            print "TASK: timed out"
+        else
+            print "TASK: field " + msg.getField() + " = " + msg.getData().toStr()
+        end if
+    end sub
+    ]]></script>
+</component>
