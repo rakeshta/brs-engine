@@ -258,10 +258,8 @@ export class RoScreen extends BrsComponent implements BrsValue, BrsDraw2D, Displ
         },
         impl: (_: Interpreter) => {
             if (this.isDirty) {
-                let timeStamp = performance.now();
-                while (timeStamp - this.lastMessage < this.maxMs) {
-                    timeStamp = performance.now();
-                }
+                BrsDevice.sleep(this.maxMs - (performance.now() - this.lastMessage));
+                const timeStamp = performance.now();
                 BrsDevice.postFrame(this.context[this.currentBuffer].getImageData(0, 0, this.width, this.height));
                 if (this.doubleBuffer) {
                     this.lastBuffer = this.currentBuffer;

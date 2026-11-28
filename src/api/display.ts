@@ -36,6 +36,8 @@ let bufferCtx: CanvasRenderingContext2D | null;
 let uiCanvas: OffscreenCanvas;
 let uiCtx: CanvasRenderingContext2D | null;
 let uiFrame = false;
+/** Whether `uiCanvas` missed UI frames: it is kept only while the video loop composites them. */
+let uiCanvasBehind = false;
 let lastFrameReq: number = 0;
 
 // Performance Stats Variables
@@ -49,6 +51,9 @@ let repaints = 0;
 let repaintsSince = 0;
 /** Frames per second the app rendered in the engine's last report. */
 let appFrameRate = 0;
+let appFrameRateAt = 0;
+/** Age past which a frame rate is stale: the render thread reports every second while it runs. */
+const FrameRateStaleMs = 2500;
 let firstFrame = true;
 let videoState = "stop";
 let videoRect = { x: 0, y: 0, w: 0, h: 0 };
@@ -147,6 +152,7 @@ export function initDisplayModule(deviceInfo: DeviceInfo, perfStats = false) {
         }
         videoState = event;
         if (videoState === "play" && !videoLoop) {
+            catchUpUiCanvas();
             videoLoop = true;
             watchVideoFrames();
             lastFrameReq = globalThis.requestAnimationFrame(drawVideoFrame);
@@ -348,13 +354,12 @@ export function updateBuffer(buffer: ImageData) {
     if (bufferCtx) {
         resizeBuffer(buffer.width, buffer.height);
         bufferCtx.putImageData(buffer, 0, 0);
-        if (uiCtx) {
-            if (uiCanvas.width !== buffer.width || uiCanvas.height !== buffer.height) {
-                uiCanvas.width = buffer.width;
-                uiCanvas.height = buffer.height;
-            }
+        if (uiCtx && videoLoop) {
+            resizeUiCanvas(buffer.width, buffer.height);
             uiCtx.putImageData(buffer, 0, 0);
             uiFrame = true;
+        } else {
+            uiCanvasBehind = true;
         }
         videoStale = true;
         if (!videoLoop) {
@@ -364,6 +369,27 @@ export function updateBuffer(buffer: ImageData) {
             lastFrameReq = globalThis.requestAnimationFrame(drawBufferImage);
         }
         firstFrame = false;
+    }
+}
+
+/**
+ * Copies the latest UI frame into `uiCanvas` as the video loop starts. Until then `bufferCanvas`
+ * holds that frame alone, since nothing composites video into it while the loop is stopped.
+ */
+function catchUpUiCanvas() {
+    if (uiCtx && bufferCtx && uiCanvasBehind) {
+        resizeUiCanvas(bufferCanvas.width, bufferCanvas.height);
+        uiCtx.clearRect(0, 0, uiCanvas.width, uiCanvas.height);
+        uiCtx.drawImage(bufferCanvas, 0, 0);
+        uiFrame = !firstFrame;
+        uiCanvasBehind = false;
+    }
+}
+
+function resizeUiCanvas(width: number, height: number) {
+    if (uiCanvas.width !== width || uiCanvas.height !== height) {
+        uiCanvas.width = width;
+        uiCanvas.height = height;
     }
 }
 
@@ -727,6 +753,7 @@ export function updatePerfStats(stats: PerfStats, tasks: number) {
     repaints = 0;
     repaintsSince = now;
     appFrameRate = stats.seconds > 0 ? stats.frames / stats.seconds : 0;
+    appFrameRateAt = now;
     if (!showStats || !perfPanel) {
         return;
     }
@@ -741,11 +768,17 @@ export function updatePerfStats(stats: PerfStats, tasks: number) {
 
 /**
  * Returns the frame rate the app rendered at in the engine's last performance report, as ECP
- * `query/graphics-frame-rate` reports it.
+ * `query/graphics-frame-rate` reports it. A render thread that stopped reporting (stopped in the
+ * debugger, or stuck outside its message loop) is rendering nothing.
  * @returns Frames per second
  */
 export function getAppFrameRate(): number {
-    return appFrameRate;
+    return performance.now() - appFrameRateAt > FrameRateStaleMs ? 0 : appFrameRate;
+}
+
+/** Forgets the last app's frame rate, so the next app doesn't report it before its own first report. */
+export function resetAppFrameRate() {
+    appFrameRate = 0;
 }
 
 /**

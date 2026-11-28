@@ -6,16 +6,8 @@
  *  Licensed under the MIT License. See LICENSE in the repository root for license information.
  *--------------------------------------------------------------------------------------------*/
 import { SubscribeCallback, saveInputBuffer } from "./util";
-import {
-    DataType,
-    RemoteType,
-    DebugCommand,
-    KeyBufferSize,
-    KeyArraySpots,
-    Platform,
-    AnalogAxis,
-    analogSlotBase,
-} from "../core/common";
+import { KeyEventQueue } from "./keyEvents";
+import { DataType, RemoteType, DebugCommand, Platform, AnalogAxis, analogSlotBase } from "../core/common";
 /// #if BROWSER
 import { deviceData } from "./package";
 import gameControl, { GCGamepad, EventName } from "esm-gamecontroller.js";
@@ -156,6 +148,9 @@ export function enableSendKeys(enable: boolean) {
         document.removeEventListener("keyup", keyUpHandler);
     }
     /// #endif
+    if (!enable) {
+        keyEvents.reset();
+    }
     sendKeysEnabled = enable;
 }
 
@@ -182,67 +177,20 @@ export function sendKey(key: string, mod: number, type: RemoteType = RemoteType.
     } else if (rokuKeys.has(key.toLowerCase())) {
         const code = rokuKeys.get(key.toLowerCase());
         if (code !== undefined) {
-            storeKeyEvent(type + index, code + mod, mod);
+            keyEvents.store(type + index, code + mod, mod);
             notifyAll("control", { key: key.toLowerCase(), mod: mod });
         }
     } else if (key.slice(0, 4).toLowerCase() === "lit_") {
         // One character, which may be a surrogate pair.
         if (Array.from(key.slice(4)).length === 1) {
-            storeKeyEvent(type + index, key.codePointAt(4)! + mod, mod);
+            keyEvents.store(type + index, key.codePointAt(4)! + mod, mod);
             notifyAll("control", { key: key, mod: mod });
         }
     }
 }
 
-/** Most key events held back while the shared key buffer is full; past it the oldest are dropped. */
-const MaxPendingKeyEvents = 64;
-/** Key events waiting for a free slot in the shared key buffer, oldest first, as [remote id, key, mod]. */
-const pendingKeyEvents: [number, number, number][] = [];
-let pendingKeyTimer: ReturnType<typeof setTimeout> | undefined;
-
-/**
- * Hands a key event to the interpreter. The shared buffer holds only a few events, so when the app reads
- * them slower than they arrive the rest wait here, in order, rather than pushing out unread ones.
- * @param remoteId Remote type plus remote index
- * @param key Key code plus modifier
- * @param mod Modifier value (0 for press, 100 for release)
- */
-function storeKeyEvent(remoteId: number, key: number, mod: number) {
-    pendingKeyEvents.push([remoteId, key, mod]);
-    if (pendingKeyEvents.length > MaxPendingKeyEvents) {
-        pendingKeyEvents.shift();
-    }
-    flushKeyEvents();
-}
-
-/** Moves waiting key events into free slots of the shared key buffer, retrying until all are in. */
-function flushKeyEvents() {
-    while (pendingKeyEvents.length > 0) {
-        const slot = freeKeySlot();
-        if (slot === undefined) {
-            pendingKeyTimer ??= setTimeout(() => {
-                pendingKeyTimer = undefined;
-                flushKeyEvents();
-            }, 10);
-            return;
-        }
-        const [remoteId, key, mod] = pendingKeyEvents.shift()!;
-        Atomics.store(sharedArray, DataType.RID + slot, remoteId);
-        Atomics.store(sharedArray, DataType.MOD + slot, mod);
-        Atomics.store(sharedArray, DataType.KEY + slot, key);
-    }
-}
-
-/** The offset of the first free slot in the shared key buffer, or undefined when it is full. */
-function freeKeySlot() {
-    for (let i = 0; i < KeyBufferSize; i++) {
-        const slot = i * KeyArraySpots;
-        if (Atomics.load(sharedArray, DataType.KEY + slot) < 0) {
-            return slot;
-        }
-    }
-    return undefined;
-}
+/** Key events waiting for the app to read them; the browser host drops them when the app ends. */
+const keyEvents = new KeyEventQueue(() => sharedArray);
 
 // Input API
 export function sendInput(data: object) {

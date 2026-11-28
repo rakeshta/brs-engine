@@ -73,6 +73,7 @@ import {
     updateBuffer,
     updatePerfStats,
     getAppFrameRate,
+    resetAppFrameRate,
     showDisplay,
     redrawDisplay,
     clearDisplay,
@@ -111,6 +112,7 @@ import {
     switchVideoState,
 } from "./video";
 import { subscribeControl, initControlModule, enableSendKeys, sendKey } from "./control";
+import { KeyPresser } from "./keyEvents";
 import {
     handleTaskData,
     handleThreadUpdate,
@@ -488,6 +490,8 @@ export function terminate(reason: AppExitReason = AppExitReason.Unknown) {
     if (clearDisplayOnExit) {
         clearDisplay(true);
     }
+    keyPresser.cancel();
+    resetAppFrameRate();
     resetWorker();
     resetCurrentApp();
     enableSendKeys(false);
@@ -629,7 +633,7 @@ export function requestRendezvousEvents(): { events: RendezvousEvent[]; dropCoun
  * @param index Optional remote index
  */
 export function sendKeyDown(key: string, remote?: RemoteType, index?: number) {
-    releasePendingKey();
+    keyPresser.release();
     sendKey(key, 0, remote ?? RemoteType.ECP, index);
 }
 /**
@@ -649,31 +653,10 @@ export function sendKeyUp(key: string, remote?: RemoteType, index?: number) {
  * @param index Optional remote index
  */
 export function sendKeyPress(key: string, delay = 300, remote?: RemoteType, index?: number) {
-    releasePendingKey();
-    const release = () => sendKey(key, 100, remote ?? RemoteType.ECP, index);
-    const timer = setTimeout(() => {
-        pendingKeyUp = undefined;
-        release();
-    }, delay);
-    pendingKeyUp = { timer, release };
-    sendKey(key, 0, remote ?? RemoteType.ECP, index);
+    keyPresser.press((mod) => sendKey(key, mod, remote ?? RemoteType.ECP, index), delay);
 }
 
-/** The key up a key press has not sent yet. */
-let pendingKeyUp: { timer: ReturnType<typeof setTimeout>; release: () => void } | undefined;
-
-/**
- * Sends the pending key up now. A remote releases a key before the next one goes down; a second
- * press arriving inside the first one's hold would otherwise be read as the same press and dropped.
- */
-function releasePendingKey() {
-    if (pendingKeyUp) {
-        clearTimeout(pendingKeyUp.timer);
-        const { release } = pendingKeyUp;
-        pendingKeyUp = undefined;
-        release();
-    }
-}
+const keyPresser = new KeyPresser();
 
 /**
  * Sends a debug command to the running application.

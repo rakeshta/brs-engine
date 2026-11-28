@@ -58,8 +58,11 @@ import type { Lexeme } from "../lexer/Lexeme";
 /** How long a device keeps running an app whose last screen closed, when Main reaches no message loop. */
 const AppEndDelayMs = 1000;
 
+/** Whether shared memory is available: a page that isn't cross-origin isolated has none. */
+const hasSharedMemory = typeof SharedArrayBuffer === "function";
+
 /** Never written, so an `Atomics.wait` on it always sleeps its full timeout. */
-const idleCell = new Int32Array(new SharedArrayBuffer(4));
+const idleCell = hasSharedMemory ? new Int32Array(new SharedArrayBuffer(4)) : undefined;
 
 /** How often the render thread reports its figures to the performance overlay. */
 const PerfReportMs = 1000;
@@ -505,7 +508,7 @@ export class BrsDevice {
      */
     static postFrame(image: FrameImage) {
         /// #if BROWSER
-        postMessage((this.frameWriter ??= new FrameWriter()).write(image));
+        postMessage(hasSharedMemory ? (this.frameWriter ??= new FrameWriter()).write(image) : image);
         this.perf.frames++;
         /// #else
         postMessage(image); // NOSONAR - ifdef-selected branch, not truly unreachable
@@ -865,10 +868,10 @@ export class BrsDevice {
 
     /**
      * Blocks the thread for `ms`, so a polling loop with nothing to do gives its core back
-     * instead of spinning until its next poll.
+     * instead of spinning until its next poll. Without shared memory it returns at once.
      */
     static idle(ms: number) {
-        if (ms > 0) {
+        if (ms > 0 && idleCell) {
             const start = performance.now();
             Atomics.wait(idleCell, 0, 0, ms);
             this.perf.idleMs += performance.now() - start;

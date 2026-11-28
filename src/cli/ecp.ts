@@ -7,6 +7,7 @@
  *--------------------------------------------------------------------------------------------*/
 import { enableSendKeys, initControlModule, sendInput, sendKey, subscribeControl } from "./control";
 import { WorkerRequests } from "../api/workerRequests";
+import { KeyPresser } from "../api/keyEvents";
 import {
     BufferType,
     DataType,
@@ -547,7 +548,7 @@ function sendExitApp(req: any, res: any) {
  * @param res - The HTTP response object
  */
 function sendKeyDown(req: any, res: any) {
-    releasePendingKey();
+    keyPresser.release();
     sendKey(decodeKey(req.params.key), 0);
     res?.end();
 }
@@ -585,35 +586,14 @@ function decodeKey(key: string) {
     }
 }
 
-/** The key up a key press has not sent yet. */
-let pendingKeyUp: { timer: NodeJS.Timeout; release: () => void } | undefined;
+const keyPresser = new KeyPresser();
 
 /**
  * Sends a key down now and its key up after 300ms.
  * @param key - Roku key name
  */
 function pressKey(key: string) {
-    releasePendingKey();
-    const release = () => sendKey(key, 100);
-    const timer = setTimeout(() => {
-        pendingKeyUp = undefined;
-        release();
-    }, 300);
-    pendingKeyUp = { timer, release };
-    sendKey(key, 0);
-}
-
-/**
- * Sends the pending key up now. A remote releases a key before the next one goes down; a second
- * press arriving inside the first one's hold would otherwise be read as the same press and dropped.
- */
-function releasePendingKey() {
-    if (pendingKeyUp) {
-        clearTimeout(pendingKeyUp.timer);
-        const { release } = pendingKeyUp;
-        pendingKeyUp = undefined;
-        release();
-    }
+    keyPresser.press((mod) => sendKey(key, mod), 300);
 }
 
 // Content Generation Functions
