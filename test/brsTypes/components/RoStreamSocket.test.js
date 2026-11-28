@@ -206,6 +206,72 @@ describe("RoStreamSocket", () => {
         }, 10000);
     });
 
+    /** Connects a client to a fresh listener and accepts it, optionally onto `port`. */
+    async function acceptedPair(port) {
+        const listenerPort = new RoMessagePort();
+        const { listener, boundPort } = newListener(listenerPort);
+        const client = newClient(boundPort);
+        client.getMethod("connect").call(interpreter);
+        const acceptReady = await waitUntil(() => {
+            listenerPort.getMethod("getMessage").call(interpreter);
+            return listener.getMethod("isReadable").call(interpreter) === BrsBoolean.True;
+        });
+        expect(acceptReady).toBe(true);
+        const accepted = listener.getMethod("accept").call(interpreter);
+        sockets.push(accepted);
+        if (port) {
+            accepted.getMethod("setMessagePort").call(interpreter, port);
+            accepted.getMethod("notifyReadable").call(interpreter, BrsBoolean.True);
+        }
+        return { client, accepted };
+    }
+
+    describe("partial receive", () => {
+        it("raises another event while received bytes remain unread", async () => {
+            const port = new RoMessagePort();
+            const { client, accepted } = await acceptedPair(port);
+            const acceptedId = accepted.getMethod("getID").call(interpreter).getValue();
+            const eventFor = () => {
+                const event = port.getMethod("getMessage").call(interpreter);
+                return (
+                    event !== BrsInvalid.Instance &&
+                    event.getMethod("getSocketID").call(interpreter).getValue() === acceptedId
+                );
+            };
+            client.getMethod("sendStr").call(interpreter, new BrsString("0123456789"));
+            expect(await waitUntil(eventFor)).toBe(true);
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            expect(accepted.getMethod("receiveStr").call(interpreter, new Int32(4)).value).toEqual("0123");
+            expect(eventFor()).toBe(true);
+            expect(accepted.getMethod("receiveStr").call(interpreter, new Int32(4096)).value).toEqual("456789");
+            expect(eventFor()).toBe(false);
+        }, 10000);
+    });
+
+    describe("no message port", () => {
+        it("still receives what the peer sent", async () => {
+            const { client, accepted } = await acceptedPair();
+            client.getMethod("sendStr").call(interpreter, new BrsString("polled"));
+            const arrived = await waitUntil(
+                () => accepted.getMethod("getCountRcvBuf").call(interpreter).getValue() > 0
+            );
+            expect(arrived).toBe(true);
+            expect(accepted.getMethod("receiveStr").call(interpreter, new Int32(4096)).value).toEqual("polled");
+        }, 10000);
+    });
+
+    describe("half close", () => {
+        it("stays writable after the peer ends its sends", async () => {
+            const { client, accepted } = await acceptedPair();
+            client.getMethod("close").call(interpreter);
+            const sawEof = await waitUntil(
+                () => accepted.getMethod("isReadable").call(interpreter) === BrsBoolean.True
+            );
+            expect(sawEof).toBe(true);
+            expect(accepted.getMethod("isWritable").call(interpreter)).toEqual(BrsBoolean.True);
+        }, 10000);
+    });
+
     describe("shared message port", () => {
         it("delivers events to both the listener and an accepted connection sharing one port", async () => {
             const port = new RoMessagePort();

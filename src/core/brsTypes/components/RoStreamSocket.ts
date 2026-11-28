@@ -55,8 +55,12 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
     private peerClosed: boolean;
     private listening: boolean;
     private readonly pendingAccepts: AcceptedConnection[];
-    /** Set by `Accept()` while connections remain queued, so the next poll raises another event. */
-    private acceptsRemain: boolean;
+    /**
+     * Set when the socket is still readable after the app read from it (connections still queued,
+     * bytes left after a partial Receive(), EOF not read yet) or when a read pulled in data no event
+     * reported, so the next poll raises an event, as a device's select loop does.
+     */
+    private readableRemains: boolean;
     private notifyReadableEnabled: boolean;
     address?: RoSocketAddress;
     sendToAddress?: RoSocketAddress;
@@ -89,7 +93,7 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
         this.peerClosed = false;
         this.listening = false;
         this.pendingAccepts = [];
-        this.acceptsRemain = false;
+        this.readableRemains = false;
         this.notifyReadableEnabled = false;
         this.connected = false;
         this.keepAlive = false;
@@ -224,19 +228,28 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
 
     /** Polled once per `Wait()`/message-port iteration; only produces events once NotifyReadable(true). */
     private getNewEvents(): BrsEvent[] {
-        if (!this.bridge) {
+        const changed = this.pump() || this.readableRemains;
+        this.readableRemains = false;
+        if (!changed || !this.notifyReadableEnabled) {
             return [];
+        }
+        return [new RoSocketEvent(this.identity)];
+    }
+
+    /**
+     * Pulls what the bridge received into this socket's accept queue and receive buffer. Reads and
+     * readiness checks pump too, so a socket without a message port still receives.
+     * @returns True if anything arrived.
+     */
+    private pump(): boolean {
+        if (!this.bridge) {
+            return false;
         }
         let changed = false;
         if (this.role === "listener") {
             const accepted = this.bridge.pollListener();
             if (accepted.length > 0) {
                 this.pendingAccepts.push(...accepted);
-                changed = true;
-            }
-            // Apps accept one connection per event, so connections that arrived together each need one.
-            if (this.acceptsRemain) {
-                this.acceptsRemain = false;
                 changed = true;
             }
         } else if (this.role === "connected" && !this.peerClosed) {
@@ -246,7 +259,10 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
             const chunks: Buffer[] = [];
             for (const entry of received) {
                 if (entry.errorCode !== undefined) {
+                    // A reset or failed write ends the connection: reads then see EOF.
                     this.errorCode = entry.errorCode;
+                    this.peerClosed = true;
+                    this.connected = false;
                     changed = true;
                 } else if (entry.ended) {
                     this.peerClosed = true;
@@ -262,10 +278,14 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
                 this.recvBuffer = Buffer.concat([this.recvBuffer, ...chunks]);
             }
         }
-        if (!changed || !this.notifyReadableEnabled) {
-            return [];
+        return changed;
+    }
+
+    /** Pumps outside a port poll; what arrived is reported by the next poll's event. */
+    private pumpForRead() {
+        if (this.pump()) {
+            this.readableRemains = true;
         }
-        return [new RoSocketEvent(this.identity)];
     }
 
     // ifSocketConnection -----------------------------------------------------------------------------
@@ -344,11 +364,13 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
             if (this.role !== "listener" || !this.bridge) {
                 return BrsInvalid.Instance;
             }
+            this.pumpForRead();
             const entry = this.pendingAccepts.shift();
             if (!entry) {
                 return BrsInvalid.Instance;
             }
-            this.acceptsRemain = this.pendingAccepts.length > 0;
+            // Apps accept one connection per event, so connections that arrived together each need one.
+            this.readableRemains ||= this.pendingAccepts.length > 0;
             return new RoStreamSocket({
                 bridge: this.bridge,
                 connId: entry.connId,
@@ -457,12 +479,15 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
     /** Drains up to maxLength bytes off the front of the stream buffer, leaving the remainder queued
      *  (TCP is a byte stream, unlike UDP's one-datagram-per-receive). */
     private popBytes(maxLength: number): Uint8Array {
+        this.pumpForRead();
         const take = Math.min(Math.max(0, maxLength), this.recvBuffer.length);
         if (take === 0) {
             return new Uint8Array(0);
         }
         const bytes = new Uint8Array(this.recvBuffer.subarray(0, take));
         this.recvBuffer = this.recvBuffer.subarray(take);
+        // Bytes left over, or an EOF the app has yet to read, keep the socket readable.
+        this.readableRemains ||= this.recvBuffer.length > 0 || this.peerClosed;
         return bytes;
     }
 
@@ -529,6 +554,7 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
     private readonly getCountRcvBuf = new Callable("getCountRcvBuf", {
         signature: { args: [], returns: ValueKind.Int32 },
         impl: (_: Interpreter) => {
+            this.pumpForRead();
             return new Int32(this.recvBuffer.length);
         },
     });
@@ -555,6 +581,7 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
     private readonly isReadable = new Callable("isReadable", {
         signature: { args: [], returns: ValueKind.Boolean },
         impl: (_: Interpreter) => {
+            this.pumpForRead();
             if (this.role === "listener") {
                 return BrsBoolean.from(this.pendingAccepts.length > 0);
             }
@@ -562,11 +589,11 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
         },
     });
 
-    /** True once the connection has completed and the peer hasn't closed it. */
+    /** True once the connection has completed, until it is closed or reset (a peer's FIN only ends its sends). */
     private readonly isWritable = new Callable("isWritable", {
         signature: { args: [], returns: ValueKind.Boolean },
         impl: (_: Interpreter) => {
-            return BrsBoolean.from(this.connected && !this.peerClosed);
+            return BrsBoolean.from(this.connected);
         },
     });
 

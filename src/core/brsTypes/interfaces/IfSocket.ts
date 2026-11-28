@@ -58,6 +58,18 @@ export function socketErrorCode(err: any): number {
     return typeof err?.errno === "number" && err.errno !== 0 ? Math.abs(err.errno) : GENERIC_SOCKET_ERROR;
 }
 
+/**
+ * Maps a host error name reported by a socket bridge (`"ECONNREFUSED"`, …) to a BrightScript code.
+ * @param error Host error name, if any.
+ * @returns The numeric code, or `GENERIC_SOCKET_ERROR` when there is no name.
+ */
+export function mapBridgeError(error?: string): number {
+    if (!error) {
+        return GENERIC_SOCKET_ERROR;
+    }
+    return socketErrorCode({ code: error });
+}
+
 export interface BrsSocket {
     readonly socket?: net.Socket;
     readonly identity: number;

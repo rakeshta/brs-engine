@@ -3,7 +3,6 @@ import * as os from "os";
 import * as path from "path";
 import * as crypto from "crypto";
 import { spawn, ChildProcessWithoutNullStreams } from "child_process";
-import { socketErrorCode, GENERIC_SOCKET_ERROR } from "../brsTypes/interfaces/IfSocket";
 
 /**
  * Shared plumbing behind `DatagramBridge`/`StreamBridge`: both spawn a small persistent `node -e`
@@ -131,12 +130,4 @@ export function pollQueueFile(file: string, offset: number): { lines: string[]; 
         .split("\n")
         .filter((line) => line.trim().length > 0);
     return { lines, newOffset: offset + lastNewline + 1 };
-}
-
-/** Reuses `ifSocket`'s host-error-name mapping so status codes stay consistent across both bridges. */
-export function mapBridgeError(error?: string): number {
-    if (!error) {
-        return GENERIC_SOCKET_ERROR;
-    }
-    return socketErrorCode({ code: error });
 }

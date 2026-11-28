@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import { ChildProcessWithoutNullStreams } from "child_process";
-import { mapBridgeError, pollQueueFile, requestAck, spawnHelperProcess } from "./HelperProcess";
+import { pollQueueFile, requestAck, spawnHelperProcess } from "./HelperProcess";
+import { mapBridgeError } from "../brsTypes/interfaces/IfSocket";
 
 /**
  * Bridges `roDataGramSocket` to a real UDP socket on the Node/CLI build.

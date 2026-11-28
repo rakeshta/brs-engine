@@ -1,5 +1,5 @@
 import { SharedEventQueue } from "../SharedEventQueue";
-import { mapBridgeError } from "./HelperProcess";
+import { mapBridgeError } from "../brsTypes/interfaces/IfSocket";
 import { AcceptedConnection, StreamReceived, StreamTransport } from "./StreamTransport";
 import { BrsDevice } from "./BrsDevice";
 
@@ -68,7 +68,7 @@ export class StreamSocketBridge implements StreamTransport {
     }
 
     send(data: Buffer, connId?: number) {
-        if (!this.role || this.closed) {
+        if (!this.isOpen(connId)) {
             return { bytesSent: 0, errorCode: mapBridgeError("ENOTCONN") };
         }
         this.postCommand("send", { connId, dataBase64: data.toString("base64") });
@@ -98,6 +98,9 @@ export class StreamSocketBridge implements StreamTransport {
         if (connId !== undefined) {
             if (this.connections.delete(connId)) {
                 this.postCommand("close", { connId });
+                if (this.closed && this.connections.size === 0) {
+                    this.postCommand("close", {});
+                }
             }
             return;
         }
@@ -106,11 +109,25 @@ export class StreamSocketBridge implements StreamTransport {
         }
         this.closed = true;
         // A listener only stops accepting: connections already handed out keep this bridge alive.
-        this.postCommand(this.role === "listener" ? "closeListener" : "close", {});
+        const keepConnections = this.role === "listener" && this.connections.size > 0;
+        this.postCommand(keepConnections ? "closeListener" : "close", {});
+    }
+
+    /**
+     * Whether a socket of this bridge can still be written: an accepted connection outlives its
+     * listener's close.
+     * @param connId Accepted connection, or undefined for the listening or connected socket.
+     * @returns True if it is open.
+     */
+    private isOpen(connId?: number): boolean {
+        if (!this.role) {
+            return false;
+        }
+        return connId === undefined ? !this.closed : this.connections.has(connId);
     }
 
     private setOption(option: string, value: boolean, connId?: number) {
-        if (!this.role || this.closed) {
+        if (!this.isOpen(connId)) {
             return { ok: false, errorCode: mapBridgeError("ENOTCONN") };
         }
         this.postCommand("setOption", { connId, option, value });
@@ -162,6 +179,10 @@ export class StreamSocketBridge implements StreamTransport {
             const ack = this.acks.get(seq);
             if (ack) {
                 this.acks.delete(seq);
+                if (!ack.ok) {
+                    // Lets the host page drop what it registered for this socket.
+                    this.postCommand("close", {});
+                }
                 return ack;
             }
             if (performance.now() > deadline) {

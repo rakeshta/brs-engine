@@ -72,14 +72,14 @@ export function handleStreamSocketCommand(cmd: WorkerStreamSocketCommand): void 
     if (buffer) {
         sockets.set(cmd.id, { queue: SharedEventQueue.fromBuffer(buffer), realm: realm ?? 0 });
     }
+    if (command.streamSocketCommand === "close" && command.connId === undefined) {
+        sockets.delete(cmd.id);
+    }
     if (!provider) {
         if (command.seq !== undefined) {
             deliverStreamSocketEvent(cmd.id, { type: "ack", seq: command.seq, ok: false, error: "ENOTSUP" });
         }
         return;
-    }
-    if (command.streamSocketCommand === "close" && command.connId === undefined) {
-        sockets.delete(cmd.id);
     }
     provider(command);
 }

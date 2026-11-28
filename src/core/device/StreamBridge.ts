@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import { ChildProcessWithoutNullStreams } from "child_process";
-import { mapBridgeError, pollQueueFile, requestAck, spawnHelperProcess } from "./HelperProcess";
+import { pollQueueFile, requestAck, spawnHelperProcess } from "./HelperProcess";
+import { mapBridgeError } from "../brsTypes/interfaces/IfSocket";
 import { AcceptedConnection, StreamReceived, StreamTransport } from "./StreamTransport";
 
 /**
@@ -371,7 +372,7 @@ function buildHelperScript(queueFile: string): string {
                 ack(msg.ackFile, { ok: false, error: 'EALREADY' });
                 return;
             }
-            server = net.createServer((socket) => {
+            server = net.createServer({ allowHalfOpen: true }, (socket) => {
                 const connId = nextConnId++;
                 const connFile = path.join(os.tmpdir(), 'brs-tcp-conn-' + crypto.randomUUID());
                 connections.set(connId, socket);
@@ -381,7 +382,7 @@ function buildHelperScript(queueFile: string): string {
                     type: 'accept',
                     connId,
                     queueFile: connFile,
-                    host: socket.remoteAddress,
+                    host: String(socket.remoteAddress || '').replace(/^::ffff:/, ''),
                     port: socket.remotePort,
                 });
             });
@@ -391,7 +392,7 @@ function buildHelperScript(queueFile: string): string {
                 const addr = server.address();
                 ack(msg.ackFile, { ok: true, boundPort: addr && addr.port });
             });
-            server.once('error', (err) => {
+            server.on('error', (err) => {
                 if (!settleOnce()) return;
                 ack(msg.ackFile, { ok: false, error: (err && err.code) || String(err) });
             });
@@ -408,7 +409,7 @@ function buildHelperScript(queueFile: string): string {
                 ack(msg.ackFile, { ok: false, error: 'EALREADY' });
                 return;
             }
-            const socket = new net.Socket();
+            const socket = new net.Socket({ allowHalfOpen: true });
             const settleOnce = onceGuard();
             const timer = setTimeout(() => {
                 if (!settleOnce()) return;

@@ -104,11 +104,33 @@ describe("browser roStreamSocket bridge", () => {
                 dataBase64: Buffer.from("HTTP/1.1 200 OK").toString("base64"),
             },
             { streamSocketCommand: "close", id, connId: 1 },
-            { streamSocketCommand: "closeListener", id },
+            { streamSocketCommand: "close", id },
         ]);
 
         deliverStreamSocketEvent(id, { type: "data", connId: 1, dataBase64: "AA==" });
         expect(bridge.pollConnection(1)).toEqual([]);
+    });
+
+    it("keeps accepted connections usable after the listener closes, then releases the socket", () => {
+        installProvider();
+        const bridge = new StreamSocketBridge();
+        bridge.listen(undefined, 8062, 4);
+        const { id } = commands[0];
+        deliverStreamSocketEvent(id, { type: "accept", connId: 1, host: "127.0.0.1", port: 50000 });
+        bridge.pollListener();
+
+        bridge.close();
+        expect(bridge.send(Buffer.from("late reply"), 1)).toEqual({ bytesSent: 10, errorCode: 0 });
+        expect(bridge.send(Buffer.from("x"))).toMatchObject({ bytesSent: 0 });
+        bridge.close(1);
+        expect(bridge.send(Buffer.from("x"), 1)).toMatchObject({ bytesSent: 0 });
+        expect(commands.slice(1).map((command) => command.streamSocketCommand)).toEqual([
+            "closeListener",
+            "send",
+            "close",
+            "close",
+        ]);
+        expect(commands.at(-1)).toEqual({ streamSocketCommand: "close", id });
     });
 
     it("connects a client whose events carry no connection id", () => {
