@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="WorkTask" extends="Task">
+    <interface>
+        <field id="runs" type="integer" value="0" />
+    </interface>
+    <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.top.functionName = "runTask"
+    end sub
+
+    sub runTask()
+        runs = m.top.runs + 1
+        m.top.runs = runs
+        print "TASK: run " + runs.toStr()
+        scene = m.global.getScene()
+        r = scene.callFunc("stopMe", runs < 2)
+        print "TASK: callFunc returned " + r.toStr()
+    end sub
+    ]]></script>
+</component>

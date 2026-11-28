@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MainScene" extends="Scene">
+    <interface>
+        <field id="childResult" type="string" value="none" />
+    </interface>
+    <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.global.observeField("gval", "onGval")
+        m.parent = createObject("roSGNode", "ParentTask")
+        m.parent.control = "run"
+    end sub
+
+    sub onGval(event as object)
+        print "RENDER: observed gval=" + event.getData()
+    end sub
+    ]]></script>
+</component>

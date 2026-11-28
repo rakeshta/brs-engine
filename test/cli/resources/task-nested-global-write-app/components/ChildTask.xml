@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ChildTask" extends="Task">
+    <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.top.functionName = "runTask"
+    end sub
+
+    sub runTask()
+        m.global.gval = "fromChild"
+        m.global.getScene().childResult = "set by child"
+        print "CHILD: wrote, child reads gval=" + m.global.gval
+    end sub
+    ]]></script>
+</component>

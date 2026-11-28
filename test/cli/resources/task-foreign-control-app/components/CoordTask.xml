@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="CoordTask" extends="Task">
+    <interface>
+        <field id="helper" type="node" />
+    </interface>
+    <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.top.functionName = "runTask"
+    end sub
+    sub runTask()
+        h = m.top.helper
+        h.control = "run"
+        print "COORD: set helper control, helper state reads " + h.state
+    end sub
+    ]]></script>
+</component>

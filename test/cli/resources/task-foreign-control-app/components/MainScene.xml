@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MainScene" extends="Scene">
+    <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.helper = createObject("roSGNode", "HelperTask")
+        m.helper.observeField("state", "onHelperState")
+        m.coord = createObject("roSGNode", "CoordTask")
+        m.coord.helper = m.helper
+        m.coord.control = "run"
+    end sub
+    sub onHelperState(event as object)
+        print "RENDER: helper state=" + event.getData()
+    end sub
+    ]]></script>
+</component>

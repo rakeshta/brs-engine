@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MainScene" extends="Scene">
+    <interface>
+        <function name="stopMe" />
+    </interface>
+    <script type="text/brightscript"><![CDATA[
+    sub init()
+        m.task = createObject("roSGNode", "WorkTask")
+        m.task.observeField("state", "onState")
+        m.task.control = "run"
+    end sub
+
+    function stopMe(restart as Boolean) as String
+        print "RENDER: stopMe restart=" + restart.toStr()
+        m.task.control = "stop"
+        if restart then m.task.control = "run"
+        return "stopped"
+    end function
+
+    sub onState(event as object)
+        print "RENDER: task state=" + event.getData()
+    end sub
+    ]]></script>
+</component>

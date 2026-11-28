@@ -419,6 +419,10 @@ export class Task extends Node {
      * @param sync When true sends updates to the owning thread.
      */
     private setControlField(field: Field, control: string, sync: boolean) {
+        if (sync && this.forwardControl(control)) {
+            field.setValue(new BrsString(control));
+            return;
+        }
         if (control === "run") {
             this.activateTask();
         } else if (control === "stop" || control === "done") {
@@ -442,6 +446,25 @@ export class Task extends Node {
                 this.sendThreadUpdate(update);
             }
         }
+    }
+
+    /**
+     * Sends a `control` write made on a copy of a Task run by another thread to that thread, which runs
+     * or stops its own instance; acting on the copy would launch a duplicate, or nothing at all.
+     * @param control Lowercase control command.
+     * @returns True if the write was forwarded.
+     */
+    private forwardControl(control: string): boolean {
+        if (this.inThread || control === "") {
+            return false;
+        }
+        const value = new BrsString(control);
+        const ownTask = sgRoot.getCurrentThreadTask();
+        if (ownTask && ownTask !== this && this.shouldRendezvous()) {
+            ownTask.syncRemoteField("control", value, this.syncType, this.address);
+            return true;
+        }
+        return this.copied && this.forwardToServer("control", value);
     }
 
     /**
@@ -587,13 +610,15 @@ export class Task extends Node {
             };
             postMessage(taskData);
             this.started = false;
-            // A terminated worker runs on briefly, and request ids restart in each worker: shared
-            // with the next run, it would take that run's replies, and its own last requests would
-            // be answered into them. The next activation allocates fresh buffers.
-            this.taskBuffer = undefined;
-            this.directBuffer = undefined;
-            this.fanoutBuffer = undefined;
-            this.callBackBuffer = undefined;
+            if (!this.inThread) {
+                // A terminated worker runs on briefly, and request ids restart in each worker: shared
+                // with the next run, it would take that run's replies, and its own last requests would
+                // be answered into them. The next activation allocates fresh buffers.
+                this.taskBuffer = undefined;
+                this.directBuffer = undefined;
+                this.fanoutBuffer = undefined;
+                this.callBackBuffer = undefined;
+            }
         }
         // Fan-out not handed over yet belongs to the run that just ended (or never launched), and
         // `flushFanout` would otherwise deliver it to the next launch.
@@ -905,11 +930,12 @@ export class Task extends Node {
                 this.endRendezvous(rdzCtx, "call", type, methodName);
                 return undefined;
             }
-            if (pumpTasks && !this.active) {
+            if (pumpTasks && (!this.active || this.callBackBuffer !== responseBuffer)) {
                 // The target task finished and tore down its worker while we were waiting (a race
                 // between its final field sync and its own control=stop relay reaching us -- see
-                // .claude/docs/threading-and-rendezvous.md). No reply can ever arrive; fall back
-                // instead of blocking for the full timeout.
+                // .claude/docs/threading-and-rendezvous.md), or was stopped and re-run, which
+                // answers on new buffers. No reply can ever arrive; fall back instead of blocking
+                // for the full timeout.
                 this.endRendezvous(rdzCtx, "call", type, methodName);
                 return undefined;
             }
@@ -1110,41 +1136,42 @@ export class Task extends Node {
      * Validates readiness and posts task metadata to the scheduler when control becomes `run`.
      */
     checkTaskRun() {
+        if (this.started) {
+            return;
+        }
         const functionName = this.getValueJS("functionName") as string;
         if (!functionName || functionName.trim() === "") {
             this.setValue("control", new BrsString("stop"));
             return;
         }
-        if (!this.started) {
-            this.taskBuffer = new SharedObject();
-            // Direct render→task buffers (responses + fan-out) are normally allocated at activation;
-            // ensure they exist here too in case the task was started without going through activate.
-            this.ensureDirectBuffers();
-            const taskData: TaskData = {
-                id: this.threadId,
-                name: this.nodeSubtype,
-                state: TaskState.RUN,
-                buffer: this.taskBuffer.getBuffer(),
-                directToTask: this.directBuffer?.getBuffer(),
-                fanout: this.fanoutBuffer?.getBuffer(),
-                callBack: this.callBackBuffer?.getBuffer(),
-                tmp: BrsDevice.getTmpVolume(),
-                cacheFS: BrsDevice.getCacheFS(),
-                m: serializeTaskM(this.m, this),
-                render: sgRoot.getRenderThreadInfo()?.id,
-            };
-            // Events already queued on the task's ports (e.g. an observed field set right before
-            // `control = "RUN"`) must cross with `m`: on a device the copied `m` references the
-            // same native port, so the task function's wait() drains them after launch.
-            const portEvents = collectPortNodeEvents(this.m, this);
-            if (portEvents) {
-                taskData.portEvents = portEvents;
-                this.dropFanoutCoveredByReplay(portEvents);
-            }
-            this.launchedPorts = detachLaunchedPorts(this.m);
-            postMessage(taskData);
-            this.started = true;
+        this.taskBuffer = new SharedObject();
+        // Direct render→task buffers (responses + fan-out) are normally allocated at activation;
+        // ensure they exist here too in case the task was started without going through activate.
+        this.ensureDirectBuffers();
+        const taskData: TaskData = {
+            id: this.threadId,
+            name: this.nodeSubtype,
+            state: TaskState.RUN,
+            buffer: this.taskBuffer.getBuffer(),
+            directToTask: this.directBuffer?.getBuffer(),
+            fanout: this.fanoutBuffer?.getBuffer(),
+            callBack: this.callBackBuffer?.getBuffer(),
+            tmp: BrsDevice.getTmpVolume(),
+            cacheFS: BrsDevice.getCacheFS(),
+            m: serializeTaskM(this.m, this),
+            render: sgRoot.getRenderThreadInfo()?.id,
+        };
+        // Events already queued on the task's ports (e.g. an observed field set right before
+        // `control = "RUN"`) must cross with `m`: on a device the copied `m` references the
+        // same native port, so the task function's wait() drains them after launch.
+        const portEvents = collectPortNodeEvents(this.m, this);
+        if (portEvents) {
+            taskData.portEvents = portEvents;
+            this.dropFanoutCoveredByReplay(portEvents);
         }
+        this.launchedPorts = detachLaunchedPorts(this.m);
+        postMessage(taskData);
+        this.started = true;
     }
 
     /**
@@ -1321,10 +1348,10 @@ export class Task extends Node {
         }
         // Finish the current fan-out batch before loading anything new from the slot.
         if (!fanout || this.pendingFanoutHead >= this.pendingFanout.length) {
-            // Only process updates when the buffer version is exactly 1,
-            // which indicates a new update is available from the other thread.
-            // (Versioning protocol: 1 = update ready, 0 = idle/no update)
-            if (buffer.getVersion() !== 1) {
+            // Versioning protocol: 0 = idle, 1 = update ready. A writer that stored again before
+            // this load leaves 2 or more; the slot holds the latest update, and accepting it keeps
+            // the channel alive instead of wedging it for good.
+            if (buffer.getVersion() < 1) {
                 return undefined;
             }
             // Load update from buffer and reset version to 0 (idle)
@@ -1486,6 +1513,10 @@ export class Task extends Node {
         const isReadReply = update.requestId !== undefined && this.pendingReads.has(update.requestId);
         if (isReadReply) {
             node.setValueSilent(update.key, value);
+        } else if (sgRoot.inTaskThread() && !this.inThread && node.shouldRendezvous()) {
+            // A Task this thread launched wrote a node this thread doesn't own either (`m.global`, the
+            // scene, content): the write goes on to the owner, as this thread's own writes do.
+            node.setValue(update.key, value);
         } else {
             node.applyRemoteValue(update.key, value);
         }
@@ -1576,17 +1607,46 @@ export class Task extends Node {
      * @param update Thread update containing method call details.
      */
     private handleMethodCallRequest(target: Node, update: ThreadUpdate) {
+        // The method can stop the calling Task, or stop and re-run it; its reply then belongs to no run.
+        const replyTo = this.directBuffer;
+        let result: BrsType | undefined;
+        try {
+            result = this.callRequestedMethod(target, update);
+        } finally {
+            // Answered even when the method could not be called or threw, so the caller fails fast
+            // instead of waiting out its deadline.
+            if (this.inThread || this.directBuffer === replyTo) {
+                if (result === undefined) {
+                    update.action = "nil";
+                    update.value = BrsInvalid.Instance;
+                } else {
+                    update.action = "resp";
+                    update.value =
+                        result instanceof Node ? fromSGNode(result, result instanceof ContentNode) : jsValueOf(result);
+                }
+                this.sendThreadUpdate(update);
+            }
+        }
+    }
+
+    /**
+     * Runs the method a thread update asks for.
+     * @param target Target node on which the method is called.
+     * @param update Thread update containing method call details.
+     * @returns The method's return value, or undefined if it could not be called.
+     */
+    private callRequestedMethod(target: Node, update: ThreadUpdate): BrsType | undefined {
         const payload = update.value;
         if (!isMethodCallPayload(payload)) {
             BrsDevice.stderr.write(
                 `warning,[task:${sgRoot.threadId}] Invalid method call payload from Task thread: ${update.type}.${update.key}`
             );
-            return;
+            return undefined;
         }
         const hostNode = this.resolveNode(payload.host) ?? target;
         const method = target.getMethod(update.key);
         if (!method || !sgRoot.interpreter) {
-            return;
+            return undefined;
         }
         // Attribute any `_observed_` carried by node arguments to the calling thread while they are
         // rebuilt (see `applyRemotePortObservers`); restore so nested rebuilds stay correct.
@@ -1608,22 +1668,13 @@ export class Task extends Node {
         if (snapshotTarget) {
             snapshotTarget.useCallFuncSnapshot = true;
         }
-        let result: BrsType;
         try {
-            result = sgRoot.interpreter.call(method, args, hostNode.m, location, hostNode);
+            return sgRoot.interpreter.call(method, args, hostNode.m, location, hostNode);
         } finally {
             if (snapshotTarget) {
                 snapshotTarget.useCallFuncSnapshot = false;
             }
         }
-        update.action = "resp";
-        if (result instanceof Node) {
-            const deep = result instanceof ContentNode;
-            update.value = fromSGNode(result, deep);
-        } else {
-            update.value = jsValueOf(result);
-        }
-        this.sendThreadUpdate(update);
     }
 
     /**

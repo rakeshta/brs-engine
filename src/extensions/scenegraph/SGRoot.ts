@@ -44,8 +44,8 @@ const TASK_BURST_MAX_MS = 50;
  */
 const TASK_BURST_IDLE_MS = 5;
 /**
- * A stopped Task's last field syncs can reach this thread after its stop does; its updates keep
- * being drained this long before the thread table lets go of it.
+ * How long a stopped Task stays in the thread table. Its run's buffers are dropped at stop, so
+ * nothing more is read from it; the delay only keeps its id resolvable while the stop settles.
  */
 const TASK_RELEASE_MS = 2000;
 
@@ -829,13 +829,14 @@ export class SGRoot {
      * Whether this thread launches and feeds a Task. A Task thread's own Task is served by its tick,
      * and must never launch itself again; it serves only the Tasks it created, which stay its own
      * even once handed over through a field (the Datadog agents keep their writer in `m.top.writer`).
-     * A copy of another thread's Task node (reached through `m.global`, say) carries no thread id, so
-     * running it from here would launch a second instance beside its own.
+     * A copy of another thread's Task node (reached through `m.global`, or handed to render through a
+     * field) carries no thread id, so running it from here would launch a second instance beside its
+     * own; its `control` writes go to the thread that runs it.
      * @param task Task in this thread's table
      * @returns True if this thread serves the Task
      */
     servesTask(task: Task) {
-        return !task.inThread && (!this.inTaskThread() || !task.copied);
+        return !task.inThread && !task.copied;
     }
 
     /**

@@ -1415,6 +1415,61 @@ describe.concurrent("cli scenegraph", () => {
         expect(stdout).not.toContain("Rendezvous timeout");
     }, 30000);
 
+    it("Sends a nested Task's writes to render-owned nodes on to render", async () => {
+        let command = ["node", brsCliPath, "-r task-nested-global-write-app", "source/main.brs", "-c 0"].join(" ");
+
+        let { stdout } = await exec(command, {
+            cwd: path.join(__dirname, "resources"),
+        });
+        // ChildTask is launched by ParentTask's thread, which serves its rendezvous; the child's
+        // writes to m.global and the scene stopped at the parent's copies.
+        const lines = stdout.split("\n").map((line) => line.trimEnd());
+        expect(lines).toContain("RENDER: observed gval=fromChild");
+        expect(lines).toContain("CHILD: wrote, child reads gval=fromChild");
+        expect(lines).toContain("MAIN: global.gval=fromChild");
+        expect(lines).toContain("MAIN: scene.childResult=set by child");
+    }, 30000);
+
+    it("Runs a render-owned Task whose control a Task thread sets", async () => {
+        let command = ["node", brsCliPath, "-r task-foreign-control-app", "source/main.brs", "-c 0"].join(" ");
+
+        let { stdout } = await exec(command, {
+            cwd: path.join(__dirname, "resources"),
+        });
+        const lines = stdout.split("\n").map((line) => line.trimEnd());
+        expect(lines).toContain("RENDER: helper state=run");
+        expect(lines).toContain("HELPER: running");
+        expect(lines.filter((line) => line === "HELPER: running")).toHaveLength(1);
+    }, 30000);
+
+    it("Ends the Tasks a Task thread started when that thread ends", async () => {
+        let command = ["node", brsCliPath, "-r task-launcher-ends-app", "source/main.brs", "-c 0"].join(" ");
+
+        let { stdout, stderr } = await exec(command, {
+            cwd: path.join(__dirname, "resources"),
+        });
+        // The child rendezvouses through its launcher; left running, its next write blocked forever.
+        expect(stdout).toContain("PARENT: child launched, returning");
+        expect(stdout + stderr).toContain("Ending Task");
+        expect(stdout).not.toContain("CHILD: after write");
+        expect(stdout + stderr).not.toContain("pending for");
+        expect(stdout).toContain("MAIN: done");
+    }, 30000);
+
+    it("Answers a callFunc whose handler stops, or stops and re-runs, the calling Task", async () => {
+        let command = ["node", brsCliPath, "-r task-stop-in-callfunc-app", "source/main.brs", "-c 0"].join(" ");
+
+        let { stdout, stderr } = await exec(command, {
+            cwd: path.join(__dirname, "resources"),
+        });
+        const lines = stdout.split("\n").map((line) => line.trimEnd());
+        expect(lines).toContain("TASK: run 1");
+        expect(lines).toContain("TASK: run 2");
+        expect(lines).toContain("RENDER: stopMe restart=false");
+        expect(stdout + stderr).not.toContain("leaked to broker");
+        expect(lines).toContain("MAIN: done");
+    }, 30000);
+
     it("Rendezvouses a callFunc from the render thread onto a plain Node owned by a Task thread", async () => {
         let command = ["node", brsCliPath, "-r task-owned-node-callfunc-app", "source/main.brs", "-c 0"].join(" ");
 
