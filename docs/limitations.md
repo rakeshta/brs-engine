@@ -43,6 +43,7 @@ The **BrightScript Engine** implements the BrightScript language specification u
   * If the instance of `roVideoPlayer` or `Video` is destroyed the video keeps playing, make sure to `stop` before discarding the object.
   * The following `roVideoPlayer` methods are not supported, implemented as mock: `setCGMS`, `setMaxVideoDecodeResolution`, `setTimedMetadataForKeys`, `getCaptionRenderer`
   * Check what formats (container and codec) can be used on each browser, using `roDeviceInfo.canDecodeVideo()`, to make sure your video can be played.
+  * An HLS or DASH manifest the app stores on a local volume (`tmp:/`, `cachefs:/`, `pkg:/`) plays from a `blob:` URL, so the URIs inside it must be absolute, and they are fetched without the configured CORS proxy.
   * The `ts` container plays as HLS segments only. Chromium can't play a progressive MPEG-TS file, so content with `streamFormat` set to `ts` fails with an unsupported-format error.
   * Under **Node.js/CLI** there is no audio or video output: `autoPlayEnabled` is forced off and media events are only simulated, so apps behave as if playback never starts.
   * Subtitles are only supported for HLS and DASH streams and only in `Video` node, the `roVideoPlayer` does not support subtitles until `roCaptionRenderer` is implemented.
@@ -66,12 +67,12 @@ The **BrightScript Engine** implements the BrightScript language specification u
   * Requests with `SetAsync(false)` load synchronously, as documented.
   * Delivering a loaded image still copies its pixels on the BrightScript thread, about 2 ms for a 2048×1024 image.
 * SceneGraph `Poster` nodes on the render thread load a remote (`http`/`https`) `uri` on the same background worker: `loadStatus` stays `"loading"` (showing `loadingBitmapUri`) until the image arrives. Local images, `loadSync = true`, Posters set from a Task thread, and an unavailable background worker load synchronously.
-  * The SceneGraph `Poster` node and other nodes that load images from a `uri` field still download and decode them **synchronously**, stalling the frame that loads them.
-* The `roStreamSocket` (TCP) component performs real network I/O, on the Node.js/CLI package only.
+  * Other nodes that load images from a `uri` field still download and decode them **synchronously**, stalling the frame that loads them.
+* The `roStreamSocket` (TCP) component performs real network I/O on the Node.js/CLI package, and on the browser package when the host page provides sockets.
   * Supports listening, connecting, accepting connections, and sending/receiving stream data, including `roSocketEvent` delivery via `NotifyReadable()`/`Wait()`, backed by a small helper process per listener/connection.
   * `Connect()` uses a blocking request with an 8-second timeout rather than modeling Roku's async-per-message-port connect semantics.
   * `SetLinger`/`SetMaxSeg` (`ifSocketConnectionOption`) are accepted and stored but not enforced — Node's `net` module exposes no public `SO_LINGER`/`TCP_MAXSEG` hook.
-  * On the browser package `roStreamSocket` remains mocked, as browsers cannot open raw sockets.
+  * Browsers cannot open raw sockets, so on the browser package a host that can (e.g. an Electron main process, as `brs-desktop` does) registers a provider with `setStreamSocketProvider()` (see [engine API](./engine-api.md)). Without one, `Listen()` and `Connect()` fail with an error status.
 * The `roDataGramSocket` (UDP) component performs real network I/O, on the Node.js/CLI package only.
   * Supports binding, broadcast, send and receive, including `roSocketEvent` delivery via `NotifyReadable()`/`Wait()`, backed by a small per-socket helper process.
   * Real multicast group membership (`JoinGroup`/`DropGroup`) is not implemented on either platform.

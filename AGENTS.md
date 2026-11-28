@@ -64,6 +64,8 @@ The browser build is two bundles that run on **separate threads** and communicat
 - **API library** — entry `src/api/index.ts`, output `brs.api.js`. Runs on the **main thread**. Creates/manages the worker, renders the display canvas (expects a `canvas` named `display` and a `video` named `player` on `document`), plays audio, routes remote-control/gamepad input, and exposes the public API (`initialize`, `subscribe`, `execute`, `terminate`, `sendKeyPress`, `debug`, …). See `docs/engine-api.md`.
 - **Worker library** — entry `src/core/index.ts`, output `brs.worker.js`. Runs in a **Web Worker** (browser) or **Worker Thread** (Node). Its `onmessage` handler receives a msgpack-encoded `AppPayload`/`TaskPayload` (load + run an app) or the `SharedArrayBuffer` for control state (`BrsDevice.setSharedArray`). This is where the interpreter actually executes.
 
+Display frames don't travel in messages: the worker copies each frame into one shared buffer (`src/core/FrameBuffer.ts`) and only signals that it is ready, so a busy main thread draws the latest frame instead of piling up `ImageData`.
+
 The Node CLI runs the interpreter on a **single thread**; remote control there requires the ECP server (`--ecp`).
 
 ### Interpreter pipeline (`src/core/`)
@@ -105,6 +107,7 @@ Optional functionality plugs into the interpreter through the `BrsExtension` con
 | `onBeforeExecute(interpreter, payload)` | Before the app's `Main` runs (may be async — e.g. load XML components). |
 | `updateSourceMap(sourceMap)` | While building the debug source map. |
 | `tick(interpreter)` | Each interpreter "tick"/event-loop iteration. |
+| `onMessageLoop(interpreter)` | Each `roMessagePort` pass (`Wait`/`GetMessage`/`PeekMessage`), before the port is checked. SceneGraph serves ECP scene queries (`app-ui`, `sgnodes`) here. |
 | `execTask(interpreter, payload)` | When the worker is spun up to run a SceneGraph `Task` (see Rendezvous below). |
 
 Registration / loading:
@@ -162,7 +165,7 @@ Because a node's authoritative copy lives on its owner thread, reading/writing a
 - **Field writes** — `Node.setValue` calls `rendezvousSet`; if `shouldRendezvous()` (`inTaskThread() && owner !== threadId`) it forwards the change to the owner via `task.syncRemoteField`. Otherwise, on the render thread, it pushes the change to any Task that observes that field's port.
 - **Field reads / method calls** — `RoSGNode`/`ContentNode` methods call `rendezvousCall(interpreter, "<method>", [args])`. When `shouldRendezvous()`, it serializes args (node args are re-owned by thread 0) and calls `task.requestMethodCall(...)`, which blocks (with a default 10s timeout, logging a "Rendezvous timeout" warning) until a `resp`/`nil` comes back. `requestFieldValue` does the same for plain field reads.
 - **Crossing into a node sends ownership**: a `Node` value passed from a task to the render thread is re-owned (`setOwner(0)`) so subsequent access from the task rendezvouses back.
-- **Task startup** — when a Task's `control` becomes `"run"`, `checkTaskRun` posts a `TaskData` (with the shared buffer, serialized `m`, render-thread id, `tmp:`/`cachefs:` volumes). The core spins up a worker, which calls the extension's `execTask` → `initializeTask` to rebuild the node tree on the new thread and invoke the task function. The extension's `tick` hook drains incoming thread updates each iteration via `task.processThreadUpdate()`.
+- **Task startup** — when a Task's `control` becomes `"run"`, `checkTaskRun` posts a `TaskData` (with the shared buffer, serialized `m`, render-thread id, `tmp:`/`cachefs:` volumes). The API keeps `SPARE_TASK_WORKERS` workers (`src/api/task.ts`) that already loaded the app from a `TaskPrepPayload` (a Task payload without `taskData`, so `onBeforeExecute` sees it too), and hands the `TaskData` to one of them, or to a new worker when none is ready. Task threads can start Tasks of their own; those rendezvous through the Task thread that started them and end with it. The worker calls the extension's `execTask` → `initializeTask` to rebuild the node tree on the new thread and invoke the task function. The extension's `tick` hook drains incoming thread updates each iteration via `task.processThreadUpdate()`.
 
 See `docs/extensions.md` and `packages/scenegraph/README.md` for the consumer-facing view.
 

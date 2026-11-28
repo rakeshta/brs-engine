@@ -94,7 +94,7 @@ Note: In production environments you must copy `assets/common.zip` from this pac
    - `name` – (required) unique identifier for your extension.
    - `version` – (required) semantic version string for your extension (e.g., "1.0.0").
    - `onInit` – called once per interpreter before any payload runs. Use it to register new `CreateObject` factories or global functions.
-   - `onBeforeExecute` – called for each payload (apps and tasks) before execution. Use it to prepare resources, parse manifests, or update `BrsDevice` state.
+   - `onBeforeExecute` – called for each payload before execution: an `AppPayload`, a `TaskPayload`, or a `TaskPrepPayload` (a Task payload without `taskData`, sent to a spare worker that loads the app before its Task launches). Use `isAppPayload()`, `isTaskPayload()` and `isTaskPrepPayload()` to tell them apart rather than assuming a non-app payload has `taskData`. Use it to prepare resources, parse manifests, or update `BrsDevice` state.
    - `updateSourceMap` – push extra files into the debugger/source map.
    - `tick` – receive a callback on each interpreter tick, before every statement (good for polling or background work).
    - `onMessageLoop` – receive a callback on each message-loop pass (`wait`/`GetMessage`/`PeekMessage` on any `roMessagePort`), before the port is checked. Use it for work that must run only once the app's code has returned to its event loop, such as delivering results of operations that are asynchronous on a device.
