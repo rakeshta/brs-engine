@@ -1,6 +1,6 @@
 // Exercises the key queue and key presses shared by the browser API, the CLI keyboard and both ECP
 // front ends, against a bare shared array standing in for the worker's key buffer.
-import { KeyEventQueue, KeyPresser } from "../../src/api/keyEvents.ts";
+import { KeyEventQueue, KeyPresser, literalKeyCode } from "../../src/api/keyEvents.ts";
 import { DataType, KeyArraySpots, KeyBufferSize } from "../../src/core/common.ts";
 
 describe("KeyEventQueue", () => {
@@ -83,5 +83,25 @@ describe("KeyPresser", () => {
         presser.cancel();
         vi.advanceTimersByTime(300);
         expect(sent).toEqual(["up0", "up100", "down0"]);
+    });
+});
+
+describe("literalKeyCode", () => {
+    it("returns the code point of one printable character", () => {
+        expect(literalKeyCode("Lit_a")).toBe(97);
+        expect(literalKeyCode("lit_ ")).toBe(32);
+        expect(literalKeyCode("Lit_🔴")).toBe(0x1f534);
+    });
+
+    it("refuses control characters, which would read as remote buttons", () => {
+        for (const char of ["\n", "\r", "\0", "\b", "\t", "\x7f"]) {
+            expect(literalKeyCode(`Lit_${char}`)).toBeUndefined();
+        }
+    });
+
+    it("refuses other keys and more than one character", () => {
+        expect(literalKeyCode("Home")).toBeUndefined();
+        expect(literalKeyCode("Lit_ab")).toBeUndefined();
+        expect(literalKeyCode("Lit_")).toBeUndefined();
     });
 });

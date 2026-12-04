@@ -704,24 +704,29 @@ const pendingAppUi: ((xml: string) => void)[] = [];
  * Sets the request flag in the shared buffer; the render thread serializes the scene from its
  * message loop and posts it back.
  * @param timeoutMs How long to wait for a response before resolving with undefined
- * @returns A promise resolving with the scene element XML (empty when no scene is shown), or
- *          undefined when no app is running or the render thread did not answer in time
+ * @returns A promise resolving with the scene element XML (empty when no scene is shown, as for an
+ *          app without SceneGraph), or undefined when no app is running or the render thread did not
+ *          answer in time
  */
 export async function requestAppUi(timeoutMs = 2000): Promise<string | undefined> {
+    if (runsWithoutSceneGraph()) {
+        return "";
+    }
     return workerRequests.request(pendingAppUi, BufferType.APP_UI, timeoutMs);
+}
+
+/** A running app without the SceneGraph extension has no scene; a device still answers its queries. */
+function runsWithoutSceneGraph() {
+    return !!currentApp.running && !extensions.includes(SupportedExtension.SceneGraph);
 }
 
 // Pending promises awaiting a SceneGraph node list or object counts from the worker.
 const pendingSgNodes: ((data: SgNodesData) => void)[] = [];
 const pendingObjectCounts: ((data: ObjectCount[]) => void)[] = [];
 
-// Only the SceneGraph extension serves the scene queries.
 const workerRequests = new WorkerRequests(
     () => sharedArray,
-    (type) =>
-        !!currentApp.running &&
-        ((type !== BufferType.APP_UI && type !== BufferType.SG_NODES) ||
-            extensions.includes(SupportedExtension.SceneGraph))
+    () => !!currentApp.running
 );
 
 /**
@@ -732,6 +737,9 @@ const workerRequests = new WorkerRequests(
  * @returns A promise resolving with the node elements and their count, or undefined
  */
 export async function requestSgNodes(scope: string, timeoutMs = 2000): Promise<SgNodesData | undefined> {
+    if (runsWithoutSceneGraph()) {
+        return { xml: "", count: 0 };
+    }
     return workerRequests.request(pendingSgNodes, BufferType.SG_NODES, timeoutMs, String(scope ?? "all"));
 }
 

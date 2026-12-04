@@ -472,6 +472,10 @@ async function requestAppUi(timeoutMs = 3000): Promise<string | undefined> {
 async function sendAppUi(req: any, res: any) {
     const sceneXml = await requestAppUi();
     res.setHeader("content-type", "application/xml");
+    // A device answers a query the busy app did not get to with HTTP 202 (agent-parity-probe).
+    if (sceneXml === undefined) {
+        res.statusCode = 202;
+    }
     res.send(genAppUiXml(sceneXml));
 }
 
@@ -788,7 +792,7 @@ function genActiveApp(encrypt: boolean) {
 function genAppUiXml(sceneXml?: string) {
     const lines = [`<?xml version="1.0" encoding="UTF-8" ?>`, "<app-ui>"];
     if (sceneXml === undefined) {
-        lines.push("\t<status>FAILED</status>", "\t<error>The app did not respond</error>");
+        lines.push("\t<status>FAILED</status>", "\t<error>Plugin RPC event timed out</error>");
     } else {
         const plugin = xmlbuilder
             .create("plugin", { headless: true })

@@ -9,7 +9,7 @@ import { SgNodesData } from "brs-engine";
 import { sgRoot } from "./SGRoot";
 import { Node } from "./nodes/Node";
 import { ContentNode } from "./nodes/ContentNode";
-import { escapeXml, formatColor, formatNumber } from "./AppUi";
+import { escapeXml, focusChainOf, nodeAttributes, uiTagOf } from "./AppUi";
 import { jsValueOf } from "./factory/Serializer";
 
 /**
@@ -26,20 +26,15 @@ export function serializeSgNodes(scope: string): SgNodesData {
     if (!scene) {
         return { xml: "", count: 0 };
     }
-    const focusChain = new Set<Node>();
-    let focused: unknown = sgRoot.focused;
-    while (focused instanceof Node) {
-        focusChain.add(focused);
-        focused = focused.getNodeParent();
-    }
+    const focusChain = focusChainOf();
     const lines: string[] = [];
     if (scope === "roots") {
-        lines.push(`<${tagOf(scene)} ${attributesOf(scene, 0, focusChain).join(" ")} />`);
+        lines.push(`<${uiTagOf(scene)} ${attributesOf(scene, 0, focusChain).join(" ")} />`);
     } else if (scope.startsWith("nodes:")) {
         const id = scope.slice("nodes:".length);
         walk(scene, new Set(), (node) => {
-            if (node.getId() === id) {
-                lines.push(`<${tagOf(node)} ${attributesOf(node, 0, focusChain).join(" ")} />`);
+            if (id !== "" && node.getId() === id) {
+                lines.push(`<${uiTagOf(node)} ${attributesOf(node, 0, focusChain).join(" ")} />`);
             }
         });
     } else {
@@ -76,7 +71,7 @@ function writeTree(node: Node, depth: number, visited: Set<Node>, focusChain: Se
     visited.add(node);
     const children = childNodesOf(node, visited);
     const indent = "\t".repeat(depth);
-    const open = `${indent}<${tagOf(node)} ${attributesOf(node, children.length, focusChain).join(" ")}`;
+    const open = `${indent}<${uiTagOf(node)} ${attributesOf(node, children.length, focusChain).join(" ")}`;
     const metadata = node instanceof ContentNode ? contentMetaDataOf(node) : undefined;
     if (children.length === 0 && !metadata) {
         lines.push(`${open} />`);
@@ -91,7 +86,7 @@ function writeTree(node: Node, depth: number, visited: Set<Node>, focusChain: Se
             writeTree(child, depth + 1, visited, focusChain, lines);
         }
     }
-    lines.push(`${indent}</${tagOf(node)}>`);
+    lines.push(`${indent}</${uiTagOf(node)}>`);
 }
 
 /**
@@ -115,54 +110,8 @@ function contentMetaDataOf(node: ContentNode) {
     return attrs.length > 0 ? `<ContentMetaData ${attrs.join(" ")} />` : "<ContentMetaData />";
 }
 
-/** A device reports a plain Group as a RenderableNode. */
-function tagOf(node: Node) {
-    return node.nodeSubtype === "Group" ? "RenderableNode" : node.nodeSubtype;
-}
-
 function attributesOf(node: Node, childCount: number, focusChain: Set<Node>) {
-    const attrs: string[] = [];
-    if (childCount > 0) {
-        attrs.push(`children="${childCount}"`);
-    }
-    const parentType = sgRoot.nodeDefMap.get(node.nodeSubtype.toLowerCase())?.extends;
-    if (parentType) {
-        attrs.push(`extends="${escapeXml(parentType)}"`);
-    }
-    const id = node.getId();
-    if (id) {
-        attrs.push(`name="${escapeXml(id)}"`);
-    }
-    if (focusChain.has(node)) {
-        attrs.push(`focused="true"`);
-    }
-    if (node.isFocusable()) {
-        attrs.push(`focusable="true"`);
-    }
-    if (peek(node, "visible") === false) {
-        attrs.push(`visible="false"`);
-    }
-    const translation = peek(node, "translation");
-    if (Array.isArray(translation) && (translation[0] || translation[1])) {
-        attrs.push(`translation="{${formatNumber(translation[0])}, ${formatNumber(translation[1])}}"`);
-    }
-    const rect = node.rectToParent;
-    if (rect.width > 0 || rect.height > 0) {
-        const bounds = [rect.x, rect.y, rect.width, rect.height].map(formatNumber).join(", ");
-        attrs.push(`bounds="{${bounds}}"`);
-    }
-    const text = peek(node, "text");
-    if (typeof text === "string") {
-        attrs.push(`text="${escapeXml(text)}"`);
-    }
-    const uri = peek(node, "uri");
-    if (typeof uri === "string" && uri !== "") {
-        attrs.push(`uri="${escapeXml(uri)}"`);
-    }
-    const color = peek(node, "color");
-    if (typeof color === "number") {
-        attrs.push(`color="${formatColor(color)}"`);
-    }
+    const attrs = nodeAttributes(node, { childCount, focusChain, read: peek });
     // The engine's reference counting is approximate and can dip below zero.
     attrs.push(`bscref="${Math.max(0, node.getReferenceCount())}"`);
     return attrs;

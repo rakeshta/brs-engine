@@ -43,6 +43,8 @@ describe("ECP query/app-ui scene serialization", () => {
 
         const lines = elementLines();
         expect(lines[0]).toMatch(/^<Scene children="1" /);
+        // As in the device captures, the scene has no index.
+        expect(lines[0]).not.toContain("index=");
         expect(lines[1]).toMatch(/^\t<RenderableNode children="1" name="content" /);
         expect(lines[2]).toMatch(/^\t\t<Label name="title" /);
         expect(lines[2]).toContain('text="Say &quot;hi&quot; &amp; &lt;wave&gt;"');

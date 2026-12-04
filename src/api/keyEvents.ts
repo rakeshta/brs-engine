@@ -13,6 +13,20 @@ const MaxPendingKeyEvents = 64;
 const KeyUp = 100;
 
 /**
+ * The character of an ECP `Lit_` key. Codes below 32 stand for remote buttons in the key buffer, so a
+ * control character (e.g. a decoded `Lit_%0A`) is refused rather than delivered as one.
+ * @param key Key name, e.g. `Lit_a`
+ * @returns The code point of its one printable character, or undefined
+ */
+export function literalKeyCode(key: string): number | undefined {
+    if (key.slice(0, 4).toLowerCase() !== "lit_" || Array.from(key.slice(4)).length !== 1) {
+        return undefined;
+    }
+    const code = key.codePointAt(4)!;
+    return code < 32 || code === 127 ? undefined : code;
+}
+
+/**
  * Hands key events to the interpreter. The shared buffer holds only a few events, so when the app
  * reads them slower than they arrive the rest wait here, in order, rather than pushing out unread ones.
  */

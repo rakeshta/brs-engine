@@ -47,6 +47,97 @@ export function formatColor(value: number) {
     return `#${(value >>> 0).toString(16).padStart(8, "0")}`;
 }
 
+/** @returns The focused node and its ancestors. */
+export function focusChainOf(): Set<Node> {
+    const focusChain = new Set<Node>();
+    let node: unknown = sgRoot.focused;
+    while (node instanceof Node) {
+        focusChain.add(node);
+        node = node.getNodeParent();
+    }
+    return focusChain;
+}
+
+/** A device reports a plain Group as a RenderableNode. */
+export function uiTagOf(node: Node) {
+    return node.nodeSubtype === "Group" ? "RenderableNode" : node.nodeSubtype;
+}
+
+export interface NodeAttributeOptions {
+    childCount: number;
+    focusChain: Set<Node>;
+    /** How a field is read: `query/sgnodes` must not materialize fields the app has not set. */
+    read: (node: Node, field: string) => unknown;
+    /** Set when a list lists the node as one of its items (see {@link UiItem}). */
+    item?: UiItem;
+}
+
+/**
+ * The attributes a device reports for a node in both `query/app-ui` and `query/sgnodes`, which then
+ * add their own: `index` and `bscref`.
+ * @param node The node
+ * @param options What the attributes depend on besides the node
+ * @returns The attributes, as `name="value"` strings
+ */
+export function nodeAttributes(node: Node, options: NodeAttributeOptions): string[] {
+    const { childCount, focusChain, read, item } = options;
+    const attrs: string[] = [];
+    if (childCount > 0) {
+        attrs.push(`children="${childCount}"`);
+    }
+    const parentType = sgRoot.nodeDefMap.get(node.nodeSubtype.toLowerCase())?.extends;
+    if (parentType) {
+        attrs.push(`extends="${escapeXml(parentType)}"`);
+    }
+    const id = node.getId();
+    if (id) {
+        attrs.push(`name="${escapeXml(id)}"`);
+    }
+    if (focusChain.has(node) || item?.focused) {
+        attrs.push(`focused="true"`);
+    }
+    // A list's items take focus from the list, so a device reports them all focusable.
+    if (node.isFocusable() || item) {
+        attrs.push(`focusable="true"`);
+    }
+    if (read(node, "visible") === false) {
+        attrs.push(`visible="false"`);
+    }
+    const opacity = read(node, "opacity");
+    if (typeof opacity === "number" && opacity !== 1) {
+        attrs.push(`opacity="${formatNumber(opacity)}"`);
+    }
+    const translation = read(node, "translation");
+    if (Array.isArray(translation) && (translation[0] || translation[1])) {
+        attrs.push(`translation="{${formatNumber(translation[0])}, ${formatNumber(translation[1])}}"`);
+    }
+    const rect = item?.rect ?? node.rectToParent;
+    if (rect.width > 0 || rect.height > 0) {
+        const bounds = [rect.x, rect.y, rect.width, rect.height].map(formatNumber).join(", ");
+        attrs.push(`bounds="{${bounds}}"`);
+    }
+    for (const [name, value] of Object.entries(node.getUiAttrs())) {
+        attrs.push(`${name}="${escapeXml(value)}"`);
+    }
+    // A component's own interface field named "text" is not reported by a device.
+    if (node.hasSystemField("text")) {
+        attrs.push(`text="${escapeXml(String(read(node, "text") ?? ""))}"`);
+    }
+    const uri = read(node, "uri");
+    if (typeof uri === "string" && uri !== "") {
+        attrs.push(`uri="${escapeXml(uri)}"`);
+    }
+    const loadStatus = node instanceof Poster ? LOAD_STATUS_CODES[String(read(node, "loadStatus"))] : undefined;
+    if (loadStatus) {
+        attrs.push(`loadStatus="${loadStatus}"`);
+    }
+    const color = read(node, "color");
+    if (typeof color === "number") {
+        attrs.push(`color="${formatColor(color)}"`);
+    }
+    return attrs;
+}
+
 /**
  * Serializes the scene the way a device answers ECP `query/app-ui`: one element per node, named after
  * its subtype, with the attributes a device reports (`name`, `focused`, `visible`, `translation`,
@@ -58,12 +149,7 @@ export function serializeAppUi(): string {
     if (!scene) {
         return "";
     }
-    const focusChain = new Set<Node>();
-    let node: unknown = sgRoot.focused;
-    while (node instanceof Node) {
-        focusChain.add(node);
-        node = node.getNodeParent();
-    }
+    const focusChain = focusChainOf();
     const lines: string[] = [];
     const children = scene.getUiChildren();
     if (scene.dialog instanceof Node && !children.includes(scene.dialog)) {
@@ -82,6 +168,10 @@ interface SerializeState {
     lines: string[];
     /** Set when a list lists the node as one of its items (see {@link UiItem}). */
     item?: UiItem;
+}
+
+function readField(node: Node, field: string) {
+    return node.getValueJS(field);
 }
 
 function isUiElement(child: UiChild): child is UiElement {
@@ -107,64 +197,12 @@ function serializeNode(node: Node, state: SerializeState, children?: UiChild[]) 
     const { index, focusChain, visited, item } = state;
     visited.add(node);
     const uiChildren = listedChildren(children ?? node.getUiChildren(), visited);
-    // A device reports a plain Group as a RenderableNode.
-    const tag = node.nodeSubtype === "Group" ? "RenderableNode" : node.nodeSubtype;
-    const attrs: string[] = [];
-    if (uiChildren.length > 0) {
-        attrs.push(`children="${uiChildren.length}"`);
+    const attrs = nodeAttributes(node, { childCount: uiChildren.length, focusChain, read: readField, item });
+    // A device gives the scene, the root element, no index.
+    if (state.depth > 0) {
+        attrs.push(`index="${item?.index ?? index}"`);
     }
-    const parentType = sgRoot.nodeDefMap.get(tag.toLowerCase())?.extends;
-    if (parentType) {
-        attrs.push(`extends="${escapeXml(parentType)}"`);
-    }
-    const id = node.getId();
-    if (id) {
-        attrs.push(`name="${escapeXml(id)}"`);
-    }
-    if (focusChain.has(node) || item?.focused) {
-        attrs.push(`focused="true"`);
-    }
-    // A list's items take focus from the list, so a device reports them all focusable.
-    if (node.isFocusable() || item) {
-        attrs.push(`focusable="true"`);
-    }
-    if (node.getValueJS("visible") === false) {
-        attrs.push(`visible="false"`);
-    }
-    const opacity = node.getValueJS("opacity");
-    if (typeof opacity === "number" && opacity !== 1) {
-        attrs.push(`opacity="${formatNumber(opacity)}"`);
-    }
-    const translation = node.getValueJS("translation");
-    if (Array.isArray(translation) && (translation[0] || translation[1])) {
-        attrs.push(`translation="{${formatNumber(translation[0])}, ${formatNumber(translation[1])}}"`);
-    }
-    const rect = item?.rect ?? node.rectToParent;
-    if (rect.width > 0 || rect.height > 0) {
-        const bounds = [rect.x, rect.y, rect.width, rect.height].map(formatNumber).join(", ");
-        attrs.push(`bounds="{${bounds}}"`);
-    }
-    for (const [name, value] of Object.entries(node.getUiAttrs())) {
-        attrs.push(`${name}="${escapeXml(value)}"`);
-    }
-    // A component's own interface field named "text" is not reported by a device.
-    if (node.hasSystemField("text")) {
-        attrs.push(`text="${escapeXml(String(node.getValueJS("text") ?? ""))}"`);
-    }
-    const uri = node.getValueJS("uri");
-    if (typeof uri === "string" && uri !== "") {
-        attrs.push(`uri="${escapeXml(uri)}"`);
-    }
-    const loadStatus = node instanceof Poster ? LOAD_STATUS_CODES[String(node.getValueJS("loadStatus"))] : undefined;
-    if (loadStatus) {
-        attrs.push(`loadStatus="${loadStatus}"`);
-    }
-    const color = node.getValueJS("color");
-    if (typeof color === "number") {
-        attrs.push(`color="${formatColor(color)}"`);
-    }
-    attrs.push(`index="${item?.index ?? index}"`);
-    writeElement(tag, attrs, uiChildren, state);
+    writeElement(uiTagOf(node), attrs, uiChildren, state);
 }
 
 function serializeElement(element: UiElement, state: SerializeState) {

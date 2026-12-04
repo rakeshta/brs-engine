@@ -6,7 +6,7 @@
  *  Licensed under the MIT License. See LICENSE in the repository root for license information.
  *--------------------------------------------------------------------------------------------*/
 import { SubscribeCallback, saveInputBuffer } from "../api/util";
-import { KeyEventQueue } from "../api/keyEvents";
+import { KeyEventQueue, literalKeyCode } from "../api/keyEvents";
 import { DataType, RemoteType, DebugCommand } from "../core/common";
 
 // Control Mapping
@@ -151,10 +151,10 @@ export function sendKey(key: string, mod: number, type: RemoteType = RemoteType.
             keyEvents.store(type + index, code + mod, mod);
             notifyAll("control", { key: key.toLowerCase(), mod: mod });
         }
-    } else if (key.slice(0, 4).toLowerCase() === "lit_") {
-        // One character, which may be a surrogate pair.
-        if (Array.from(key.slice(4)).length === 1) {
-            keyEvents.store(type + index, key.codePointAt(4)! + mod, mod);
+    } else {
+        const code = literalKeyCode(key);
+        if (code !== undefined) {
+            keyEvents.store(type + index, code + mod, mod);
             notifyAll("control", { key: key, mod: mod });
         }
     }

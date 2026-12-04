@@ -4,7 +4,7 @@ const scenegraph = require("../../../packages/scenegraph/lib/brs-sg.node.js");
 const core = require("../../../packages/node/bin/brs.node.js");
 
 const { sgRoot, SGNodeFactory, serializeSgNodes } = scenegraph;
-const { BrsDevice, BrsString } = core;
+const { BrsDevice, BrsString, Float } = core;
 
 function createNode(type, id) {
     const node = SGNodeFactory.createNode(type);
@@ -70,6 +70,21 @@ describe("ECP query/sgnodes serialization", () => {
         const { xml, count } = serializeSgNodes("nodes:entry");
         expect(count).toBe(2);
         expect(xml.split("\n").every((line) => /^<ContentNode name="entry" .*\/>$/.test(line))).toBe(true);
+    });
+
+    test("nodes: with an empty id lists nothing, not every node without an id", () => {
+        buildScene();
+        expect(serializeSgNodes("nodes:")).toEqual({ xml: "", count: 0 });
+    });
+
+    test("reports the node attributes app-ui reports", () => {
+        const { scene } = buildScene();
+        const label = createNode("Label", "caption");
+        label.setValue("opacity", new Float(0.5));
+        scene.appendChildToParent(label);
+        const { xml } = serializeSgNodes("all");
+        expect(xml).toMatch(/<Label [^>]*name="caption" [^>]*opacity="0.5" [^>]*text="" /);
+        expect(xml).toMatch(/<LabelList [^>]*count="2" focusItem="-?\d+" /);
     });
 
     test("does not materialize a ContentNode's untouched metadata fields", () => {
