@@ -155,6 +155,39 @@ const charOffsets = new WeakMap<BrsString, Int32Array | null>();
 const charCounts = new WeakMap<BrsString, number>();
 /** Strings shorter than this are counted on each call: a scan is cheaper than the cache lookup. */
 const CHAR_COUNT_CACHE_MIN = 64;
+/**
+ * A string at least this long, cut from or joined of strings without surrogates, is marked as
+ * having none, so loops that rebuild a long string do not rescan it on every pass.
+ */
+const PLAIN_MARK_MIN = 256;
+const SURROGATE = /[\uD800-\uDFFF]/;
+
+/**
+ * @param str A string
+ * @returns True if it is known to have no surrogates, scanning it only when that is cheap
+ */
+function isPlain(str: BrsString | string): boolean {
+    if (typeof str === "string") {
+        return str.length < PLAIN_MARK_MIN && !SURROGATE.test(str);
+    }
+    const offsets = charOffsets.get(str);
+    if (offsets !== undefined) {
+        return offsets === null;
+    }
+    return isPlain(str.value);
+}
+
+/**
+ * @param value A string with no surrogates
+ * @returns It as a BrsString, marked as such when it is long enough to matter
+ */
+function plainString(value: string): BrsString {
+    const str = new BrsString(value);
+    if (value.length >= PLAIN_MARK_MIN) {
+        charOffsets.set(str, null);
+    }
+    return str;
+}
 
 /**
  * @param value A string
@@ -186,7 +219,7 @@ function countChars(value: string): number {
  *   character is one code unit
  */
 function buildCharOffsets(value: string): Int32Array | null {
-    if (!/[\uD800-\uDFFF]/.test(value)) {
+    if (!SURROGATE.test(value)) {
         return null;
     }
     const offsets = new Int32Array(value.length + 1);
@@ -264,10 +297,16 @@ export class BrsString implements BrsValue, Comparable, Boxable {
      * @returns New BrsString with concatenated values
      */
     concat(other: BrsType): BrsString {
-        if (isStringComp(other)) {
-            return new BrsString(this.value + other.getValue());
+        const otherValue: string = isStringComp(other) ? other.getValue() : other.toString();
+        const value = this.value + otherValue;
+        if (
+            value.length >= PLAIN_MARK_MIN &&
+            isPlain(this) &&
+            isPlain(other instanceof BrsString ? other : otherValue)
+        ) {
+            return plainString(value);
         }
-        return new BrsString(this.value + other.toString());
+        return new BrsString(value);
     }
 
     /**
@@ -297,6 +336,10 @@ export class BrsString implements BrsValue, Comparable, Boxable {
         if (offsets !== undefined) {
             return offsets ? offsets.length - 1 : this.value.length;
         }
+        if (!SURROGATE.test(this.value)) {
+            charOffsets.set(this, null);
+            return this.value.length;
+        }
         let count = charCounts.get(this);
         if (count === undefined) {
             count = countChars(this.value);
@@ -311,10 +354,10 @@ export class BrsString implements BrsValue, Comparable, Boxable {
      * @param end Optional end character index (negative counts from the end)
      * @returns The extracted substring
      */
-    charSlice(start: number, end?: number): string {
+    charSlice(start: number, end?: number): BrsString {
         const offsets = this.offsets;
         if (!offsets) {
-            return this.value.slice(start, end);
+            return plainString(this.value.slice(start, end));
         }
         const length = offsets.length - 1;
         const resolve = (index: number) => {
@@ -323,7 +366,7 @@ export class BrsString implements BrsValue, Comparable, Boxable {
         };
         const from = resolve(start);
         const to = end === undefined ? length : resolve(end);
-        return to <= from ? "" : this.value.slice(offsets[from], offsets[to]);
+        return new BrsString(to <= from ? "" : this.value.slice(offsets[from], offsets[to]));
     }
 
     /**
@@ -332,16 +375,16 @@ export class BrsString implements BrsValue, Comparable, Boxable {
      * @param end Optional end character index
      * @returns The extracted substring
      */
-    charSubstring(start: number, end?: number): string {
+    charSubstring(start: number, end?: number): BrsString {
         const offsets = this.offsets;
         if (!offsets) {
-            return this.value.substring(start, end);
+            return plainString(this.value.substring(start, end));
         }
         const length = offsets.length - 1;
         const clamp = (index: number) => Math.min(Math.max(Math.trunc(Number.isNaN(index) ? 0 : index), 0), length);
         const from = clamp(start);
         const to = end === undefined ? length : clamp(end);
-        return this.value.slice(offsets[Math.min(from, to)], offsets[Math.max(from, to)]);
+        return new BrsString(this.value.slice(offsets[Math.min(from, to)], offsets[Math.max(from, to)]));
     }
 
     /**

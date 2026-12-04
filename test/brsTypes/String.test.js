@@ -92,10 +92,10 @@ describe("String", () => {
                 const str = new BrsString(value);
                 expect(str.charLength()).toBe(chars.length);
                 for (const start of indexes) {
-                    expect(str.charSlice(start)).toBe(chars.slice(start).join(""));
+                    expect(str.charSlice(start).value).toBe(chars.slice(start).join(""));
                     for (const end of indexes) {
-                        expect(str.charSlice(start, end)).toBe(chars.slice(start, end).join(""));
-                        expect(str.charSubstring(start, end)).toBe(substring(chars, start, end));
+                        expect(str.charSlice(start, end).value).toBe(chars.slice(start, end).join(""));
+                        expect(str.charSubstring(start, end).value).toBe(substring(chars, start, end));
                     }
                 }
                 for (const search of [",", "🔴", "b", "end", "zzz", ""]) {
@@ -108,10 +108,10 @@ describe("String", () => {
 
         test("substring clamps and swaps by character", () => {
             const str = new BrsString("a🔴b🔴c");
-            expect(str.charSubstring(1, 3)).toBe("🔴b");
-            expect(str.charSubstring(3, 1)).toBe("🔴b");
-            expect(str.charSubstring(-5, 2)).toBe("a🔴");
-            expect(str.charSubstring(2, 100)).toBe("b🔴c");
+            expect(str.charSubstring(1, 3).value).toBe("🔴b");
+            expect(str.charSubstring(3, 1).value).toBe("🔴b");
+            expect(str.charSubstring(-5, 2).value).toBe("a🔴");
+            expect(str.charSubstring(2, 100).value).toBe("b🔴c");
             expect(str.charOffset(2)).toBe(3);
             expect(str.charOffset(NaN)).toBe(0);
             expect(str.charIndexOf("🔴", 2)).toBe(3);
@@ -128,6 +128,15 @@ describe("String", () => {
             }
             expect(found).toBe(50000);
             expect(Date.now() - started).toBeLessThan(1000);
+        });
+
+        test("counts an emoji joined to a long string without surrogates", () => {
+            const long = new BrsString("x".repeat(1000));
+            expect(long.charLength()).toBe(1000);
+            const joined = long.concat(new BrsString("🔴"));
+            expect(joined.charLength()).toBe(1001);
+            expect(joined.charSlice(-1).value).toBe("🔴");
+            expect(joined.charSubstring(500).charLength()).toBe(501);
         });
     });
 });

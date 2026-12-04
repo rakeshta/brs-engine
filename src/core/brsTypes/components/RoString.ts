@@ -129,7 +129,7 @@ export class RoString extends BrsComponent implements BrsValue, Comparable, Unbo
                 },
                 impl: (_, s: BrsString, len: Int32) => {
                     const length = len.getValue();
-                    this.intrinsic = length <= 0 ? new BrsString("") : new BrsString(s.charSlice(0, length));
+                    this.intrinsic = length <= 0 ? new BrsString("") : s.charSlice(0, length);
                     return BrsInvalid.Instance;
                 },
             }
@@ -193,7 +193,7 @@ export class RoString extends BrsComponent implements BrsValue, Comparable, Unbo
             impl: (_, s: BrsString, len: Int32) => {
                 const length = len.getValue();
                 if (length > 0) {
-                    this.intrinsic = this.intrinsic.concat(new BrsString(s.charSlice(0, length)));
+                    this.intrinsic = this.intrinsic.concat(s.charSlice(0, length));
                 }
                 return BrsInvalid.Instance;
             },
@@ -221,7 +221,7 @@ export class RoString extends BrsComponent implements BrsValue, Comparable, Unbo
                 returns: ValueKind.String,
             },
             impl: (_, len: Int32) => {
-                return new BrsString(this.intrinsic.charSlice(0, len.getValue()));
+                return this.intrinsic.charSlice(0, len.getValue());
             },
         });
     }
@@ -235,7 +235,7 @@ export class RoString extends BrsComponent implements BrsValue, Comparable, Unbo
             },
             impl: (_, len: Int32) => {
                 const length = len.getValue();
-                return length <= 0 ? new BrsString("") : new BrsString(this.intrinsic.charSlice(-length));
+                return length <= 0 ? new BrsString("") : this.intrinsic.charSlice(-length);
             },
         });
     }
@@ -253,7 +253,7 @@ export class RoString extends BrsComponent implements BrsValue, Comparable, Unbo
                     returns: ValueKind.String,
                 },
                 impl: (_, startIndex: Int32) => {
-                    return new BrsString(this.intrinsic.charSlice(startIndex.getValue()));
+                    return this.intrinsic.charSlice(startIndex.getValue());
                 },
             },
 
@@ -272,7 +272,7 @@ export class RoString extends BrsComponent implements BrsValue, Comparable, Unbo
                 impl: (_, startIndex: Int32, numChars: Int32) => {
                     let start = Math.max(startIndex.getValue(), 0);
                     let length = Math.max(numChars.getValue(), 0);
-                    return new BrsString(this.intrinsic.charSubstring(start, start + length));
+                    return this.intrinsic.charSubstring(start, start + length);
                 },
             }
         );

@@ -121,6 +121,25 @@ describe("global string functions", () => {
         });
     });
 
+    describe("loops over a long string", () => {
+        it("stay linear when they consume it with Len, Left and Mid, or grow it with concatenation", () => {
+            const started = Date.now();
+            let str = new BrsString("x".repeat(40000));
+            let taken = "";
+            while (Len.call(interpreter, str).getValue() > 0) {
+                taken = Left.call(interpreter, str, new Int32(1)).value;
+                str = Mid.call(interpreter, str, new Int32(2));
+            }
+            expect(taken).toBe("x");
+            let built = new BrsString("");
+            const piece = new BrsString("ab");
+            while (Len.call(interpreter, built).getValue() < 80000) {
+                built = built.concat(piece);
+            }
+            expect(Date.now() - started).toBeLessThan(500);
+        });
+    });
+
     describe("characters outside the BMP", () => {
         const text = new BrsString("live 🔴 now 🇧🇷");
 

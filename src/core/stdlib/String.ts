@@ -67,7 +67,7 @@ export const Left = new Callable("Left", {
     },
     impl: (_: Interpreter, s: BrsString, n: Int32) => {
         if (n.getValue() <= 0) return new BrsString("");
-        return new BrsString(s.charSlice(0, n.getValue()));
+        return s.charSlice(0, n.getValue());
     },
 });
 
@@ -81,7 +81,7 @@ export const Right = new Callable("Right", {
     },
     impl: (_: Interpreter, s: BrsString, n: Int32) => {
         if (n.getValue() <= 0) return new BrsString("");
-        return new BrsString(s.charSlice(-n.getValue()));
+        return s.charSlice(-n.getValue());
     },
 });
 
@@ -134,7 +134,7 @@ export const Mid = new Callable(
         },
         impl: (_: Interpreter, s: BrsString, p: Int32): BrsString => {
             let start = p.getValue() - 1;
-            return new BrsString(s.charSubstring(start));
+            return s.charSubstring(start);
         },
     },
     {
@@ -150,7 +150,7 @@ export const Mid = new Callable(
             const start = p.getValue() - 1;
             const length = n.getValue();
             if (length <= 0) return new BrsString("");
-            return new BrsString(s.charSubstring(start, start + length));
+            return s.charSubstring(start, start + length);
         },
     }
 );
