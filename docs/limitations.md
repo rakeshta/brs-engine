@@ -68,7 +68,7 @@ The **BrightScript Engine** implements the BrightScript language specification u
   * Delivering a loaded image still copies its pixels on the BrightScript thread, about 2 ms for a 2048×1024 image.
 * SceneGraph `Poster` nodes on the render thread load a remote (`http`/`https`) `uri` on the same background worker: `loadStatus` stays `"loading"` (showing `loadingBitmapUri`) until the image arrives. Local images, `loadSync = true`, Posters set from a Task thread, and an unavailable background worker load synchronously.
   * Other nodes that load images from a `uri` field still download and decode them **synchronously**, stalling the frame that loads them.
-* The `roStreamSocket` (TCP) component performs real network I/O on the Node.js/CLI package, and on the browser package when the host page provides sockets.
+* The `roStreamSocket` (TCP) component performs real network I/O on the Node.js/CLI package, and on the browser package when the host page provides sockets. There is no TCP flow control between the app and the network: received data the app has not read is buffered without limit instead of slowing the sender, `Send()` always reports the full length, and `GetCountSendBuf()` is always 0.
   * Supports listening, connecting, accepting connections, and sending/receiving stream data, including `roSocketEvent` delivery via `NotifyReadable()`/`Wait()`, backed by a small helper process per listener/connection.
   * `Connect()` uses a blocking request with an 8-second timeout rather than modeling Roku's async-per-message-port connect semantics.
   * `SetLinger`/`SetMaxSeg` (`ifSocketConnectionOption`) are accepted and stored but not enforced — Node's `net` module exposes no public `SO_LINGER`/`TCP_MAXSEG` hook.

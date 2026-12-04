@@ -119,7 +119,7 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
             this,
             this.getNewEvents.bind(this),
             this.callbackKey,
-            () => this.listening || (this.connected && !this.peerClosed)
+            () => this.readableRemains || this.listening || (this.connected && !this.peerClosed)
         );
         const getPortIface = new IfGetMessagePort(this);
         this.registerMethods({
@@ -228,7 +228,9 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
 
     /** Polled once per `Wait()`/message-port iteration; only produces events once NotifyReadable(true). */
     private getNewEvents(): BrsEvent[] {
-        const changed = this.pump() || this.readableRemains;
+        // A read may have already consumed what it pulled in; then there is nothing left to report.
+        const leftover = this.readableRemains && this.hasUnread();
+        const changed = this.pump() || leftover;
         this.readableRemains = false;
         if (!changed || !this.notifyReadableEnabled) {
             return [];
@@ -252,9 +254,9 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
                 this.pendingAccepts.push(...accepted);
                 changed = true;
             }
-        } else if (this.role === "connected" && !this.peerClosed) {
-            // Once the peer has closed, nothing more will ever arrive on this connection's queue
-            // file — skip the fs.statSync every tick instead of polling a channel that's done.
+        } else if (this.role === "connected" && this.connected) {
+            // Still drained after the peer's FIN: the socket stays writable, and a write into a
+            // peer that has gone reports a reset here.
             const received = this.bridge.pollConnection(this.connId);
             const chunks: Buffer[] = [];
             for (const entry of received) {
@@ -281,6 +283,11 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
         return changed;
     }
 
+    /** Whether a read or accept would still return something (including an EOF). */
+    private hasUnread(): boolean {
+        return this.recvBuffer.length > 0 || this.peerClosed || this.pendingAccepts.length > 0;
+    }
+
     /** Pumps outside a port poll; what arrived is reported by the next poll's event. */
     private pumpForRead() {
         if (this.pump()) {
@@ -302,7 +309,9 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
             }
             const bridge = this.ensureBridge();
             const resolved = this.address?.getResolved();
-            const bindHost = !resolved || resolved.host === "0.0.0.0" ? undefined : resolved.host;
+            // An explicit IPv4 wildcard: left unset, Node listens dual-stack on "::" and reports IPv6
+            // peers, which a Roku (IPv4 only) never sees.
+            const bindHost = resolved?.host || "0.0.0.0";
             const result = bridge.listen(bindHost, resolved?.port ?? 0, backlog.getValue());
             this.errorCode = result.errorCode;
             if (result.ok) {
@@ -361,7 +370,7 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
             returns: ValueKind.Object,
         },
         impl: (_: Interpreter) => {
-            if (this.role !== "listener" || !this.bridge) {
+            if (this.role !== "listener" || !this.listening || !this.bridge) {
                 return BrsInvalid.Instance;
             }
             this.pumpForRead();
@@ -495,6 +504,12 @@ export class RoStreamSocket extends BrsComponent implements BrsValue, BrsSocket 
     private readonly close = new Callable("close", {
         signature: { args: [], returns: ValueKind.Void },
         impl: (_: Interpreter) => {
+            if (this.listening && this.bridge) {
+                // Connections still waiting in the accept queue are reset, as a device resets its backlog.
+                for (const entry of [...this.pendingAccepts.splice(0), ...this.bridge.pollListener()]) {
+                    this.bridge.close(entry.connId);
+                }
+            }
             this.bridge?.close(this.connId);
             this.connected = false;
             this.listening = false;

@@ -162,7 +162,15 @@ export function handleStreamSocketCommand(cmd: WorkerStreamSocketCommand): void 
         }
         return;
     }
-    provider(command);
+    try {
+        provider(command);
+    } catch (error) {
+        if (command.seq !== undefined) {
+            const code = (error as { code?: unknown })?.code;
+            const failure = typeof code === "string" ? code : "EIO";
+            deliverStreamSocketEvent(cmd.id, { type: "ack", seq: command.seq, ok: false, error: failure });
+        }
+    }
 }
 
 /** Closes every socket opened by a worker realm, since a terminated worker cannot close them itself. */

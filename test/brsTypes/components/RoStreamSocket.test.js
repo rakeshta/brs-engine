@@ -173,6 +173,33 @@ describe("RoStreamSocket", () => {
             const connected = rejectedClient.getMethod("connect").call(interpreter);
             expect(connected).toEqual(BrsBoolean.False);
         }, 10000);
+
+        it("resets connections the app never accepted, and accepts nothing after Close()", async () => {
+            const port = new RoMessagePort();
+            const { listener, boundPort } = newListener(port);
+            const client = newClient(boundPort);
+            client.getMethod("connect").call(interpreter);
+            const clientPort = new RoMessagePort();
+            client.getMethod("setMessagePort").call(interpreter, clientPort);
+            client.getMethod("notifyReadable").call(interpreter, BrsBoolean.True);
+            const queued = await waitUntil(() => {
+                port.getMethod("getMessage").call(interpreter);
+                return listener.getMethod("isReadable").call(interpreter) === BrsBoolean.True;
+            });
+            expect(queued).toBe(true);
+
+            listener.getMethod("close").call(interpreter);
+            expect(listener.getMethod("accept").call(interpreter)).toBe(BrsInvalid.Instance);
+            const ended = await waitUntil(() => {
+                clientPort.getMethod("getMessage").call(interpreter);
+                return client.getMethod("isReadable").call(interpreter) === BrsBoolean.True;
+            });
+            expect(ended).toBe(true);
+            const buffer = new RoByteArray();
+            expect(client.getMethod("receive").call(interpreter, buffer, new Int32(0), new Int32(16)).getValue()).toBe(
+                0
+            );
+        }, 10000);
     });
 
     describe("peer close", () => {
@@ -245,6 +272,52 @@ describe("RoStreamSocket", () => {
             expect(eventFor()).toBe(true);
             expect(accepted.getMethod("receiveStr").call(interpreter, new Int32(4096)).value).toEqual("456789");
             expect(eventFor()).toBe(false);
+        }, 10000);
+
+        it("raises no event for data a read already consumed", async () => {
+            const port = new RoMessagePort();
+            const { client, accepted } = await acceptedPair(port);
+            client.getMethod("sendStr").call(interpreter, new BrsString("all of it"));
+            const arrived = await waitUntil(
+                () => accepted.getMethod("getCountRcvBuf").call(interpreter).getValue() > 0
+            );
+            expect(arrived).toBe(true);
+            expect(accepted.getMethod("receiveStr").call(interpreter, new Int32(4096)).value).toEqual("all of it");
+            expect(port.getMethod("getMessage").call(interpreter)).toBe(BrsInvalid.Instance);
+        }, 10000);
+
+        it("keeps a port's other pollers from sleeping while bytes after the peer's close are unread", async () => {
+            const port = new RoMessagePort();
+            const waits = [];
+            port.registerCallback("Probe", (_, wait) => (waits.push(wait), []), "probe");
+            const { client, accepted } = await acceptedPair(port);
+            client.getMethod("sendStr").call(interpreter, new BrsString("0123456789"));
+            client.getMethod("close").call(interpreter);
+            const closed = await waitUntil(() => {
+                port.getMethod("getMessage").call(interpreter);
+                return accepted.getMethod("getCountRcvBuf").call(interpreter).getValue() === 10;
+            });
+            expect(closed).toBe(true);
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            port.getMethod("getMessage").call(interpreter);
+            expect(accepted.getMethod("receiveStr").call(interpreter, new Int32(4)).value).toEqual("0123");
+            waits.length = 0;
+            expect(port.wait(interpreter, 5000)).not.toBe(BrsInvalid.Instance);
+            // A Task's poller sleeps for the whole timeout it is given.
+            expect(Math.max(...waits)).toBeLessThanOrEqual(10);
+        }, 10000);
+    });
+
+    describe("message port with an event already queued", () => {
+        it("lets no later poller block in the same pass", async () => {
+            const port = new RoMessagePort();
+            const { client } = await acceptedPair(port);
+            const waits = [];
+            port.registerCallback("Probe", (_, wait) => (waits.push(wait), []), "probe");
+            client.getMethod("sendStr").call(interpreter, new BrsString("x"));
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            expect(port.wait(interpreter, 5000)).not.toBe(BrsInvalid.Instance);
+            expect(waits.at(-1)).toBe(-1);
         }, 10000);
     });
 

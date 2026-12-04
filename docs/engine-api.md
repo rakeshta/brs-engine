@@ -60,7 +60,7 @@ Check the [documentation](./integrating.md) to learn how to start using it. The 
 | requestSgNodes(`scope`, `timeoutMs?`) | Requests the running app's SceneGraph nodes, as a device's ECP `query/sgnodes` lists them. Returns a `Promise` that resolves with `{ xml, count }` (the node elements and how many there are), or `undefined` as for `requestAppUi()`. | <ul><li>`scope` (string): `all` (the scene and every node under it), `roots` (nodes without a parent) or `nodes:<id>` (every node whose `id` field is `<id>`).</li><li>`timeoutMs` (number, optional): as for `requestAppUi()`.</li></ul> |
 | requestObjectCounts(`timeoutMs?`) | Requests the running app's live BrightScript component counts, as a device's ECP `query/app-object-counts` reports them. Returns a `Promise` that resolves with `[{ type, count }]`, or `undefined` when no app is running or the request times out. Components are only counted while the app runs with `debugOnCrash: true` (see `execute`). | <ul><li>`timeoutMs` (number, optional): how long to wait for a response before resolving with `undefined` (default `2000`).</li></ul> |
 | setStreamSocketProvider(`provider`) | Registers the function that performs `roStreamSocket` (TCP) commands for apps, since a page cannot open sockets itself (e.g. an Electron renderer forwarding them to its main process). Pass `undefined` to remove it. Without a provider, `Listen()` and `Connect()` fail with an error status. See the provider contract below. | <ul><li>`provider` (function): called with each `StreamSocketCommand`.</li></ul> |
-| deliverStreamSocketEvent(`id`, `event`) | Hands one provider event to the app thread that owns socket `id`. Events for a closed socket are dropped. Data the app has not read yet is held back in order rather than dropped; a connection that holds back more than 64 MB ends with an `ENOBUFS` error. | <ul><li>`id` (string): the `id` of the command that opened the socket.</li><li>`event` (object): one of the events below.</li></ul> |
+| deliverStreamSocketEvent(`id`, `event`) | Hands one provider event to the app thread that owns socket `id`. Events for a closed socket are dropped. Data waiting for the app's thread is held back in order rather than dropped, while that thread is busy between `Wait()` calls; a socket that holds back more than 64 MB this way ends with an `ENOBUFS` error. | <ul><li>`id` (string): the `id` of the command that opened the socket.</li><li>`event` (object): one of the events below.</li></ul> |
 
 ### Stream socket provider contract
 
@@ -76,6 +76,16 @@ Commands and events are plain JSON objects, keyed by `id` (one listener or clien
 | `closeListener`                 |                                            | none: stop accepting; connections already accepted stay open       |
 
 Events: `{ type: "accept", connId, host, port }`, `{ type: "data", connId?, dataBase64 }`, `{ type: "end", connId? }` and `{ type: "error", connId?, error }`, where `error` is a Node-style code such as `"ECONNRESET"`. `connId` is omitted for a client connection.
+
+Rules a provider must follow:
+
+-   **Answer in time.** The app's thread blocks until the `ack` arrives: at most 2 seconds for `listen`, and `timeoutMs` plus 1 second for `connect`. After that the engine gives up and sends `close`.
+-   **Cancel on an early `close`.** A `close` can arrive while a `listen` or `connect` is still pending. The provider must then stop that bind or connection attempt rather than finish it.
+-   **Keep each socket's events in order.** Send `accept` before any `data` for that connection, and a client's `ack` before its `data`.
+-   **Report send failures as events.** A failed `send` is reported later as an `error` event, since `send` has no answer.
+-   **Use the expected formats.** `accept.host` is a dotted IPv4 address, as on a device. `setOption` uses the option names `noDelay` and `keepAlive`.
+-   **Don't throw.** If the provider throws on `listen` or `connect`, the engine fails that call with the error's `code`, or `EIO` if it has none.
+-   **Don't rely on hidden fields.** The engine strips its own `realm` and `buffer` fields before the provider sees a command. Removing the provider with `setStreamSocketProvider(undefined)` closes nothing that is already open.
 
 ## Common API exports
 

@@ -57,6 +57,17 @@ describe("browser roStreamSocket bridge", () => {
         });
     });
 
+    it("fails Listen() at once when the provider throws", () => {
+        setStreamSocketProvider(() => {
+            throw Object.assign(new Error("refused"), { code: "ECONNREFUSED" });
+        });
+        const started = performance.now();
+        const result = new StreamSocketBridge().listen(undefined, 8062, 4);
+        expect(result.ok).toBe(false);
+        expect(result.errorCode).toBe(111);
+        expect(performance.now() - started).toBeLessThan(1000);
+    });
+
     it("listens, accepts, and keeps each connection's data apart", () => {
         installProvider();
         const bridge = new StreamSocketBridge();

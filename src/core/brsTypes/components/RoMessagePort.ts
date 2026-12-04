@@ -161,7 +161,8 @@ export class RoMessagePort extends BrsComponent implements BrsValue {
         if (this.callbackMap.size > 0) {
             const sleep = this.pollerWait(wait);
             for (const [_, callback] of this.callbackMap.entries()) {
-                const events = callback(interpreter, sleep);
+                // With an event already queued, no poller may block this pass.
+                const events = callback(interpreter, this.messageQueue.length > 0 ? PORT_NO_WAIT : sleep);
                 // Runs on every poll of the busy loop: push in place, never build a filtered copy
                 for (const event of events) {
                     if (event instanceof BrsEvent) {
