@@ -1,0 +1,1 @@
+{"version":3,"file":"RoSGScreenEvent.d.ts","sourceRoot":"","sources":["../../../../src/extensions/scenegraph/events/RoSGScreenEvent.ts"],"names":[],"mappings":"AAAA,OAAO,EAAE,QAAQ,EAAa,UAAU,EAAyB,MAAM,YAAY,CAAC;AAEpF,qBAAa,eAAgB,SAAQ,QAAQ;IAC7B,QAAQ,CAAC,MAAM,EAAE,UAAU;gBAAlB,MAAM,EAAE,UAAU;IAKvC,wFAAwF;IACxF,OAAO,CAAC,QAAQ,CAAC,cAAc,CAQ5B;CACN"}

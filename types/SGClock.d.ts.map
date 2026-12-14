@@ -1,0 +1,1 @@
+{"version":3,"file":"SGClock.d.ts","sourceRoot":"","sources":["../../../src/extensions/scenegraph/SGClock.ts"],"names":[],"mappings":"AAQA,gGAAgG;AAChG,MAAM,WAAW,aAAa;IAC1B,oDAAoD;IACpD,GAAG,IAAI,MAAM,CAAC;IACd,0EAA0E;IAC1E,OAAO,IAAI,MAAM,CAAC;CACrB;AASD;;;;;GAKG;AACH,eAAO,MAAM,OAAO;WACT,MAAM;eAGF,MAAM;IAGjB,iFAAiF;4BACzD,aAAa,GAAG,IAAI;CAG/C,CAAC"}

@@ -1,0 +1,1 @@
+{"version":3,"file":"DynamicKeyboard.d.ts","sourceRoot":"","sources":["../../../../src/extensions/scenegraph/nodes/DynamicKeyboard.ts"],"names":[],"mappings":"AAAA,OAAO,EAAE,QAAQ,EAAc,MAAM,YAAY,CAAC;AAElD,OAAO,EAAE,mBAAmB,EAAE,MAAM,uBAAuB,CAAC;AAG5D;;;GAGG;AACH,qBAAa,eAAgB,SAAQ,mBAAmB;IACJ,QAAQ,CAAC,IAAI,EAAE,MAAM;gBAAzD,iBAAiB,GAAE,QAAQ,EAAO,EAAW,IAAI,GAAE,MAAmC;CAcrG"}
